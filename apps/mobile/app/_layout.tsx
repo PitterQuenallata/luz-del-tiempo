@@ -1,6 +1,6 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { Fraunces_600SemiBold, useFonts } from '@expo-google-fonts/fraunces';
-import { DarkTheme, Stack, ThemeProvider } from 'expo-router';
+import { DarkTheme, router, Stack, ThemeProvider } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { useEffect, useState } from 'react';
 import 'react-native-reanimated';
@@ -8,6 +8,8 @@ import 'react-native-reanimated';
 import { colores } from '@/lib/theme';
 import { ActualizacionApp } from '@/components/ActualizacionApp';
 import { registrarAvisosPush } from '@/lib/push';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { CLAVE_BIENVENIDA } from '@/lib/bienvenida';
 
 export {
   // Catch any errors thrown by the Layout component.
@@ -48,6 +50,13 @@ export default function RootLayout() {
   useEffect(() => {
     if (fuentesListas) SplashScreen.hideAsync();
   }, [fuentesListas]);
+
+  // Primera vez: se muestra la bienvenida (una sola vez)
+  useEffect(() => {
+    AsyncStorage.getItem(CLAVE_BIENVENIDA)
+      .then((vista) => { if (!vista) router.replace('/bienvenida'); })
+      .catch(() => undefined);
+  }, []);
 
   // Avisos con la app cerrada: pide permiso y registra el teléfono (una vez; si falla, la app sigue igual)
   useEffect(() => {
