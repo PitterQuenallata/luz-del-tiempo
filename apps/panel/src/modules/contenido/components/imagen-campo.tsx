@@ -14,16 +14,20 @@ interface ImagenCampoProps {
   ratio?: number; // proporción fija del campo: 16/9 por defecto
   maxAncho?: number;
   etiquetaRatio?: string; // p. ej. "16:9", para mostrarlo al usuario
+  /** Al elegir un archivo, abre primero el editor (recorte) en vez de subirlo directo. */
+  editarAlSubir?: boolean;
 }
 
 // Imagen con proporción fija: al subirla se recorta al centro en esa proporción y se reduce.
 // El botón "Editar" abre el editor (recorte bloqueado a la misma proporción).
 export const ImagenCampo: React.FC<ImagenCampoProps> = ({
-  etiqueta, valor, onChange, recomendacion, ratio = 16 / 9, maxAncho = 1600, etiquetaRatio = '16:9',
+  etiqueta, valor, onChange, recomendacion, ratio = 16 / 9, maxAncho = 1600, etiquetaRatio = '16:9', editarAlSubir = false,
 }) => {
   const input = useRef<HTMLInputElement>(null);
   const [subiendo, setSubiendo] = useState(false);
   const [editando, setEditando] = useState(false);
+  // Archivo elegido que primero pasa por el editor (object URL temporal)
+  const [pendiente, setPendiente] = useState<string | null>(null);
 
   const subirArchivo = async (archivo: File) => {
     setSubiendo(true);
@@ -75,7 +79,10 @@ export const ImagenCampo: React.FC<ImagenCampoProps> = ({
         className="hidden"
         onChange={(e) => {
           const archivo = e.target.files?.[0];
-          if (archivo) subirArchivo(archivo);
+          if (archivo) {
+            if (editarAlSubir) setPendiente(URL.createObjectURL(archivo));
+            else subirArchivo(archivo);
+          }
           e.target.value = '';
         }}
       />
@@ -87,6 +94,22 @@ export const ImagenCampo: React.FC<ImagenCampoProps> = ({
           onCancel={() => setEditando(false)}
           onSave={async (archivo) => {
             setEditando(false);
+            await subirArchivo(archivo);
+          }}
+        />
+      )}
+      {pendiente && (
+        <EditorImagen
+          src={pendiente}
+          ratio={ratio}
+          nombre="imagen"
+          onCancel={() => {
+            URL.revokeObjectURL(pendiente);
+            setPendiente(null);
+          }}
+          onSave={async (archivo) => {
+            URL.revokeObjectURL(pendiente);
+            setPendiente(null);
             await subirArchivo(archivo);
           }}
         />

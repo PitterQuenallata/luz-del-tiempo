@@ -78,6 +78,7 @@ export const EstacionDialog: React.FC<EstacionDialogProps> = ({ estacion, emisor
                     onChange={(url) => setImagen(url)}
                     ratio={16 / 9}
                     etiquetaRatio="16:9"
+                    editarAlSubir
                     recomendacion="Horizontal (16:9). Es la foto que ve el oyente en la lista de estaciones de la web."
                   />
         </div>
