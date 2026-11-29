@@ -9,6 +9,7 @@ import {
   youtubeIdDe,
 } from '@luz/shared';
 import { loadCurrentUser, requirePermission } from '../../lib/authz.js';
+import { avisar, enlaceWeb } from '../notificaciones/avisos.js';
 import { registrarAuditoria } from '../../lib/audit.js';
 import { errorValidacion } from '../../lib/validar.js';
 import { db } from '../../db/index.js';
@@ -49,6 +50,7 @@ gestionRoutes.post('/noticias', requirePermission(PERMISO), async (c) => {
     .insert(posts)
     .values({ ...d, publishedAt: aFecha(d.publishedAt), createdById: caller?.id ?? null })
     .returning();
+  if (fila.status === 'published') await avisar('noticia', fila.title, fila.excerpt ?? '', enlaceWeb(`/noticias/${fila.slug}`));
   await registrarAuditoria({ userId: caller?.id ?? null, accion: 'noticia.crear', entidad: 'noticia', entidadId: fila.id, detalle: fila.title });
   return c.json({ noticia: fila }, 201);
 });
@@ -73,6 +75,8 @@ gestionRoutes.patch('/noticias/:id', requirePermission(PERMISO), async (c) => {
     .set({ ...d, publishedAt: aFecha(d.publishedAt), updatedAt: new Date() })
     .where(eq(posts.id, id))
     .returning();
+  // Solo cuando pasa a publicada (no cada vez que se edita una noticia ya publicada)
+  if (fila.status === 'published' && actual.status !== 'published') await avisar('noticia', fila.title, fila.excerpt ?? '', enlaceWeb(`/noticias/${fila.slug}`));
   await registrarAuditoria({ userId: caller?.id ?? null, accion: 'noticia.editar', entidad: 'noticia', entidadId: id, detalle: fila.title });
   return c.json({ noticia: fila });
 });

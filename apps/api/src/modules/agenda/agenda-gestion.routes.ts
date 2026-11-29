@@ -1,3 +1,4 @@
+import { avisar, enlaceWeb } from '../notificaciones/avisos.js';
 import { Hono } from 'hono';
 import { asc, desc, eq, inArray, sql } from 'drizzle-orm';
 import { actividadSchema, inscripcionManualSchema, type ActividadInput } from '@luz/shared';
@@ -103,6 +104,16 @@ async function detalleGestion(id: string) {
 
 // Guarda la actividad completa en una sola transacción (encabezado, sesiones, programa, personas, canales, galería)
 async function guardarActividad(id: string | null, d: ActividadInput) {
+  // Estado anterior: el aviso sale solo cuando la actividad pasa a publicada
+  const [previa] = id ? await db.select({ status: activities.status }).from(activities).where(eq(activities.id, id)) : [undefined];
+  const resultado = await guardarActividadEnTransaccion(id, d);
+  if (d.status === 'publicada' && previa?.status !== 'publicada') {
+    await avisar('agenda', d.title, d.summary ?? '', enlaceWeb(`/agenda/${d.slug}`));
+  }
+  return resultado;
+}
+
+async function guardarActividadEnTransaccion(id: string | null, d: ActividadInput) {
   return db.transaction(async (tx) => {
     const valores = {
       slug: d.slug,

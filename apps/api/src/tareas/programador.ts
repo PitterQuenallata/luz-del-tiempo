@@ -5,6 +5,7 @@
 // Los ajustes se leen de la base en cada ciclo: cambiarlos en el panel no necesita reiniciar la API.
 import { and, eq, inArray, lt } from 'drizzle-orm';
 import { db } from '../db/index.js';
+import { avisarEmisorasAlAire } from '../modules/notificaciones/avisos.js';
 import { historialReproduccion, stations, stationListenerSamples } from '../db/schema.js';
 import { radioApi } from '../modules/radio/radio-sync.js';
 import { crearRespaldo, leerAjustesSistema, limpiarViejos } from './respaldo.js';
@@ -61,6 +62,11 @@ export async function muestrearOyentes(): Promise<number> {
     .filter((f) => idPorSlug.has(f.slug))
     .map((f) => ({ stationId: idPorSlug.get(f.slug)!, sampledAt: ahora, listeners: f.listeners }));
   if (datos.length) await db.insert(stationListenerSamples).values(datos).onConflictDoNothing();
+  // Avisos de radio: quién está al aire ahora (según la radio-api)
+  const estados = await radioApi<{ stations: { slug: string; status: { online: boolean } }[] }>('/v1/stations').catch(() => null);
+  if (estados?.stations) {
+    await avisarEmisorasAlAire(new Map(estados.stations.map((e) => [e.slug, e.status.online])));
+  }
   return datos.length;
 }
 
