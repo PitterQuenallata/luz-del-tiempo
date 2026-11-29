@@ -88,3 +88,36 @@ datos y opcionalmente imagen. Implica:
 - [ ] Web Donar: las tarjetas visuales de marca (PayPal, Western Union…) solo
   aplican a las conocidas; las nuevas usarían imagen propia o un diseño genérico.
 - [ ] Revisar la app móvil: que también liste las formas dinámicas.
+
+## Pendientes (revisado el 2026-11-29)
+
+### Google Play y la app
+- [ ] Subir el AAB de producción (build `c27338c4…`, versión 1.0.0, código 5) a Prueba interna primero, luego a Producción.
+- [ ] Capturas del teléfono (mínimo 2) y gráfico de funciones 1024 × 500 para la ficha.
+- [ ] Formulario de «Seguridad de los datos» y clasificación de contenido (IARC) en Play Console.
+- [ ] Probar en un teléfono real: iconos, pantalla de carga, bienvenida (solo la primera vez) y el aviso de actualización.
+- [ ] Al publicar la app en Play, poner el enlace de Google Play en Sistema → Versiones de las apps.
+- [ ] Cada versión nueva: subir `version` en `app.json` y la versión mínima/última en el panel.
+- [ ] Mover el proyecto de Expo de la cuenta `mallku` a la organización `blakor` (si se quiere).
+
+### Notificaciones
+- [ ] Probar avisos con la app cerrada: hace falta un development build (no Expo Go) con el token de Firebase.
+- [ ] Probar el aviso automático de «radio al aire» con una emisora que se encienda y se apague.
+- [ ] Decidir si el número de oyentes de la web (no del resumen) cuenta también el HLS (hoy solo Icecast).
+
+### Medios (panel)
+- [ ] Crear carpetas vacías y eliminar carpetas. Hoy una carpeta solo existe mientras tenga audios. Hay que añadir una tabla de carpetas y decidir qué pasa con los audios al borrar una (mover a «Sin carpeta» o no permitirlo si tiene audios).
+
+### Producción (VPS)
+- [ ] Dokploy reescribe `infra/prod/compose.yaml` en el servidor. Antes de cada deploy: `git checkout -- infra/prod/compose.yaml` en la copia del servidor, o el `git pull` falla y se despliega código viejo.
+- [ ] Auto-deploy desactivado en Dokploy: cada cambio en `main` hay que desplegarlo a mano.
+- [ ] Puerto 5450: la base de datos de otro proyecto (admin) está expuesta a internet. Cerrarla o moverla a una red interna.
+- [ ] Contraseña del superadmin muy corta: cambiar antes de dar la URL a más gente.
+- [ ] Clave de la API de Dokploy pegada en el chat: rotarla en el panel de Dokploy.
+- [ ] Stream de radio y DJ sin TLS (`http://IP:800N`). La web usa HLS por `https`; el MP3 de respaldo puede bloquearse en algunos navegadores.
+- [ ] `respaldo.ts`: las contraseñas de los locutores van en claro dentro de la copia.
+- [ ] El firewall del VPS (ufw) está apagado. Las reglas de la radio están en DOCKER-USER (servicio `luz-radio-firewall`).
+
+### Web y panel
+- [ ] Revisar el panel como cliente (cuenta admin): la página de Sistema y los mensajes de permiso.
+- [ ] Limpiar la caché de Vite cuando aparezca «Outdated Optimize Dep» (`rm -rf apps/panel/node_modules/.vite`).
