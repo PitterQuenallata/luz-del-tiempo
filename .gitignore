@@ -26,3 +26,6 @@ infra/radio/data/
 # Copias de seguridad y registros de la radio (datos locales, no van a git)
 apps/api/respaldos/
 infra/radio/data/logs/
+
+# Configuración de Firebase de la app móvil (por proyecto; se sube aparte, no al repo público)
+apps/mobile/google-services.json
