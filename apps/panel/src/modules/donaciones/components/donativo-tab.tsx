@@ -98,16 +98,18 @@ export const DonativoTab: React.FC = () => {
               {f.activo && (
                 <CardContent className="space-y-3 text-xs">
                   {id === 'qr' && (
-                    <ImagenCampo
-                      etiqueta="Imagen del QR"
-                      valor={f.imageUrl}
-                      onChange={(url) => set({ imageUrl: url })}
-                      ratio={1}
-                      etiquetaRatio="1:1"
-                      maxAncho={800}
-                      editarAlSubir
-                      recomendacion="Captura del QR del banco o la billetera. Es el que la gente escanea en la web."
-                    />
+                    <div className="max-w-[180px]">
+                      <ImagenCampo
+                        etiqueta="Imagen del QR"
+                        valor={f.imageUrl}
+                        onChange={(url) => set({ imageUrl: url })}
+                        ratio={1}
+                        etiquetaRatio="1:1"
+                        maxAncho={800}
+                        editarAlSubir
+                        recomendacion="Captura del QR del banco o la billetera. Es el que la gente escanea en la web."
+                      />
+                    </div>
                   )}
                   <div className="grid grid-cols-2 gap-3">
                     <div>
