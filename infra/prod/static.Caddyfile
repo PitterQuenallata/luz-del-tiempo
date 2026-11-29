@@ -1,0 +1,8 @@
+# Sirve una app estática de Vite (web o panel). Dentro del contenedor, la carpeta es /srv.
+# Las rutas que no son un archivo (p. ej. /radio en la web) vuelven a index.html: la app resuelve la ruta.
+:80 {
+	root * /srv
+	encode zstd gzip
+	try_files {path} /index.html
+	file_server
+}

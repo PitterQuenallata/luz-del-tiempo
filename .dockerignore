@@ -1,0 +1,25 @@
+# Contexto de las imágenes Docker (la raíz del repo). Nada de esto entra en una imagen.
+**/node_modules
+**/dist
+**/.git
+.git
+**/.env
+**/.env.*
+!**/.env.example
+
+# Apps que no se contenedorizan (la app móvil y el emisor de escritorio)
+apps/mobile
+apps/emisor
+referencia
+
+# Datos locales: audios, copias, subidas, registros
+apps/api/uploads
+apps/api/respaldos
+infra/radio/data
+infra/data
+
+# Documentos y material de demo que no deben viajar
+*.pdf
+.claude
+.vscode
+.expo
