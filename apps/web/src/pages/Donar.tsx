@@ -24,7 +24,7 @@ function MethodVisual({ id, imageUrl }: { id: DonationMethod["id"]; imageUrl?: s
     return (
       <div className={`${box} bg-white`}>
         {imageUrl ? (
-          <img src={imageUrl} alt="QR para donar" className="h-28 w-28 object-contain" />
+          <img src={imageUrl} alt="QR para donar" className="h-24 w-24 object-contain" />
         ) : (
           <QrDemo size="h-24 w-24" />
         )}
@@ -119,7 +119,7 @@ export default function Donar() {
                 transition={{ duration: 4, repeat: Infinity, ease: "easeInOut" }}
               >
                 {qr.imageUrl ? (
-                  <img src={qr.imageUrl} alt="QR para donar" className="h-44 w-44 object-contain" />
+                  <img src={qr.imageUrl} alt="QR para donar" className="h-32 w-32 object-contain" />
                 ) : (
                   <QrDemo size="h-44 w-44" />
                 )}
