@@ -11,6 +11,7 @@ import { fechaLegible } from '../../gestion/lib/fechas';
 import { CalendarioActividades } from '../components/calendario-actividades';
 import { cn } from '../../../shared/lib/utils';
 import { irA } from '../../gestion/lib/navegar';
+import { urlMedia } from '../../../shared/api/luz-api';
 
 const ESTADO_ETIQUETA: Record<ApiActividadResumen['status'], string> = { borrador: 'Borrador', publicada: 'Publicada', cancelada: 'Cancelada' };
 
@@ -85,7 +86,7 @@ export const ActividadesPage: React.FC = () => {
                 {actividades.map((a) => (
                   <tr key={a.id} onClick={() => irA(`/agenda/${a.id}`)} className="border-b border-border/40 cursor-pointer transition-colors hover:bg-muted/40">
                     <td className="px-4 py-2.5">{a.coverUrl ? (
-                      <img src={a.coverUrl} alt="" className="h-16 w-12 rounded-md object-cover border border-border" />
+                      <img src={urlMedia(a.coverUrl)} alt="" className="h-16 w-12 rounded-md object-cover border border-border" />
                     ) : <span className="text-muted-foreground">—</span>}</td>
                     <td className="px-4 py-2.5">
                       <p className="font-semibold">{a.title}</p>

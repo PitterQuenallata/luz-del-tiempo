@@ -3,6 +3,7 @@ import { Camera } from 'lucide-react';
 import { luzApi } from '../../../shared/api/luz-api';
 import { pillToast } from '../../../shared/components/ui/pill-toast';
 import { useQueryClient } from '@tanstack/react-query';
+import { urlMedia } from '../../../shared/api/luz-api';
 
 interface FotoPerfilProps {
   id: string;
@@ -37,7 +38,7 @@ export const FotoPerfil: React.FC<FotoPerfilProps> = ({ id, fotoUrl, iniciales, 
   return (
     <div className="relative shrink-0">
       {fotoUrl ? (
-        <img src={fotoUrl} alt="Foto de perfil" className={`${tamano} rounded-2xl object-cover border border-border`} />
+        <img src={urlMedia(fotoUrl)} alt="Foto de perfil" className={`${tamano} rounded-2xl object-cover border border-border`} />
       ) : (
         <div className={`${tamano} rounded-2xl bg-primary/15 text-primary font-bold flex items-center justify-center text-sm`}>{iniciales}</div>
       )}

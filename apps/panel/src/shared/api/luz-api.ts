@@ -5,6 +5,8 @@ import { normalizarNombre } from './../lib/validaciones';
 import type { RadioInput, EstacionInput, DatosMinisterioInput, HeroInput, AreaInput, PersonaInput, PostInput, ActividadInput, SerieInput, VideoInput, EnVivoInput, ProgramaInput, FranjaInput, DonacionMetodoInput, NecesidadInput, EmisionInput, PistaEditarInput, PistasCarpetaInput, PlaylistInput } from '@luz/shared';
 
 const API_URL = (import.meta.env.VITE_API_URL as string | undefined) ?? '';
+/** Las imágenes que guarda la API son rutas relativas (/api/v1/...): se piden a la API, no al panel. */
+export const urlMedia = (u: string | null | undefined): string => (u && u.startsWith('/') ? `${API_URL}${u}` : (u ?? ''));
 
 const MENSAJES_ERROR: Record<string, string> = {
   correo_existente: 'Ya existe una cuenta con ese correo.',

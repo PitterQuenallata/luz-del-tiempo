@@ -8,6 +8,7 @@ import { useAreas } from '../../contenido/hooks/use-contenido';
 import { useMutacionGestion, useNoticias } from '../../gestion/hooks/use-gestion';
 import { fechaLegible } from '../../gestion/lib/fechas';
 import { irA } from '../../gestion/lib/navegar';
+import { urlMedia } from '../../../shared/api/luz-api';
 
 const ETIQUETA_ESTADO: Record<string, string> = { draft: 'Borrador', scheduled: 'Programada', published: 'Publicada', archived: 'Archivada' };
 
@@ -75,7 +76,7 @@ export const NoticiasPage: React.FC = () => {
                 {noticias.map((n) => (
                   <tr key={n.id} onClick={() => irA(`/noticias/${n.id}`)} className="border-b border-border/40 cursor-pointer transition-colors hover:bg-muted/40">
                     <td className="px-4 py-2.5">{n.coverUrl ? (
-                      <img src={n.coverUrl} alt="" className="h-12 w-20 rounded-md object-cover border border-border" />
+                      <img src={urlMedia(n.coverUrl)} alt="" className="h-12 w-20 rounded-md object-cover border border-border" />
                     ) : <span className="text-muted-foreground">—</span>}</td>
                     <td className="px-4 py-2.5">
                       <p className="font-semibold">{n.title}</p>

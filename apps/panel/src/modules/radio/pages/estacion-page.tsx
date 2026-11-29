@@ -26,6 +26,7 @@ import { useAhoraSuena, useLocutores, usePistas, usePlaylists, useProceso, useSe
 import { CamposTransmision, DatoTransmision, copiarTexto, useFormularioTransmision } from '../components/transmision-dialog';
 import { LocutoresDialog } from '../components/locutores-dialog';
 import { EstadoRadio, ProgramacionTab } from './emisoras-page';
+import { urlMedia } from '../../../shared/api/luz-api';
 
 // Página de UNA estación: se llega desde «Emisoras y estaciones».
 // Modelo: la EMISORA tiene sus audios y sus listas; la estación transmite, tiene su AutoDJ y
@@ -78,7 +79,7 @@ export const EstacionPage: React.FC = () => {
       <header className="flex flex-wrap items-start justify-between gap-4">
         <div className="flex min-w-0 items-start gap-4">
           {estacion.imageUrl ? (
-            <img src={estacion.imageUrl} alt="" className="h-14 w-24 shrink-0 rounded-xl border border-border object-cover" />
+            <img src={urlMedia(estacion.imageUrl)} alt="" className="h-14 w-24 shrink-0 rounded-xl border border-border object-cover" />
           ) : (
             <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-primary/15 text-primary"><Radio className="h-6 w-6" /></div>
           )}

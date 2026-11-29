@@ -6,6 +6,7 @@ import { confirmar } from '../../../shared/lib/confirm';
 import { ApiArea } from '../../../shared/api/luz-api';
 import { useAreas, useEliminarArea } from '../hooks/use-contenido';
 import { irA } from '../../gestion/lib/navegar';
+import { urlMedia } from '../../../shared/api/luz-api';
 
 const ETIQUETA_TEMPLATE: Record<string, string> = { hero: 'Portada grande', gallery: 'Texto + galería', simple: 'Simple' };
 
@@ -63,7 +64,7 @@ export const AreasTab: React.FC = () => {
               {areas.map((a) => (
                 <tr key={a.id} onClick={() => irA(`/contenido/areas/${a.id}`)} className="border-b border-border/40 cursor-pointer transition-colors hover:bg-muted/40">
                   <td className="px-4 py-2.5">{a.coverUrl ? (
-                    <img src={a.coverUrl} alt="" className="h-12 w-20 rounded-md object-cover border border-border" />
+                    <img src={urlMedia(a.coverUrl)} alt="" className="h-12 w-20 rounded-md object-cover border border-border" />
                   ) : <span className="text-muted-foreground">—</span>}</td>
                   <td className="px-4 py-2.5">
                     <div className="flex items-center gap-2.5">

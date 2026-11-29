@@ -11,6 +11,7 @@ import { SelectField } from '../../usuarios/components/select-field';
 import { useArea, useAgregarFotoGaleria, useGuardarArea, useQuitarFotoGaleria } from '../hooks/use-contenido';
 import { DialogoContenido, EtiquetaCampo, ErrorCampo, claseTextarea } from './dialogo-contenido';
 import { ImagenCampo } from './imagen-campo';
+import { urlMedia } from '../../../shared/api/luz-api';
 
 interface AreaDialogProps {
   area: ApiArea | null; // null = nueva área
@@ -186,7 +187,7 @@ export const AreaDialog: React.FC<AreaDialogProps> = ({ area, siguienteOrden, on
           <div className="grid grid-cols-4 gap-2">
             {fotos.map((foto) => (
               <div key={foto.id} className="relative aspect-square overflow-hidden rounded-lg border border-border">
-                <img src={foto.imageUrl} alt={foto.caption ?? ''} className="h-full w-full object-cover" />
+                <img src={urlMedia(foto.imageUrl)} alt={foto.caption ?? ''} className="h-full w-full object-cover" />
                 <button
                   type="button"
                   aria-label="Quitar foto"

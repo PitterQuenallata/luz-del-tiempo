@@ -6,6 +6,7 @@ import { confirmar } from '../../../shared/lib/confirm';
 import { ApiPersona } from '../../../shared/api/luz-api';
 import { useEliminarPersona, usePersonas } from '../hooks/use-contenido';
 import { irA } from '../../gestion/lib/navegar';
+import { urlMedia } from '../../../shared/api/luz-api';
 
 // Pestaña Personas: predicadores, autores y equipo (no necesitan cuenta en el panel).
 export const PersonasTab: React.FC = () => {
@@ -56,7 +57,7 @@ export const PersonasTab: React.FC = () => {
                   <td className="px-4 py-2.5">
                     <div className="flex items-center gap-2.5">
                       {p.photoUrl ? (
-                        <img src={p.photoUrl} alt="" className="h-9 w-9 rounded-full object-cover border border-border" />
+                        <img src={urlMedia(p.photoUrl)} alt="" className="h-9 w-9 rounded-full object-cover border border-border" />
                       ) : (
                         <div className="h-9 w-9 rounded-full bg-primary/15 text-primary flex items-center justify-center font-bold">{p.name.charAt(0)}</div>
                       )}

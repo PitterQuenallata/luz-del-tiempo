@@ -6,6 +6,7 @@ import { confirmar } from '../../../shared/lib/confirm';
 import { ApiHero } from '../../../shared/api/luz-api';
 import { useEliminarHero, useHero } from '../hooks/use-contenido';
 import { irA } from '../../gestion/lib/navegar';
+import { urlMedia } from '../../../shared/api/luz-api';
 
 // Pestaña Portada: diapositivas del carrusel de la página de inicio.
 export const HeroTab: React.FC = () => {
@@ -57,7 +58,7 @@ export const HeroTab: React.FC = () => {
                   <td className="px-4 py-2.5 font-mono">{s.sortOrder}</td>
                   <td className="px-4 py-2.5">
                     {s.imageUrl ? (
-                      <img src={s.imageUrl} alt="" className="h-10 w-16 rounded-md object-cover border border-border" />
+                      <img src={urlMedia(s.imageUrl)} alt="" className="h-10 w-16 rounded-md object-cover border border-border" />
                     ) : (
                       <span className="text-muted-foreground">Sin imagen</span>
                     )}

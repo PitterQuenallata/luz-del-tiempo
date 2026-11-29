@@ -5,6 +5,7 @@ import { Badge } from '../../../shared/components/ui/badge';
 import { Button } from '../../../shared/components/ui/button';
 import { Edit2, Trash2, RotateCcw } from 'lucide-react';
 import { formatoUltimoAcceso } from '../lib/usuario';
+import { urlMedia } from '../../../shared/api/luz-api';
 
 interface UsuariosColumnsActions {
   onEdit: (usuario: Usuario) => void;
@@ -22,7 +23,7 @@ export const usuariosColumns = (acciones: UsuariosColumnsActions): ColumnDef<Usu
       return (
         <div className="flex items-center gap-3">
           {user.fotoUrl ? (
-            <img src={user.fotoUrl} alt="" className="h-8 w-8 rounded-xl object-cover border border-border shrink-0" />
+            <img src={urlMedia(user.fotoUrl)} alt="" className="h-8 w-8 rounded-xl object-cover border border-border shrink-0" />
           ) : (
             <div className="h-8 w-8 rounded-xl bg-primary/10 text-primary font-bold flex items-center justify-center text-[11px] shrink-0">
               {user.avatarText}

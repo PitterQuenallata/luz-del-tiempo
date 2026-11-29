@@ -4,6 +4,7 @@ import { Button } from '../../../shared/components/ui/button';
 import { luzApi } from '../../../shared/api/luz-api';
 import { pillToast } from '../../../shared/components/ui/pill-toast';
 import { EditorImagen } from './editor-imagen';
+import { urlMedia } from '../../../shared/api/luz-api';
 
 interface ImagenCampoProps {
   etiqueta: string;
@@ -43,7 +44,7 @@ export const ImagenCampo: React.FC<ImagenCampoProps> = ({
       </div>
       <div className="relative w-full overflow-hidden rounded-xl border border-border bg-muted/40 flex items-center justify-center" style={{ aspectRatio: String(ratio) }}>
         {valor ? (
-          <img src={valor} alt="" className="h-full w-full object-cover" />
+          <img src={urlMedia(valor)} alt="" className="h-full w-full object-cover" />
         ) : (
           <span className="text-[11px] text-muted-foreground">Sin imagen</span>
         )}

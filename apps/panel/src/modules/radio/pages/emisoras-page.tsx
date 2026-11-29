@@ -16,6 +16,7 @@ import { ProgramacionCalendario } from '../components/programacion-calendario';
 import { EstacionDialog } from '../components/estacion-dialog';
 import { Badge } from '../../../shared/components/ui/badge';
 import { Switch } from '../../../shared/components/ui/switch';
+import { urlMedia } from '../../../shared/api/luz-api';
 
 const ETIQUETA_ESTADO: Record<string, string> = { draft: 'Borrador', active: 'Activa', suspended: 'Suspendida', disabled: 'Deshabilitada' };
 
@@ -88,7 +89,7 @@ export const EmisorasPage: React.FC = () => {
               <Card key={r.id} className="border-border">
                 <div className="flex flex-wrap items-center gap-4 p-5 border-b border-border/60">
                   {r.imageUrl ? (
-                    <img src={r.imageUrl} alt="" className="h-14 w-24 rounded-md object-cover border border-border" />
+                    <img src={urlMedia(r.imageUrl)} alt="" className="h-14 w-24 rounded-md object-cover border border-border" />
                   ) : (
                     <div className="flex h-14 w-24 items-center justify-center rounded-md border border-dashed border-border text-muted-foreground"><Radio className="h-5 w-5" /></div>
                   )}
@@ -133,7 +134,7 @@ export const EmisorasPage: React.FC = () => {
                             <td className="px-4 py-2.5">
                               <div className="flex items-center gap-3">
                                 {e.imageUrl ? (
-                                  <img src={e.imageUrl} alt="" className="h-9 w-14 shrink-0 rounded-md border border-border object-cover" />
+                                  <img src={urlMedia(e.imageUrl)} alt="" className="h-9 w-14 shrink-0 rounded-md border border-border object-cover" />
                                 ) : (
                                   <div className="flex h-9 w-14 shrink-0 items-center justify-center rounded-md border border-dashed border-border text-muted-foreground"><Radio className="h-3.5 w-3.5" /></div>
                                 )}
