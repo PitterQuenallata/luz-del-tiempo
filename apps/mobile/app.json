@@ -26,8 +26,8 @@
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
-      "versionCode": 1,
-      "googleServicesFile": "./google-services.json",
+      "versionCode": 2,
+      "googleServicesFile": "${GOOGLE_SERVICES_JSON}",
       "permissions": [
         "android.permission.RECORD_AUDIO",
         "android.permission.MODIFY_AUDIO_SETTINGS",
