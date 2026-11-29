@@ -12,7 +12,7 @@ export function Footer() {
     { href: site?.redes?.facebook, label: "Facebook" },
   ].filter((r): r is { href: string; label: string } => Boolean(r.href));
   const columnas = [
-    { title: "Acerca del ministerio", links: [{ to: "/nosotros", label: "Quiénes somos" }, { to: "/donar", label: "Cómo donar" }, { to: "/contacto", label: "Contacto" }, { to: "/areas", label: "Áreas" }] },
+    { title: "Acerca del ministerio", links: [{ to: "/nosotros", label: "Quiénes somos" }, { to: "/donar", label: "Cómo donar" }, { to: "/contacto", label: "Contacto" }, { to: "/areas", label: "Áreas" }, { to: "/privacidad", label: "Privacidad" }] },
     { title: "Dónde escuchar", links: [{ to: "/radio", label: "Radio en vivo" }, { to: "/programacion", label: "Programación" }, { to: "/videos", label: "Videos y podcast" }] },
     { title: "Redes sociales", links: redes },
   ];

@@ -20,6 +20,7 @@ const paginas = {
   ComingSoon: () => import("./pages/ComingSoon"),
   Contacto: () => import("./pages/Contacto"),
   Donar: () => import("./pages/Donar"),
+  Privacidad: () => import("./pages/Privacidad"),
   Emisora: () => import("./pages/Emisora"),
   Noticia: () => import("./pages/Noticia"),
   Noticias: () => import("./pages/Noticias"),
@@ -35,6 +36,7 @@ const Areas = lazy(paginas.Areas);
 const ComingSoon = lazy(paginas.ComingSoon);
 const Contacto = lazy(paginas.Contacto);
 const Donar = lazy(paginas.Donar);
+const Privacidad = lazy(paginas.Privacidad);
 const Emisora = lazy(paginas.Emisora);
 const Noticia = lazy(paginas.Noticia);
 const Noticias = lazy(paginas.Noticias);
@@ -101,6 +103,7 @@ createRoot(document.getElementById("root")!).render(
                 <Route path="nosotros" element={<Nosotros />} />
                 <Route path="donar" element={<Donar />} />
                 <Route path="contacto" element={<Contacto />} />
+                <Route path="privacidad" element={<Privacidad />} />
                 <Route path="*" element={<ComingSoon title="Página no encontrada" />} />
               </Route>
             </Routes>
