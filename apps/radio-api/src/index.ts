@@ -76,7 +76,7 @@ app.get('/v1/stations', async (c) => {
     icecastOnline: respondio || estaciones.length === 0,
     stations: estaciones.map((e) => ({
       ...sinSecretos(e),
-      status: estado.get(e.mount) ?? estadoApagado(e.mount),
+      status: conOyentesHls(e, estado.get(e.mount) ?? estadoApagado(e.mount)),
     })),
   });
 });
@@ -87,7 +87,7 @@ app.get('/v1/stations/:slug', async (c) => {
   const { mapa: estado } = await estadoIcecastDe([e]);
   return c.json({
     ...sinSecretos(e),
-    status: estado.get(e.mount) ?? estadoApagado(e.mount),
+    status: conOyentesHls(e, estado.get(e.mount) ?? estadoApagado(e.mount)),
     storageUsedBytes: await espacioUsado(e.slug),
     proceso: await leerProceso(e.slug),
   });
@@ -203,6 +203,11 @@ function anotarOyenteHls(slug: string, req: Request) {
     vistosHls.set(slug, mapa);
   }
   mapa.set(clave, Date.now());
+}
+
+/** Oyentes «ahora» = Icecast + HLS (lo que ven la web y el panel). */
+function conOyentesHls<T extends { listeners: number }>(e: { slug: string }, status: T): T {
+  return { ...status, listeners: status.listeners + oyentesHls(e.slug) };
 }
 
 function oyentesHls(slug: string): number {
