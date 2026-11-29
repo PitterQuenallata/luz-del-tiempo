@@ -9,7 +9,6 @@ import {
 } from 'lucide-react';
 import { sound } from '../../lib/sound';
 import { cn } from '../../lib/utils';
-import { notify } from '../../lib/notify';
 
 export type PillToastType = 'success' | 'error' | 'warning' | 'info';
 
@@ -92,49 +91,8 @@ export class StandalonePillToastManager {
 
 export const standalonePillToast = new StandalonePillToastManager();
 
-/**
- * System-Wide Notification Engine:
- * Defaults all notification dispatches throughout Blakor Admin to Sileo (Dynamic Island style)
- * with physics-based morphing and guaranteed auto-dismissal.
- */
-export const pillToast = {
-  success: (title: string, description?: string, duration?: number) => {
-    return notify.success(title, description, duration);
-  },
-
-  error: (title: string, description?: string, duration?: number) => {
-    return notify.error(title, description, duration);
-  },
-
-  warning: (title: string, description?: string, duration?: number) => {
-    return notify.warning(title, description, duration);
-  },
-
-  info: (title: string, description?: string, duration?: number) => {
-    return notify.info(title, description, duration);
-  },
-
-  dismiss: (id?: string) => {
-    return notify.dismiss(id);
-  },
-
-  clear: () => {
-    return notify.clear();
-  },
-
-  show: (options: PillToastOptions) => {
-    const type = options.type || 'info';
-    return notify[type]({
-      title: options.title,
-      description: options.description,
-      duration: options.duration ?? 3500,
-      id: options.id,
-    });
-  },
-
-  /** Direct access to the explicit inverted pill toast manager */
-  pill: standalonePillToast,
-};
+// Único sistema de avisos del panel: las píldoras invertidas (PillToaster).
+export const pillToast = standalonePillToast;
 
 export interface PillToasterProps {
   position?: 'top-right' | 'top-center' | 'top-left';

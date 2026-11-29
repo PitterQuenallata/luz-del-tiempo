@@ -10,7 +10,6 @@ import {
   Layers,
   Command,
   LogOut,
-  HelpCircle,
   BookOpen,
 } from 'lucide-react';
 import { MorphIcon } from 'morphicons/react';
@@ -34,15 +33,18 @@ import { cn } from '../../lib/utils';
 interface TopNavbarProps {
   currentPath?: string;
   onSearchClick?: () => void;
-  onShortcutsClick?: () => void;
   onNavigate?: (path: string) => void;
 }
 
-export const TopNavbar: React.FC<TopNavbarProps> = ({ currentPath, onSearchClick, onShortcutsClick, onNavigate }) => {
+export const TopNavbar: React.FC<TopNavbarProps> = ({ currentPath, onSearchClick, onNavigate }) => {
   const { resolvedTheme, toggleTheme } = useTheme();
   const { soundEnabled, toggleSound, play } = useSound();
   const sesion = useSession().data;
   const signOut = useSignOut();
+  const permisos = sesion?.permisos ?? [];
+  // El personalizador de diseño solo para superadmin; la campanita solo si puede usar notificaciones
+  const esSuperadmin = permisos.includes('sistema:respaldos');
+  const puedeNotificaciones = permisos.includes('contenido:editar');
   const { preset, setIsCustomizerOpen, isDrawerOpen, setIsDrawerOpen, glassMode, toggleGlassMode } = useLayout();
   const [isProfileOpen, setIsProfileOpen] = React.useState(false);
   const bellHover = useIconHover();
@@ -133,7 +135,7 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({ currentPath, onSearchClick
           >
             <div className="flex items-center gap-2">
               <SearchIcon size={16} className="text-muted-foreground group-hover:text-foreground transition-transform duration-200 group-hover:scale-110" />
-              <span>Buscar vistas, clientes, pagos...</span>
+              <span>Buscar secciones…</span>
             </div>
             <kbd className="hidden lg:inline-flex items-center gap-0.5 rounded border border-border bg-muted px-1.5 py-0.5 text-[10px] font-mono font-medium text-muted-foreground">
               <Command className="h-3 w-3" /> K
@@ -175,40 +177,37 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({ currentPath, onSearchClick
             />
           </button>
 
-          {/* Notifications button with BellRingIcon and full-button hover trigger */}
-          <button
-            {...bellHover.triggerProps}
-            type="button"
-            title="Notificaciones"
-            className="h-8 w-8 rounded-xl flex items-center justify-center text-foreground hover:bg-muted/70 transition-colors group cursor-pointer relative"
-          >
-            <BellRingIcon
-              ref={bellHover.ref}
-              size={18}
-              className="text-foreground transition-colors group-hover:text-primary transition-transform duration-200 group-hover:scale-110 group-active:scale-95"
-            />
-            <span className="absolute top-1.5 right-1.5 h-2 w-2 rounded-full bg-primary ring-2 ring-background pointer-events-none" />
-          </button>
+          {/* Notificaciones: va a la página de avisos (solo si el usuario puede usarla) */}
+          {puedeNotificaciones && (
+            <button
+              {...bellHover.triggerProps}
+              type="button"
+              title="Notificaciones"
+              onClick={() => {
+                play('click');
+                handleNavigate('/notificaciones');
+              }}
+              className="h-8 w-8 rounded-xl flex items-center justify-center text-foreground hover:bg-muted/70 transition-colors group cursor-pointer"
+            >
+              <BellRingIcon
+                ref={bellHover.ref}
+                size={18}
+                className="text-foreground transition-colors group-hover:text-primary transition-transform duration-200 group-hover:scale-110 group-active:scale-95"
+              />
+            </button>
+          )}
 
-          {/* Keyboard shortcuts & Kit Quick Guide (Cmd + /) */}
-          <button
-            type="button"
-            onClick={() => onShortcutsClick?.()}
-            title="Centro de Atajos & Guía del Kit (⌘/)"
-            className="h-8 w-8 rounded-xl flex items-center justify-center text-foreground hover:bg-muted/70 transition-colors group cursor-pointer"
-          >
-            <HelpCircle className="h-[18px] w-[18px] transition-transform duration-200 group-hover:scale-110 group-active:scale-95" />
-          </button>
-
-          {/* Layout customizer toggle */}
-          <button
-            type="button"
-            onClick={() => setIsCustomizerOpen(true)}
-            title="Personalizar diseño y presets"
-            className="h-8 w-8 rounded-xl flex items-center justify-center text-foreground hover:bg-muted/70 transition-colors group cursor-pointer"
-          >
-            <Sliders className="h-[18px] w-[18px] transition-transform duration-300 group-hover:rotate-90 group-hover:scale-110 group-active:scale-95" />
-          </button>
+          {/* Layout customizer toggle (solo superadmin) */}
+          {esSuperadmin && (
+            <button
+              type="button"
+              onClick={() => setIsCustomizerOpen(true)}
+              title="Personalizar diseño y presets"
+              className="h-8 w-8 rounded-xl flex items-center justify-center text-foreground hover:bg-muted/70 transition-colors group cursor-pointer"
+            >
+              <Sliders className="h-[18px] w-[18px] transition-transform duration-300 group-hover:rotate-90 group-hover:scale-110 group-active:scale-95" />
+            </button>
+          )}
 
           <div className="h-4 w-px bg-border/60 mx-1 hidden sm:block" />
 
@@ -257,7 +256,7 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({ currentPath, onSearchClick
                     <button
                       type="button"
                       className="w-full flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg text-xs hover:bg-muted/80 text-foreground transition-colors cursor-pointer group"
-                      onClick={() => handleNavigate('/usuarios?tab=account')}
+                      onClick={() => handleNavigate('/perfil')}
                     >
                       <Sliders className="h-4 w-4 text-muted-foreground group-hover:text-primary group-hover:scale-115 transition-all duration-200" />
                       <span>Ajustes de Perfil</span>

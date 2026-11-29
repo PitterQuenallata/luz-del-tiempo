@@ -1,11 +1,8 @@
 import { useSession } from '../../../modules/auth/hooks/use-session';
 import { setPermisosActivos } from '../../lib/navigation';
 import React, { useState } from 'react';
-import { Toaster } from 'sileo';
-import { SonnerToaster } from '../ui/sonner';
 import { PillToaster } from '../ui/pill-toast';
 import { useLayout } from '../../context/layout-context';
-import { useTheme } from '../../context/theme-context';
 import { TopNavbar } from './top-navbar';
 import { BottomDock } from './bottom-dock';
 import { LeftSidebar } from './left-sidebar';
@@ -15,7 +12,6 @@ import { ActionFab } from './action-fab';
 import { LayoutCustomizer } from './layout-customizer';
 import { TopNavLinks } from './top-nav-bar-horizontal';
 import { CommandSearchModal } from './command-search-modal';
-import { KeyboardShortcutsModal } from './keyboard-shortcuts-modal';
 import { cn } from '../../lib/utils';
 
 interface BlakorShellProps {
@@ -32,20 +28,16 @@ export const BlakorShell: React.FC<BlakorShellProps> = ({
   const { preset, containerWidth, setIsDrawerOpen, setIsCustomizerOpen } = useLayout();
   const { data: sesion } = useSession();
   setPermisosActivos(sesion?.permisos ?? []);
-  const { resolvedTheme } = useTheme();
+  // El personalizador de diseño es una herramienta de desarrollo: solo superadmin
+  const esSuperadmin = (sesion?.permisos ?? []).includes('sistema:respaldos');
   const [isSearchOpen, setIsSearchOpen] = useState(false);
-  const [isShortcutsOpen, setIsShortcutsOpen] = useState(false);
 
-  // Handle keyboard shortcuts Cmd+K (Spotlight) & Cmd+/ (Shortcuts & Quick Guide)
+  // Handle keyboard shortcut Cmd+K (Spotlight)
   React.useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key === 'k') {
         e.preventDefault();
         setIsSearchOpen((prev) => !prev);
-      }
-      if ((e.metaKey || e.ctrlKey) && (e.key === '/' || e.key === '?')) {
-        e.preventDefault();
-        setIsShortcutsOpen((prev) => !prev);
       }
     };
     window.addEventListener('keydown', handleKeyDown);
@@ -68,7 +60,6 @@ export const BlakorShell: React.FC<BlakorShellProps> = ({
       <TopNavbar
         currentPath={currentPath}
         onSearchClick={() => setIsSearchOpen(true)}
-        onShortcutsClick={() => setIsShortcutsOpen(true)}
         onNavigate={onNavigate}
       />
 
@@ -122,8 +113,8 @@ export const BlakorShell: React.FC<BlakorShellProps> = ({
         />
       )}
 
-      {/* Theme & Layout Customizer side sheet */}
-      <LayoutCustomizer />
+      {/* Theme & Layout Customizer side sheet (solo superadmin) */}
+      {esSuperadmin && <LayoutCustomizer />}
 
       {/* Quick Search Cmd+K Modal */}
       <CommandSearchModal
@@ -133,32 +124,10 @@ export const BlakorShell: React.FC<BlakorShellProps> = ({
           setIsSearchOpen(false);
           onNavigate(path);
         }}
-        onOpenShortcuts={() => setIsShortcutsOpen(true)}
-      />
-
-      {/* Keyboard Shortcuts & Template Quick Guide Cmd+/ */}
-      <KeyboardShortcutsModal
-        isOpen={isShortcutsOpen}
-        onClose={() => setIsShortcutsOpen(false)}
-        onNavigate={(path) => {
-          setIsShortcutsOpen(false);
-          onNavigate(path);
-        }}
         onOpenCustomizer={() => setIsCustomizerOpen(true)}
       />
-      {/* Sileo Toast Notifications Root (Dynamic Island - Top Center) */}
-      <Toaster
-        position="top-center"
-        theme={resolvedTheme}
-        options={{
-          duration: 3500,
-        }}
-      />
 
-      {/* Sonner Traditional Enterprise Toaster (Bottom Right) */}
-      <SonnerToaster position="bottom-right" />
-
-      {/* Apple Minimalist Inverted Pill Toaster (Top Right) */}
+      {/* Pill Toaster (aviso único del panel, arriba a la derecha) */}
       <PillToaster position="top-right" />
     </div>
   );

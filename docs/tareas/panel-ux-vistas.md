@@ -45,18 +45,33 @@ Estado (2026-11-29, rama `mejora/ux-panel`):
 - Pendiente de verificar a mano en el navegador: recorrido con superadmin y con un usuario de solo
   contenido (permisos), edición y guardado en cada pestaña, y caída de marcadores viejos.
 
-## Fase 2: limpiar los residuos de la plantilla
+## Fase 2: limpiar los residuos de la plantilla (HECHA)
 
 - Buscador del topbar: texto «Buscar secciones…» (nada de clientes/pagos).
 - Cmd+K: quitar la categoría «Comercio» y sus iconos; que solo busque secciones y acciones reales del panel.
 - Personalizador de diseño: ocultarlo para el cliente (o quitarlo y fijar el preset «sidebar clásico»).
-  Decisión pendiente del usuario: ocultar según rol o eliminar el código.
 - Campanita del topbar: quitarla o enlazarla a `/notificaciones` (hoy no hace nada y muestra un punto rojo falso).
 - Dejar un solo sistema de toasts: el pill (es el que usan los módulos). Quitar Sileo y Sonner del shell.
-- Sonidos de interfaz: dejar el interruptor, apagado por defecto. Decisión pendiente del usuario.
+- Sonidos de interfaz: dejar el interruptor, apagado por defecto.
 
 Verificar: no queda texto de «clientes/pagos/Comercio», un solo toast visible al guardar, y el cliente
 no puede cambiar el layout (o ya no existe la opción).
+
+Estado (2026-11-29, rama `mejora/ux-panel`):
+- Decisiones tomadas: personalizador **oculto por rol** (solo con permiso `sistema:respaldos`, o sea
+  superadmin: botón del topbar, el panel lateral y las entradas de presets/glass del Cmd+K);
+  sonidos **apagados por defecto** (el interruptor los activa).
+- Toasts: se descubrió que `pillToast` (lo que usan los módulos) delegaba en sileo. Ahora `pillToast`
+  ES el pill invertido (top-right); se quitaron Sileo y Sonner del shell, y el login usa PillToaster.
+  Borrados: `shared/lib/notify.ts`, `shared/components/ui/sonner.tsx` y el `@import` de sileo en el CSS.
+- Cmd+K: fuera «Comercio», «Seguimiento de envíos», «Consola de logs», «2FA», «Documentación» y
+  «Guía del Kit»; quedan tema, sonido, perfil y la navegación real. El modal de atajos (⌘/) entero era
+  guía de la plantilla: eliminado (`keyboard-shortcuts-modal.tsx` y su botón del topbar).
+- Campanita: ahora navega a `/notificaciones` y solo se muestra con permiso `contenido:editar`;
+  el punto rojo falso se quitó.
+- Verificado: `pnpm --filter panel build` sin errores; dev server transforma los archivos tocados (200).
+- Pendiente a mano: guardar algo y ver el toast pill; entrar como usuario no superadmin y confirmar
+  que no ve el personalizador ni las entradas de presets en Cmd+K.
 
 ## Fase 3: conectar las secciones (HECHA)
 
@@ -86,7 +101,7 @@ Estado (2026-11-29, rama `mejora/ux-panel`):
 - Pendiente a mano: recorrer Inicio con un usuario de solo contenido (sin tarjetas de usuarios ni 403)
   y abrir «Ver en la web» desde cada pestaña.
 
-## Fase 4: bugs chicos y nombres
+## Fase 4: bugs chicos y nombres (HECHA)
 
 - Sidebar: «Perfil» se ilumina solo en `/perfil`; grid de 2 columnas (Perfil, Salir); quitar `settingsHover` sin usar.
 - «Ajustes de Perfil» del menú de usuario apunta a `/perfil` (no a `/usuarios?tab=account`).
@@ -95,6 +110,13 @@ Estado (2026-11-29, rama `mejora/ux-panel`):
 - Revisar textos de Radio: «emisora» vs «estación» se explica una sola vez, en la cabecera de Emisoras.
 
 Verificar: recorrer el menú completo; cada título de página coincide con su ítem de menú.
+
+Estado (2026-11-29, rama `mejora/ux-panel`):
+- Hecho todo lo anterior en la Fase 2/4 conjunta (el «Ajustes de Perfil» → `/usuarios?tab=account`
+  ni siquiera existía como pestaña: caía en el directorio; ahora va a `/perfil`).
+- La explicación emisora/estación ya estaba en la cabecera de Emisoras («Una emisora contiene sus
+  estaciones…»): se deja como está.
+- Verificado: `pnpm --filter panel build` sin errores.
 
 ## Orden y criterio de cierre
 

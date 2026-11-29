@@ -1,8 +1,7 @@
 import React from 'react';
 import { Navigate, useNavigate } from '@tanstack/react-router';
 import { LoginCardSection } from '../../../components/ui/login-signup';
-import { Toaster } from 'sileo';
-import { useTheme } from '../../../shared/context/theme-context';
+import { PillToaster } from '../../../shared/components/ui/pill-toast';
 import { useSession, useSignIn, SESSION_QUERY_KEY } from '../hooks/use-session';
 import { useQueryClient } from '@tanstack/react-query';
 
@@ -11,7 +10,6 @@ export const AuthCardFullscreenPage: React.FC = () => {
   const session = useSession();
   const signIn = useSignIn();
   const qc = useQueryClient();
-  const { resolvedTheme } = useTheme();
 
   // Si ya hay sesión (y no debe cambiar la contraseña), no mostrar el login
   if (session.data && !session.data.mustChangePassword) {
@@ -21,7 +19,7 @@ export const AuthCardFullscreenPage: React.FC = () => {
   return (
     <div className="w-full min-h-screen bg-[#0b1324]">
       {/* Página independiente (sin shell): aquí también debe mostrarse el aviso de error */}
-      <Toaster position="top-center" theme={resolvedTheme} options={{ duration: 3500 }} />
+      <PillToaster position="top-center" />
       <LoginCardSection
         fullscreen={true}
         brandName="La Luz del Tiempo"

@@ -2,44 +2,36 @@ import React, { useState, useEffect, useRef, useMemo } from 'react';
 import {
   Search,
   X,
-  ArrowRight,
   User,
-  Shield,
   Sliders,
   Sun,
   Moon,
-  Laptop,
   Sparkles,
   Volume2,
   VolumeX,
-  Truck,
-  Activity,
-  Package,
   Layers,
-  Check,
   Command as CommandIcon,
   CornerDownLeft,
-  Keyboard,
-  BookOpen,
 } from 'lucide-react';
 import { navItemsVisibles } from '../../lib/navigation';
 import { useSound } from '../../context/sound-context';
 import { useTheme } from '../../context/theme-context';
-import { useLayout, NavigationPreset } from '../../context/layout-context';
+import { useLayout } from '../../context/layout-context';
+import { useSession } from '../../../modules/auth/hooks/use-session';
 import { cn } from '../../lib/utils';
 
 interface CommandSearchModalProps {
   isOpen: boolean;
   onClose: () => void;
   onNavigate: (path: string) => void;
-  onOpenShortcuts?: () => void;
+  onOpenCustomizer?: () => void;
 }
 
 interface CommandAction {
   id: string;
   title: string;
   subtitle?: string;
-  category: 'Acciones' | 'Navegación' | 'Sistema' | 'Comercio';
+  category: 'Acciones' | 'Navegación' | 'Sistema';
   shortcut?: string;
   icon: React.ComponentType<{ className?: string }>;
   perform: () => void;
@@ -49,18 +41,19 @@ export const CommandSearchModal: React.FC<CommandSearchModalProps> = ({
   isOpen,
   onClose,
   onNavigate,
-  onOpenShortcuts,
+  onOpenCustomizer,
 }) => {
   const { play } = useSound();
-  const { theme, setTheme } = useTheme();
+  const { setTheme } = useTheme();
   const {
     glassMode,
     toggleGlassMode,
-    preset,
     setPreset,
     setIsCustomizerOpen,
   } = useLayout();
   const { soundEnabled, toggleSound } = useSound();
+  // Las herramientas de diseño (presets, glass, personalizador) solo para superadmin
+  const esSuperadmin = (useSession().data?.permisos ?? []).includes('sistema:respaldos');
 
   const [query, setQuery] = useState('');
   const [selectedIndex, setSelectedIndex] = useState(0);
@@ -84,10 +77,8 @@ export const CommandSearchModal: React.FC<CommandSearchModalProps> = ({
       // System & Appearance Actions
       {
         id: 'toggle-dark',
-        title: 'Cambiar a Modo Oscuro',
-        subtitle: 'Activar paleta de negros profundos Apple Dark',
+        title: 'Cambiar a modo oscuro',
         category: 'Sistema',
-        shortcut: '⌘⇧D',
         icon: Moon,
         perform: () => {
           setTheme('dark');
@@ -96,10 +87,8 @@ export const CommandSearchModal: React.FC<CommandSearchModalProps> = ({
       },
       {
         id: 'toggle-light',
-        title: 'Cambiar a Modo Claro',
-        subtitle: 'Activar paleta luminosa Apple Light',
+        title: 'Cambiar a modo claro',
         category: 'Sistema',
-        shortcut: '⌘⇧L',
         icon: Sun,
         perform: () => {
           setTheme('light');
@@ -107,20 +96,8 @@ export const CommandSearchModal: React.FC<CommandSearchModalProps> = ({
         },
       },
       {
-        id: 'toggle-glass',
-        title: glassMode ? 'Desactivar Modo Liquid Glass' : 'Activar Modo Liquid Glass',
-        subtitle: 'Refracción óptica de desenfoque dinámico y bisel de luz',
-        category: 'Sistema',
-        icon: Sparkles,
-        perform: () => {
-          toggleGlassMode();
-          onClose();
-        },
-      },
-      {
         id: 'toggle-sound',
-        title: soundEnabled ? 'Silenciar Efectos de Sonido' : 'Activar Efectos de Sonido Hápticos',
-        subtitle: 'Feedback acústico tipo Apple al interactuar',
+        title: soundEnabled ? 'Silenciar sonidos de interfaz' : 'Activar sonidos de interfaz',
         category: 'Sistema',
         icon: soundEnabled ? VolumeX : Volume2,
         perform: () => {
@@ -129,87 +106,9 @@ export const CommandSearchModal: React.FC<CommandSearchModalProps> = ({
         },
       },
       {
-        id: 'open-customizer',
-        title: 'Abrir Personalizador de Tema & Layout',
-        subtitle: 'Ajustar 5 tipografías, colores de acento y anchura',
-        category: 'Sistema',
-        shortcut: '⌘,',
-        icon: Sliders,
-        perform: () => {
-          setIsCustomizerOpen(true);
-          onClose();
-        },
-      },
-      {
-        id: 'open-shortcuts',
-        title: 'Centro de Atajos & Guía Rápida del Kit',
-        subtitle: 'Ver combinaciones de teclado y buenas prácticas de la plantilla',
-        category: 'Sistema',
-        shortcut: '⌘/',
-        icon: Keyboard,
-        perform: () => {
-          onClose();
-          onOpenShortcuts?.();
-        },
-      },
-      {
-        id: 'open-docs',
-        title: 'Documentación Oficial & Manual de Usuario',
-        subtitle: 'Guías de arquitectura, 5 fuentes, Sileo y manual operativo',
-        category: 'Sistema',
-        icon: BookOpen,
-        perform: () => {
-          onClose();
-        },
-      },
-      // Quick Navigation Presets
-      {
-        id: 'preset-dock',
-        title: 'Disposición: macOS Bottom Dock',
-        subtitle: 'Barra inferior flotante con magnificación de resortes',
-        category: 'Sistema',
-        icon: Layers,
-        perform: () => {
-          setPreset('bottom-dock');
-          onClose();
-        },
-      },
-      {
-        id: 'preset-sidebar',
-        title: 'Disposición: Sidebar Clásico Persistente',
-        subtitle: 'Barra lateral izquierda completa con navegación jerárquica',
-        category: 'Sistema',
-        icon: Layers,
-        perform: () => {
-          setPreset('left-sidebar');
-          onClose();
-        },
-      },
-      // Commerce & Logistics Direct Actions
-      {
-        id: 'track-orders',
-        title: 'Seguimiento de Envíos en Vivo (Delivery Progress)',
-        subtitle: 'Trazabilidad interactiva de paquetería y estados de orden',
-        category: 'Comercio',
-        icon: Truck,
-        perform: () => {
-          onClose();
-        },
-      },
-      {
-        id: 'interactive-logs',
-        title: 'Consola de Observabilidad & Logs Interactivos',
-        subtitle: 'Filtros animados, búsqueda en tiempo real y diagnóstico JSON',
-        category: 'Acciones',
-        icon: Activity,
-        perform: () => {
-          onClose();
-        },
-      },
-      {
         id: 'user-profile',
-        title: 'Mi Perfil de Administrador',
-        subtitle: 'Credenciales, rol de seguridad y actividad reciente',
+        title: 'Mi perfil',
+        subtitle: 'Datos de la cuenta y actividad reciente',
         category: 'Acciones',
         icon: User,
         perform: () => {
@@ -217,24 +116,61 @@ export const CommandSearchModal: React.FC<CommandSearchModalProps> = ({
           onClose();
         },
       },
-      {
-        id: 'security-2fa',
-        title: 'Seguridad del Sistema & 2FA',
-        subtitle: 'Autenticación de dos factores, tokens y permisos IAM',
-        category: 'Acciones',
-        icon: Shield,
-        perform: () => {
-          onClose();
-        },
-      },
     ];
+
+    // Herramientas de diseño de la plantilla: solo superadmin
+    if (esSuperadmin) {
+      list.push(
+        {
+          id: 'toggle-glass',
+          title: glassMode ? 'Desactivar modo Liquid Glass' : 'Activar modo Liquid Glass',
+          category: 'Sistema',
+          icon: Sparkles,
+          perform: () => {
+            toggleGlassMode();
+            onClose();
+          },
+        },
+        {
+          id: 'open-customizer',
+          title: 'Personalizar diseño y presets',
+          category: 'Sistema',
+          icon: Sliders,
+          perform: () => {
+            if (onOpenCustomizer) onOpenCustomizer();
+            else setIsCustomizerOpen(true);
+            onClose();
+          },
+        },
+        {
+          id: 'preset-dock',
+          title: 'Disposición: dock inferior (macOS)',
+          category: 'Sistema',
+          icon: Layers,
+          perform: () => {
+            setPreset('bottom-dock');
+            onClose();
+          },
+        },
+        {
+          id: 'preset-sidebar',
+          title: 'Disposición: sidebar clásico',
+          category: 'Sistema',
+          icon: Layers,
+          perform: () => {
+            setPreset('left-sidebar');
+            onClose();
+          },
+        },
+      );
+    }
 
     // Append navigation items
     navItemsVisibles().forEach((nav) => {
       list.push({
         id: `nav-${nav.id}`,
         title: nav.title,
-        subtitle: `Ir a módulo ${nav.path}`,
+        subtitle: `Ir a ${nav.title}`,
         category: 'Navegación',
         icon: nav.icon,
         perform: () => {
@@ -245,7 +181,7 @@ export const CommandSearchModal: React.FC<CommandSearchModalProps> = ({
     });
 
     return list;
-  }, [glassMode, soundEnabled, toggleGlassMode, toggleSound, setTheme, setPreset, setIsCustomizerOpen, onNavigate, onClose]);
+  }, [glassMode, soundEnabled, esSuperadmin, toggleGlassMode, toggleSound, setTheme, setPreset, setIsCustomizerOpen, onOpenCustomizer, onNavigate, onClose]);
 
   // Filter commands
   const filteredCommands = useMemo(() => {
@@ -254,7 +190,7 @@ export const CommandSearchModal: React.FC<CommandSearchModalProps> = ({
         activeCategory === 'all' ||
         (activeCategory === 'system' && cmd.category === 'Sistema') ||
         (activeCategory === 'nav' && cmd.category === 'Navegación') ||
-        (activeCategory === 'actions' && (cmd.category === 'Acciones' || cmd.category === 'Comercio'));
+        (activeCategory === 'actions' && cmd.category === 'Acciones');
 
       const q = query.toLowerCase().trim();
       const matchQuery =
@@ -381,7 +317,7 @@ export const CommandSearchModal: React.FC<CommandSearchModalProps> = ({
                 No se encontraron comandos
               </p>
               <p className="text-xs text-muted-foreground">
-                No hay resultados para "{query}". Prueba buscando "tema", "logs", "pedidos" o "perfil".
+                No hay resultados para "{query}". Prueba buscando "sitio", "radio" o "perfil".
               </p>
             </div>
           ) : (

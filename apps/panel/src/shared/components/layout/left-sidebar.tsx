@@ -3,7 +3,7 @@ import { useSession, useSignOut } from '../../../modules/auth/hooks/use-session'
 import { iniciales } from '../../lib/utils';
 import { Logo } from '../brand/logo';
 import { useIconHover } from '@animateicons/react';
-import { UserIcon, SettingsIcon } from '@animateicons/react/lucide';
+import { UserIcon } from '@animateicons/react/lucide';
 import { LogOut } from 'lucide-react';
 import { navItemsVisibles, navigationCategories } from '../../lib/navigation';
 import { useSound } from '../../context/sound-context';
@@ -26,7 +26,6 @@ export const LeftSidebar: React.FC<LeftSidebarProps> = ({ currentPath, onNavigat
   const { resolvedTheme } = useTheme();
 
   const profileHover = useIconHover();
-  const settingsHover = useIconHover();
 
   return (
     <aside
@@ -114,7 +113,7 @@ export const LeftSidebar: React.FC<LeftSidebarProps> = ({ currentPath, onNavigat
           </div>
 
           {/* Quick Action Navigation Buttons */}
-          <div className="grid grid-cols-3 gap-1 pt-2 border-t border-border/40">
+          <div className="grid grid-cols-2 gap-1 pt-2 border-t border-border/40">
             <button
               {...profileHover.triggerProps}
               type="button"
@@ -125,7 +124,7 @@ export const LeftSidebar: React.FC<LeftSidebarProps> = ({ currentPath, onNavigat
               title="Ajustes de Perfil"
               className={cn(
                 'flex flex-col items-center justify-center py-2 px-1 rounded-xl text-[10px] font-medium transition-all cursor-pointer group',
-                currentPath.startsWith('/usuarios')
+                currentPath.startsWith('/perfil')
                   ? 'bg-primary/10 text-primary font-semibold'
                   : 'text-muted-foreground hover:bg-muted/70 hover:text-foreground'
               )}

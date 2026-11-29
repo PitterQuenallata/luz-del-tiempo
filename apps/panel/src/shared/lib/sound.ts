@@ -8,7 +8,8 @@ class SoundManager {
   constructor() {
     if (typeof window !== 'undefined') {
       const stored = localStorage.getItem('blakor_sound_enabled');
-      this.enabled = stored !== null ? stored === 'true' : true;
+      // Apagados por defecto: quien los quiera los activa en el interruptor
+      this.enabled = stored !== null ? stored === 'true' : false;
       const storedVol = localStorage.getItem('blakor_sound_volume');
       if (storedVol) this.volume = parseFloat(storedVol);
     }

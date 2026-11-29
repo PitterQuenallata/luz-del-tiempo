@@ -48,7 +48,7 @@ export const ArchivosPage: React.FC = () => {
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <Migajas items={[{ label: 'Radio', to: '/emisoras' }, { label: 'Medios' }]} />
-          <h1 className="font-heading text-2xl sm:text-3xl font-bold tracking-tight">Medios de la emisora</h1>
+          <h1 className="font-heading text-2xl sm:text-3xl font-bold tracking-tight">Medios</h1>
           <p className="text-sm text-muted-foreground mt-1">Los audios y las listas son de la emisora: todas sus estaciones los pueden usar.</p>
         </div>
         {lista.length > 1 && (
