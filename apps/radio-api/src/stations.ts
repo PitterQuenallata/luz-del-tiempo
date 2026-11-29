@@ -18,6 +18,10 @@ export const estacionEntradaSchema = z.object({
   /** Calidad baja del HLS (señal lenta o datos móviles) */
   calidadBaja: z.number().int().min(16).max(128).default(24),
   hls: z.boolean().default(true),
+  /** Puertos asignados por la API (su base de datos es la única fuente). Las estaciones de archivo (arch-…) no los llevan. */
+  icecastPort: z.number().int().min(1).max(65535).optional(),
+  controlPort: z.number().int().min(1).max(65535).optional(),
+  harborPort: z.number().int().min(1).max(65535).optional(),
 });
 export type EstacionEntrada = z.infer<typeof estacionEntradaSchema>;
 
@@ -34,7 +38,7 @@ export interface Estacion {
   storage_quota_mb: number;
   calidad_baja: number;
   hls: boolean;
-  /** Bloque de puertos de la estación (ver puertosDeBloque): oyentes, control y locutores. */
+  /** Puertos de la estación (los asigna la API): oyentes, control y locutores. */
   icecast_port?: number;
   control_port?: number;
   harbor_port?: number;
@@ -51,58 +55,6 @@ const archivoEmisoras = () => path.join(config.configDir, 'emisoras.txt');
  * No reserva bloque de puertos, para que el límite de 20 sea de estaciones de verdad.
  */
 export const esArchivo = (slug: string) => slug.startsWith('arch-');
-
-/**
- * Puertos como AzuraCast: cada estación reserva un bloque de 10 dentro del rango (por defecto 8000–8199: 20 emisoras).
- * base → oyentes (Icecast propio de la estación); base+4 → control de Liquidsoap; base+5 → locutores (DJ).
- * El compose publica el rango completo al instalar.
- */
-export const PUERTO_BASE_MIN = Number(process.env.RADIO_PUERTO_MIN ?? 8000);
-export const PUERTO_BASE_MAX = Number(process.env.RADIO_PUERTO_MAX ?? 8199);
-const TAMANO_BLOQUE = 10;
-
-export function puertosDeBloque(base: number) {
-  return { icecast_port: base, control_port: base + 4, harbor_port: base + 5 };
-}
-
-/** Todos los puertos ya reservados por las estaciones con bloque. */
-function puertosReservados(estaciones: Estacion[]): Set<number> {
-  const usados = new Set<number>();
-  for (const e of estaciones) {
-    if (!e.icecast_port) continue;
-    const base = e.icecast_port as number;
-    for (let p = base; p < base + TAMANO_BLOQUE; p++) usados.add(p);
-  }
-  return usados;
-}
-
-/** Primer bloque de 10 libre dentro del rango, o null si no queda ninguno. */
-export function bloqueLibre(estaciones: Estacion[]): number | null {
-  const usados = puertosReservados(estaciones);
-  for (let base = PUERTO_BASE_MIN; base + TAMANO_BLOQUE - 1 <= PUERTO_BASE_MAX; base += TAMANO_BLOQUE) {
-    let libre = true;
-    for (let p = base; p < base + TAMANO_BLOQUE; p++) if (usados.has(p)) { libre = false; break; }
-    if (libre) return base;
-  }
-  return null;
-}
-
-/** Da bloque a las estaciones que no lo tienen, en orden (la primera recibe el primer bloque libre). */
-function asignarPuertos(estaciones: Estacion[]): Estacion[] {
-  const resultado: Estacion[] = [];
-  for (const e of estaciones) {
-    if (esArchivo(e.slug)) {
-      // Los archivos no usan puertos: 0 = sin bloque. Los campos deben existir (Liquidsoap lee todo o nada).
-      resultado.push({ ...e, icecast_port: 0, control_port: 0, harbor_port: 0 });
-      continue;
-    }
-    if (Number.isInteger(e.icecast_port)) { resultado.push(e); continue; }
-    const base = bloqueLibre(resultado);
-    if (base === null) { resultado.push(e); continue; }
-    resultado.push({ ...e, ...puertosDeBloque(base) });
-  }
-  return resultado;
-}
 
 // Encendida o apagada cada emisora. Va en un archivo aparte (estado.txt, una línea "slug 1" o "slug 0") para que
 // encender o apagar NO cambie stations.json: Liquidsoap reinicia solo cuando cambia stations.json.
@@ -143,8 +95,7 @@ export async function leerEstaciones(): Promise<Estacion[]> {
       autodj: estado[`${s.slug}.autodj`] ?? true,
       playlists: s.playlists ?? [],
     }));
-    // Estaciones guardadas antes de tener puerto de locutor: se les asigna uno (queda guardado al arrancar)
-    return asignarPuertos(base);
+    return base;
   } catch (err) {
     if ((err as NodeJS.ErrnoException).code === 'ENOENT') return [];
     throw err;
@@ -188,10 +139,10 @@ export function guardarEstacion(slug: string, e: EstacionEntrada) {
     const otraConMount = estaciones.find((s) => s.mount === e.mount && s.slug !== slug);
     if (otraConMount) return { error: 'mount_en_uso' as const, slug: otraConMount.slug };
 
-    // Una estación nueva necesita un puerto de locutor libre; una existente conserva el suyo
+    // Los puertos los manda la API (única fuente). Las estaciones de archivo no usan puertos: 0.
     const existente = estaciones.find((s) => s.slug === slug);
-    const base = esArchivo(slug) ? null : (existente?.icecast_port ?? bloqueLibre(estaciones));
-    if (base === null && !esArchivo(slug)) return { error: 'sin_puerto_libre' as const };
+    const archivo = esArchivo(slug);
+    if (!archivo && !(e.icecastPort && e.controlPort && e.harborPort)) return { error: 'puertos_requeridos' as const };
 
     const estacion: Estacion = {
       slug,
@@ -205,7 +156,9 @@ export function guardarEstacion(slug: string, e: EstacionEntrada) {
       storage_quota_mb: e.storageQuotaMb,
       calidad_baja: e.calidadBaja,
       hls: e.hls,
-      ...(base === null ? { icecast_port: 0, control_port: 0, harbor_port: 0 } : puertosDeBloque(base)),
+      icecast_port: archivo ? 0 : e.icecastPort!,
+      control_port: archivo ? 0 : e.controlPort!,
+      harbor_port: archivo ? 0 : e.harborPort!,
       playlists: existente?.playlists ?? [],
     };
     const i = estaciones.findIndex((s) => s.slug === slug);
@@ -245,7 +198,7 @@ export function quitarEstacion(slug: string) {
 /** Versión pública: nunca devuelve la contraseña del locutor. */
 export function sinSecretos(e: Estacion) {
   const { live_password: _omitida, ...resto } = e;
-  // Cada emisora escucha en su propio Icecast: su puerto de oyentes (ver puertosDeBloque)
+  // Cada emisora escucha en su propio Icecast: su puerto de oyentes
   return { ...resto, streamUrl: e.icecast_port ? `${config.publicStreamHost}:${e.icecast_port}${e.mount}` : null };
 }
 
@@ -277,42 +230,4 @@ export async function leerProceso(slug: string): Promise<EstadoProceso> {
   } catch {
     return sinProceso;
   }
-}
-
-/**
- * Reserva el bloque de puertos de una estación nueva (como AzuraCast al crearla). La deja APAGADA:
- * no arranca ningún proceso hasta que tenga transmisión y se encienda.
- */
-export function reservarEstacion(slug: string, nombre: string, mount: string) {
-  return enCola(async () => {
-    const estaciones = await leerEstaciones();
-    const existente = estaciones.find((s) => s.slug === slug);
-    if (existente && Number.isInteger(existente.icecast_port)) return { estacion: existente, creada: false };
-
-    const base = bloqueLibre(estaciones);
-    if (base === null) return { error: 'sin_puerto_libre' as const };
-
-    const estacion: Estacion = {
-      slug,
-      name: nombre,
-      mount,
-      bitrate: 128,
-      live_password: '',
-      autodj: false,
-      enabled: false,
-      max_listeners: 100,
-      storage_quota_mb: 5120,
-      calidad_baja: 48,
-      hls: false,
-      ...puertosDeBloque(base),
-      playlists: [],
-    };
-    // Apagada desde el principio: el estado va en estado.txt antes que la estación
-    const estado = await leerEstado();
-    estado[slug] = false;
-    estado[`${slug}.autodj`] = false;
-    await guardarEstado(estado);
-    await guardarEstaciones([...estaciones, estacion]);
-    return { estacion, creada: true };
-  });
 }

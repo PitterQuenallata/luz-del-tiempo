@@ -22,6 +22,7 @@ export type EstadoSync =
   | { estado: 'ok' }
   | { estado: 'sin_transmision' }
   | { estado: 'falta_contrasena' }
+  | { estado: 'sin_puertos' }
   | { estado: 'radio_no_disponible'; message: string }
   | { estado: 'error'; status: number; body: unknown };
 
@@ -94,8 +95,10 @@ export async function sincronizarTransmision(e: Estacion): Promise<EstadoSync> {
   // Suena solo si la estación y su emisora están activas y encendidas, y la radio completa también.
   const emisora = await emisoraDe(e);
   const sonara = e.status === 'active' && emisora.status === 'active' && e.encendida && (await radioEncendida());
+  // Los puertos los asigna la API al crear la estación (base de datos): la radio-api los usa, no los elige
+  if (!e.icecastPort || !e.controlPort || !e.harborPort) return { estado: 'sin_puertos' };
   try {
-    const r = await radioApi<{ harbor_port?: number; icecast_port?: number }>(`/v1/stations/${e.slug}`, {
+    await radioApi(`/v1/stations/${e.slug}`, {
       method: 'PUT',
       json: {
         name: nombreSalida(e),
@@ -108,14 +111,11 @@ export async function sincronizarTransmision(e: Estacion): Promise<EstadoSync> {
         storageQuotaMb: e.storageQuotaMb,
         calidadBaja: e.calidadBajaKbps,
         hls: true,
+        icecastPort: e.icecastPort,
+        controlPort: e.controlPort,
+        harborPort: e.harborPort,
       },
     });
-    // El puerto de locutor de la estación lo decide la radio-api: se guarda aquí para el panel y el emisor
-    // Bloque de puertos de la emisora (oyentes = su Icecast; locutores = su harbor): la radio-api los decide
-    const cambios: { harborPort?: number; icecastPort?: number } = {};
-    if (Number.isInteger(r.harbor_port) && r.harbor_port !== e.harborPort) cambios.harborPort = r.harbor_port;
-    if (Number.isInteger(r.icecast_port) && r.icecast_port !== e.icecastPort) cambios.icecastPort = r.icecast_port;
-    if (Object.keys(cambios).length) await db.update(stations).set(cambios).where(eq(stations.id, e.id));
     return { estado: 'ok' };
   } catch (err) {
     return estadoDeError(err);

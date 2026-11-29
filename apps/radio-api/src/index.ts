@@ -12,7 +12,6 @@ import {
   guardarEstaciones,
   leerEstaciones,
   leerProceso,
-  reservarEstacion,
   quitarEstacion,
   sinSecretos,
   slugSchema,
@@ -102,8 +101,8 @@ app.put('/v1/stations/:slug', async (c) => {
 
   const r = await guardarEstacion(slug, datos.data);
   if ('error' in r) {
-    if (r.error === 'sin_puerto_libre') {
-      return c.json({ error: r.error, message: 'No quedan puertos de locutores libres en el rango de la radio' }, 409);
+    if (r.error === 'puertos_requeridos') {
+      return c.json({ error: r.error, message: 'La API debe mandar los puertos de la estación (icecastPort, controlPort, harborPort)' }, 400);
     }
     return c.json({ error: r.error, message: `El mount ya lo usa la estación ${r.slug}` }, 409);
   }
@@ -241,16 +240,6 @@ async function comandoDeEmisora(c: Context, comando: string) {
 }
 app.post('/v1/stations/:slug/saltar', (c) => comandoDeEmisora(c, 'saltar'));
 app.post('/v1/stations/:slug/saltar-lista', (c) => comandoDeEmisora(c, 'siguiente_lista'));
-
-// Reserva de puertos al crear la estación (la deja apagada; sin transmisión no arranca nada)
-app.post('/v1/stations/:slug/reservar', async (c) => {
-  const slug = c.req.param('slug');
-  const cuerpo = (await c.req.json().catch(() => ({}))) as { name?: string; mount?: string };
-  const r = await reservarEstacion(slug, cuerpo.name?.trim() || slug, cuerpo.mount || `/${slug}`);
-  if ('error' in r) return c.json({ error: r.error, message: 'No quedan bloques de puertos libres en el rango de la radio' }, 409);
-  const e = r.estacion;
-  return c.json({ icecast_port: e.icecast_port, control_port: e.control_port, harbor_port: e.harbor_port, creada: r.creada }, r.creada ? 201 : 200);
-});
 
 app.get('/v1/stations/:slug/tracks/:file', async (c) => {
   const ruta = rutaAudio(c.req.param('slug'), c.req.param('file'));

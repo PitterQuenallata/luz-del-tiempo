@@ -8,6 +8,7 @@ import { randomUUID } from 'node:crypto';
 import { join, resolve } from 'node:path';
 import { count } from 'drizzle-orm';
 import { db } from './index.js';
+import { crearEstacionConPuertos } from '../modules/radio/puertos.js';
 import { eq, isNull, sql } from 'drizzle-orm';
 import { existsSync } from 'node:fs';
 import {
@@ -235,10 +236,8 @@ async function sembrarEmisoras() {
     .returning();
   const idPorSlug = new Map<string, string>();
   for (const [i, e] of lista.entries()) {
-    const [fila] = await db
-      .insert(stations)
-      .values({ radioId: emisora.id, slug: e.slug, name: e.name, description: e.description, genre: e.genre, kind: 'own', isMain: e.isMain, areaId: await areaId(e.area), sortOrder: i })
-      .returning();
+    // Mismo camino que la API al crear una estación: le asigna su bloque de puertos
+    const fila = await crearEstacionConPuertos({ radioId: emisora.id, slug: e.slug, name: e.name, description: e.description, genre: e.genre, kind: 'own', isMain: e.isMain, areaId: await areaId(e.area), sortOrder: i });
     idPorSlug.set(e.slug, fila.id);
   }
 

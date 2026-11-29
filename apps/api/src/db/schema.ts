@@ -2,6 +2,7 @@
 // Tablas de autenticación en formato Better Auth (usePlural: true), según docs/DATABASE.md.
 // Las demás tablas (áreas, publicaciones, hero, predicadores, etc.) se agregan en pasos siguientes.
 
+import { sql } from 'drizzle-orm';
 import { boolean, index, integer, jsonb, pgTable, primaryKey, smallint, text, time, timestamp, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
 import { AGENDA_CANALES, AGENDA_ROLES, AGENDA_TIPOS } from '@luz/shared';
 
@@ -464,10 +465,14 @@ export const stations = pgTable('stations', {
   imageUrl: text('image_url'), // foto de la emisora (16:9)
   // Transmisión (Icecast/Liquidsoap en la radio-api). Sin mount no hay transmisión.
   mountPoint: text('mount_point').unique(),
-  // Puerto de locutores (harbor) de esta estación: lo asigna la radio-api (8005, 8006…). Se guarda al sincronizar.
+  // Puertos de la estación: los asigna la API (única fuente de verdad) y los lee la radio-api al generar su archivo.
+  // Puerto de locutores (harbor), oyentes (su propio Icecast) y control de Liquidsoap. Únicos entre estaciones (ver abajo).
   harborPort: integer('harbor_port'),
-  // Puerto de oyentes de la emisora (su propio Icecast). Lo asigna la radio-api junto con el de locutores.
   icecastPort: integer('icecast_port'),
+  controlPort: integer('control_port'),
+  // HLS: si la estación lo emite y si usa fMP4 (antes en config/hls_fmp4.txt)
+  hls: boolean('hls').notNull().default(true),
+  hlsFmp4: boolean('hls_fmp4').notNull().default(false),
   livePasswordEnc: text('live_password_enc'), // AES-256-GCM; nunca sale de la API
   bitrateKbps: smallint('bitrate_kbps').notNull().default(128),
   autodjEnabled: boolean('autodj_enabled').notNull().default(true),
@@ -494,7 +499,12 @@ export const stations = pgTable('stations', {
   notes: text('notes'),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
-});
+}, (t) => [
+  // Parciales (solo puertos > 0): las estaciones internas de archivo usan 0 y no deben chocar entre sí.
+  uniqueIndex('stations_icecast_port_idx').on(t.icecastPort).where(sql`${t.icecastPort} > 0`),
+  uniqueIndex('stations_harbor_port_idx').on(t.harborPort).where(sql`${t.harborPort} > 0`),
+  uniqueIndex('stations_control_port_idx').on(t.controlPort).where(sql`${t.controlPort} > 0`),
+]);
 
 // Programas de una emisora y sus franjas semanales
 export const programs = pgTable('programs', {

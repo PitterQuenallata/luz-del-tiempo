@@ -6,6 +6,7 @@ import { loadCurrentUser, requirePermission } from '../../lib/authz.js';
 import { registrarAuditoria } from '../../lib/audit.js';
 import { actualizarCuotaArchivo, enAirePorSlugRadio as enAirePorSlug, quitarTransmision, radioApi, radioEncendida, sincronizarTransmision } from './radio-sync.js';
 import { errorValidacion } from '../../lib/validar.js';
+import { PuertosAgotadosError, crearEstacionConPuertos } from './puertos.js';
 import { db } from '../../db/index.js';
 import { areas, programSlots, programs, radios, stationPlaylistLinks, stationPlaylists, stationTracks, stations } from '../../db/schema.js';
 import { esAdmin, estacionParaRuta, puedeGestionarEmisora, requireEstacionesAcceso } from './acceso.js';
@@ -255,9 +256,10 @@ radioRoutes.post('/estaciones', requirePermission(PERMISO), async (c) => {
   let mountPoint: string | null = null;
   const ocupado = await db.select({ id: stations.id }).from(stations).where(eq(stations.mountPoint, `/${d.slug}`));
   if (!ocupado.length) mountPoint = `/${d.slug}`;
-  const [fila] = await db
-    .insert(stations)
-    .values({
+  // La API asigna el bloque de puertos (única fuente de verdad) en la misma transacción que la estación.
+  let fila;
+  try {
+    fila = await crearEstacionConPuertos({
       radioId: emisora.id,
       kind: emisora.kind,
       slug: d.slug,
@@ -269,28 +271,14 @@ radioRoutes.post('/estaciones', requirePermission(PERMISO), async (c) => {
       visibleInMinistry: d.visibleInMinistry,
       sortOrder: d.sortOrder,
       mountPoint,
-    })
-    .returning();
-  // Como AzuraCast: al crear la estación se reserva su bloque de puertos en la radio (queda apagada).
-  // Si la radio no responde, la estación se crea igual; el bloque se reserva al guardar la transmisión.
-  let reservada = fila;
-  try {
-    const r = await radioApi<{ icecast_port: number; control_port: number; harbor_port: number }>(`/v1/stations/${fila.slug}/reservar`, {
-      method: 'POST',
-      json: { name: fila.name, mount: mountPoint ?? `/${fila.slug}` },
     });
-    const [actualizada] = await db
-      .update(stations)
-      .set({ icecastPort: r.icecast_port, harborPort: r.harbor_port })
-      .where(eq(stations.id, fila.id))
-      .returning();
-    reservada = actualizada ?? fila;
   } catch (err) {
-    console.error('[radio] no se pudieron reservar los puertos de', fila.slug, err);
+    if (err instanceof PuertosAgotadosError) return c.json({ error: 'sin_puerto_libre', message: err.message }, 409);
+    throw err;
   }
   // Las listas son de la emisora: la estación nueva no trae ninguna; se vinculan desde su pestaña AutoDJ.
   await registrarAuditoria({ userId: caller?.id ?? null, accion: 'estacion.crear', entidad: 'estacion', entidadId: fila.id, detalle: `${emisora.name} · ${fila.name}` });
-  return c.json({ estacion: reservada }, 201);
+  return c.json({ estacion: fila }, 201);
 });
 
 radioRoutes.patch('/estaciones/:id', requireEstacionesAcceso(), async (c) => {
