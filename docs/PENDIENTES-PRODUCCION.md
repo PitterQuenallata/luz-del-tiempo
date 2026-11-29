@@ -92,6 +92,7 @@ datos y opcionalmente imagen. Implica:
 ## Pendientes (revisado el 2026-11-29)
 
 ### Google Play y la app
+- [ ] **Bienvenida (recorrido de primera vez):** las pantallas de bienvenida están feas. Rediseñarlas: las 4 pantallas del recorrido al instalar la app (imágenes, textos y estilo), que se vean como el resto de la app.
 - [ ] **Control de reproducción:** hoy la app solo tiene Play y Stop. Falta Pause (pausar y reanudar) y los controles en la notificación del teléfono (play/pausa, sin mostrar Stop en la notificación).
 - [ ] **Reproducción con la pantalla bloqueada (Play):** comprobar en un teléfono real que la radio sigue sonando con la app en segundo plano. Play pide un video de demostración del permiso FOREGROUND_SERVICE_MEDIA_PLAYBACK (subir como «No listado» en YouTube y pegar el enlace). Si no suena en segundo plano, revisar la configuración de expo-audio antes de declarar el permiso.
 - [ ] Subir el AAB de producción (build `c27338c4…`, versión 1.0.0, código 5) a Prueba interna primero, luego a Producción.
