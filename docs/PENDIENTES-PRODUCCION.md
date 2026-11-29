@@ -92,6 +92,7 @@ datos y opcionalmente imagen. Implica:
 ## Pendientes (revisado el 2026-11-29)
 
 ### Google Play y la app
+- [ ] **Reproducción con la pantalla bloqueada (Play):** comprobar en un teléfono real que la radio sigue sonando con la app en segundo plano. Play pide un video de demostración del permiso FOREGROUND_SERVICE_MEDIA_PLAYBACK (subir como «No listado» en YouTube y pegar el enlace). Si no suena en segundo plano, revisar la configuración de expo-audio antes de declarar el permiso.
 - [ ] Subir el AAB de producción (build `c27338c4…`, versión 1.0.0, código 5) a Prueba interna primero, luego a Producción.
 - [ ] Capturas del teléfono (mínimo 2) y gráfico de funciones 1024 × 500 para la ficha.
 - [ ] Formulario de «Seguridad de los datos» y clasificación de contenido (IARC) en Play Console.
