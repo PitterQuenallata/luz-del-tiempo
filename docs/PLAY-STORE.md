@@ -20,7 +20,7 @@ Textos listos para pegar en Play Console (Crear app, Ficha de la tienda y Conten
   >
   > Avisos: elige si quieres recibir noticias, actividades o cuando la radio empiece a transmitir.
   >
-  > La app no pide cuenta ni permisos especiales del teléfono.
+  > La app no pide cuenta. Solo pide permiso para enviarte avisos, y puedes no aceptarlo.
 - **Icono de la app (512 × 512):** `apps/mobile/assets/images/play-icon-512.png`
 - **Gráfico de funciones (1024 × 500):** pendiente de diseñar (logo dorado sobre el azul noche `#0b1324`).
 - **Capturas del teléfono (mín. 2):** pendientes. Tómalas desde la app ya instalada.
