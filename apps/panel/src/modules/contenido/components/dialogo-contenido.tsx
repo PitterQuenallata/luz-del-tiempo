@@ -21,8 +21,8 @@ interface DialogoContenidoProps {
 
 const ANCHO_MODAL: Record<NonNullable<DialogoContenidoProps['ancho']>, string> = {
   lg: 'max-w-lg',
-  xl: 'max-w-3xl',
-  xxl: 'max-w-5xl',
+  xl: 'max-w-4xl',
+  xxl: 'max-w-6xl',
 };
 
 // Contenedor común de los formularios de contenido.
@@ -73,6 +73,15 @@ export const DialogoContenido: React.FC<DialogoContenidoProps> = ({
 // Clases comunes de los campos de texto largo (no hay componente de textarea en la plantilla).
 export const claseTextarea =
   'w-full rounded-xl border border-border bg-background px-3 py-2 text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-ring';
+
+// Fila tipo «editar emisora»: la imagen en una columna chica a la izquierda
+// y los campos repartidos en dos columnas a la derecha (usar sm:col-span-2 para ancho completo).
+export const FilaImagen: React.FC<{ imagen: React.ReactNode; children: React.ReactNode }> = ({ imagen, children }) => (
+  <div className="grid items-start gap-4 sm:grid-cols-[240px_1fr]">
+    {imagen}
+    <div className="grid gap-3 sm:grid-cols-2">{children}</div>
+  </div>
+);
 
 export const EtiquetaCampo: React.FC<{ htmlFor: string; children: React.ReactNode }> = ({ htmlFor, children }) => (
   <label htmlFor={htmlFor} className="font-medium block mb-1.5">{children}</label>

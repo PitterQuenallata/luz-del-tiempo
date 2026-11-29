@@ -9,7 +9,7 @@ import { confirmar } from '../../../shared/lib/confirm';
 import { ApiArea } from '../../../shared/api/luz-api';
 import { SelectField } from '../../usuarios/components/select-field';
 import { useArea, useAgregarFotoGaleria, useGuardarArea, useQuitarFotoGaleria } from '../hooks/use-contenido';
-import { DialogoContenido, EtiquetaCampo, ErrorCampo, claseTextarea } from './dialogo-contenido';
+import { DialogoContenido, EtiquetaCampo, ErrorCampo, claseTextarea, FilaImagen } from './dialogo-contenido';
 import { ImagenCampo } from './imagen-campo';
 import { urlMedia } from '../../../shared/api/luz-api';
 
@@ -86,12 +86,27 @@ export const AreaDialog: React.FC<AreaDialogProps> = ({ area, siguienteOrden, on
     {(puedeEnviar) => (
     <DialogoContenido
       titulo={area ? `Editar área · ${area.name}` : 'Nueva área'}
+      ancho="xl"
       onClose={onClose}
       onSubmit={() => form.handleSubmit()}
       textoBoton={area ? 'Guardar' : 'Crear'}
       puedeEnviar={puedeEnviar}
       enviando={guardar.isPending}
     >
+      <FilaImagen
+        imagen={
+          <form.Field name="coverUrl">
+            {(f) => (
+              <ImagenCampo
+                etiqueta="Imagen principal"
+                valor={f.state.value}
+                onChange={(url) => f.handleChange(url)}
+                recomendacion="Horizontal (16:9), al menos 1600 × 900."
+              />
+            )}
+          </form.Field>
+        }
+      >
       <form.Field name="name">
         {(f) => (
           <div>
@@ -126,32 +141,30 @@ export const AreaDialog: React.FC<AreaDialogProps> = ({ area, siguienteOrden, on
         )}
       </form.Field>
 
-      <div className="grid grid-cols-2 gap-3">
-        <form.Field name="template">
-          {(f) => (
-            <div>
-              <EtiquetaCampo htmlFor="area-plantilla">Plantilla</EtiquetaCampo>
-              <SelectField id="area-plantilla" value={f.state.value} onChange={(e) => f.handleChange(e.target.value as 'hero' | 'gallery' | 'simple')}>
-                {AREA_TEMPLATES.map((t) => <option key={t} value={t}>{ETIQUETA_TEMPLATE[t]}</option>)}
-              </SelectField>
-            </div>
-          )}
-        </form.Field>
-        <form.Field name="icon">
-          {(f) => (
-            <div>
-              <EtiquetaCampo htmlFor="area-icono">Ícono</EtiquetaCampo>
-              <SelectField id="area-icono" value={f.state.value} onChange={(e) => f.handleChange(e.target.value as (typeof AREA_ICONOS)[number])}>
-                {AREA_ICONOS.map((i) => <option key={i} value={i}>{ETIQUETA_ICONO[i]}</option>)}
-              </SelectField>
-            </div>
-          )}
-        </form.Field>
-      </div>
+      <form.Field name="template">
+        {(f) => (
+          <div>
+            <EtiquetaCampo htmlFor="area-plantilla">Plantilla</EtiquetaCampo>
+            <SelectField id="area-plantilla" value={f.state.value} onChange={(e) => f.handleChange(e.target.value as 'hero' | 'gallery' | 'simple')}>
+              {AREA_TEMPLATES.map((t) => <option key={t} value={t}>{ETIQUETA_TEMPLATE[t]}</option>)}
+            </SelectField>
+          </div>
+        )}
+      </form.Field>
+      <form.Field name="icon">
+        {(f) => (
+          <div>
+            <EtiquetaCampo htmlFor="area-icono">Ícono</EtiquetaCampo>
+            <SelectField id="area-icono" value={f.state.value} onChange={(e) => f.handleChange(e.target.value as (typeof AREA_ICONOS)[number])}>
+              {AREA_ICONOS.map((i) => <option key={i} value={i}>{ETIQUETA_ICONO[i]}</option>)}
+            </SelectField>
+          </div>
+        )}
+      </form.Field>
 
       <form.Field name="summary">
         {(f) => (
-          <div>
+          <div className="sm:col-span-2">
             <EtiquetaCampo htmlFor="area-resumen">Resumen corto</EtiquetaCampo>
             <Input id="area-resumen" value={f.state.value} onChange={(e) => f.handleChange(e.target.value)} onBlur={f.handleBlur} placeholder="Una frase para la tarjeta del área" className="text-xs" />
             <ErrorCampo texto={mensajeCampo(f.state.meta.errors)} />
@@ -161,7 +174,7 @@ export const AreaDialog: React.FC<AreaDialogProps> = ({ area, siguienteOrden, on
 
       <form.Field name="content">
         {(f) => (
-          <div>
+          <div className="sm:col-span-2">
             <EtiquetaCampo htmlFor="area-contenido">Contenido</EtiquetaCampo>
             <textarea id="area-contenido" rows={5} value={f.state.value} onChange={(e) => f.handleChange(e.target.value)} onBlur={f.handleBlur} className={claseTextarea} />
             <ErrorCampo texto={mensajeCampo(f.state.meta.errors)} />
@@ -169,16 +182,57 @@ export const AreaDialog: React.FC<AreaDialogProps> = ({ area, siguienteOrden, on
         )}
       </form.Field>
 
-      <form.Field name="coverUrl">
+      <form.Field name="color">
         {(f) => (
-          <ImagenCampo
-            etiqueta="Imagen principal"
-            valor={f.state.value}
-            onChange={(url) => f.handleChange(url)}
-            recomendacion="Horizontal (16:9), al menos 1600 × 900."
-          />
+          <div>
+            <EtiquetaCampo htmlFor="area-color">Color de acento</EtiquetaCampo>
+            <div className="flex items-center gap-2">
+              <input id="area-color" type="color" value={f.state.value} onChange={(e) => f.handleChange(e.target.value)} className="h-9 w-12 rounded-lg border border-border bg-background cursor-pointer" />
+              <span className="font-mono text-[11px] text-muted-foreground">{f.state.value}</span>
+            </div>
+          </div>
         )}
       </form.Field>
+      <form.Field name="whatsapp">
+        {(f) => (
+          <div>
+            <EtiquetaCampo htmlFor="area-whatsapp">WhatsApp del responsable</EtiquetaCampo>
+            <Input id="area-whatsapp" value={f.state.value} onChange={(e) => f.handleChange(e.target.value)} onBlur={f.handleBlur} placeholder="+591 7xxxxxxx" className="text-xs font-mono" />
+            <ErrorCampo texto={mensajeCampo(f.state.meta.errors)} />
+          </div>
+        )}
+      </form.Field>
+
+      <form.Field name="sortOrder">
+        {(f) => (
+          <div>
+            <EtiquetaCampo htmlFor="area-orden">Orden</EtiquetaCampo>
+            <Input id="area-orden" type="number" min={0} value={f.state.value} onChange={(e) => f.handleChange(Number(e.target.value))} className="text-xs" />
+          </div>
+        )}
+      </form.Field>
+      <div className="flex flex-col gap-2 pt-5">
+        <form.Field name="isPublished">
+          {(f) => (
+            <div className="flex items-center justify-between gap-2">
+              <EtiquetaCampo htmlFor="area-publicada">Publicada</EtiquetaCampo>
+              <Switch id="area-publicada" checked={f.state.value} onCheckedChange={(v) => f.handleChange(v)} />
+            </div>
+          )}
+        </form.Field>
+        <form.Field name="eventEnabled">
+          {(f) => (
+            <div className="flex items-center justify-between gap-2">
+              <EtiquetaCampo htmlFor="area-evento">Próximo evento</EtiquetaCampo>
+              <Switch id="area-evento" checked={f.state.value} onCheckedChange={(v) => f.handleChange(v)} />
+            </div>
+          )}
+        </form.Field>
+      </div>
+      <p className="text-[11px] text-muted-foreground sm:col-span-2">
+        El próximo evento se completa al crear actividades (siguiente etapa).
+      </p>
+      </FilaImagen>
 
       {area && (
         <div className="space-y-2 rounded-xl border border-border p-3">
@@ -212,61 +266,6 @@ export const AreaDialog: React.FC<AreaDialogProps> = ({ area, siguienteOrden, on
           />
         </div>
       )}
-
-      <div className="grid grid-cols-2 gap-3">
-        <form.Field name="color">
-          {(f) => (
-            <div>
-              <EtiquetaCampo htmlFor="area-color">Color de acento</EtiquetaCampo>
-              <div className="flex items-center gap-2">
-                <input id="area-color" type="color" value={f.state.value} onChange={(e) => f.handleChange(e.target.value)} className="h-9 w-12 rounded-lg border border-border bg-background cursor-pointer" />
-                <span className="font-mono text-[11px] text-muted-foreground">{f.state.value}</span>
-              </div>
-            </div>
-          )}
-        </form.Field>
-        <form.Field name="whatsapp">
-          {(f) => (
-            <div>
-              <EtiquetaCampo htmlFor="area-whatsapp">WhatsApp del responsable</EtiquetaCampo>
-              <Input id="area-whatsapp" value={f.state.value} onChange={(e) => f.handleChange(e.target.value)} onBlur={f.handleBlur} placeholder="+591 7xxxxxxx" className="text-xs font-mono" />
-              <ErrorCampo texto={mensajeCampo(f.state.meta.errors)} />
-            </div>
-          )}
-        </form.Field>
-      </div>
-
-      <div className="grid grid-cols-2 gap-3">
-        <form.Field name="sortOrder">
-          {(f) => (
-            <div>
-              <EtiquetaCampo htmlFor="area-orden">Orden</EtiquetaCampo>
-              <Input id="area-orden" type="number" min={0} value={f.state.value} onChange={(e) => f.handleChange(Number(e.target.value))} className="text-xs" />
-            </div>
-          )}
-        </form.Field>
-        <div className="flex flex-col gap-2 pt-5">
-          <form.Field name="isPublished">
-            {(f) => (
-              <div className="flex items-center justify-between gap-2">
-                <EtiquetaCampo htmlFor="area-publicada">Publicada</EtiquetaCampo>
-                <Switch id="area-publicada" checked={f.state.value} onCheckedChange={(v) => f.handleChange(v)} />
-              </div>
-            )}
-          </form.Field>
-          <form.Field name="eventEnabled">
-            {(f) => (
-              <div className="flex items-center justify-between gap-2">
-                <EtiquetaCampo htmlFor="area-evento">Próximo evento</EtiquetaCampo>
-                <Switch id="area-evento" checked={f.state.value} onCheckedChange={(v) => f.handleChange(v)} />
-              </div>
-            )}
-          </form.Field>
-        </div>
-      </div>
-      <p className="text-[11px] text-muted-foreground -mt-2">
-        El próximo evento se completa al crear actividades (siguiente etapa).
-      </p>
     </DialogoContenido>
     )}
     </form.Subscribe>

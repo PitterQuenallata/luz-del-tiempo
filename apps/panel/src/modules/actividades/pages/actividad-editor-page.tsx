@@ -185,7 +185,9 @@ export const ActividadEditorPage: React.FC<{ id: string | null; onClose: () => v
 
       {/* 1. Datos */}
       <Seccion titulo="Datos" descripcion="Qué es y de qué trata.">
+        <div className="grid items-start gap-4 sm:grid-cols-[220px_1fr]">
         <ImagenCampo etiqueta="Imagen (afiche)" valor={b.coverUrl} onChange={(url) => set('coverUrl', url)} ratio={3 / 4} etiquetaRatio="3:4" maxAncho={1200} recomendacion="Vertical (3:4). Se recorta sola para que se vea igual en la agenda." />
+        <div className="space-y-4">
         <Campo id="act-titulo" etiqueta="Nombre">
           <Input id="act-titulo" value={b.title} onChange={(e) => {
             const titulo = e.target.value;
@@ -235,8 +237,12 @@ export const ActividadEditorPage: React.FC<{ id: string | null; onClose: () => v
           <EtiquetaCampo htmlFor="act-descripcion">Descripción</EtiquetaCampo>
           <textarea id="act-descripcion" rows={5} value={b.content} onChange={(e) => set('content', e.target.value)} className={claseTextarea} />
         </div>
-        <Switch id="act-virtual" checked={b.isVirtual} onCheckedChange={(v) => set('isVirtual', v)} />
-        <p className="text-[11px] text-muted-foreground -mt-2">Virtual: se hace en línea (radio, Zoom, YouTube).</p>
+        <div className="flex items-center gap-2">
+          <Switch id="act-virtual" checked={b.isVirtual} onCheckedChange={(v) => set('isVirtual', v)} />
+          <EtiquetaCampo htmlFor="act-virtual">Virtual: se hace en línea (radio, Zoom, YouTube)</EtiquetaCampo>
+        </div>
+        </div>
+        </div>
       </Seccion>
 
       {/* 2. Fechas, sedes y programa */}

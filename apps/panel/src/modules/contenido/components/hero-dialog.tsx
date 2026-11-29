@@ -6,7 +6,7 @@ import { Switch } from '../../../shared/components/ui/switch';
 import { mensajeCampo } from '../../../shared/lib/form';
 import { ApiHero } from '../../../shared/api/luz-api';
 import { useGuardarHero } from '../hooks/use-contenido';
-import { DialogoContenido, EtiquetaCampo, ErrorCampo } from './dialogo-contenido';
+import { DialogoContenido, EtiquetaCampo, ErrorCampo, FilaImagen } from './dialogo-contenido';
 import { ImagenCampo } from './imagen-campo';
 
 interface HeroDialogProps {
@@ -44,23 +44,27 @@ export const HeroDialog: React.FC<HeroDialogProps> = ({ slide, siguienteOrden, o
     {(puedeEnviar) => (
     <DialogoContenido
       titulo={slide ? 'Editar diapositiva' : 'Nueva diapositiva'}
+      ancho="xl"
       onClose={onClose}
       onSubmit={() => form.handleSubmit()}
       textoBoton={slide ? 'Guardar' : 'Crear'}
       puedeEnviar={puedeEnviar}
       enviando={guardar.isPending}
     >
-      <form.Field name="imageUrl">
-        {(f) => (
-          <ImagenCampo
-            etiqueta="Imagen de fondo"
-            valor={f.state.value}
-            onChange={(url) => f.handleChange(url)}
-            recomendacion="Horizontal (16:9), al menos 1600 × 900. El texto va a la izquierda, así que el sujeto debe ir a la derecha."
-          />
-        )}
-      </form.Field>
-
+      <FilaImagen
+        imagen={
+          <form.Field name="imageUrl">
+            {(f) => (
+              <ImagenCampo
+                etiqueta="Imagen de fondo"
+                valor={f.state.value}
+                onChange={(url) => f.handleChange(url)}
+                recomendacion="Horizontal (16:9), al menos 1600 × 900. El texto va a la izquierda, así que el sujeto debe ir a la derecha."
+              />
+            )}
+          </form.Field>
+        }
+      >
       <form.Field name="eyebrow">
         {(f) => (
           <div>
@@ -83,7 +87,7 @@ export const HeroDialog: React.FC<HeroDialogProps> = ({ slide, siguienteOrden, o
 
       <form.Field name="subtitle">
         {(f) => (
-          <div>
+          <div className="sm:col-span-2">
             <EtiquetaCampo htmlFor="hero-subtitulo">Subtítulo</EtiquetaCampo>
             <textarea id="hero-subtitulo" rows={3} value={f.state.value} onChange={(e) => f.handleChange(e.target.value)} onBlur={f.handleBlur} className="w-full rounded-xl border border-border bg-background px-3 py-2 text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-ring" />
             <ErrorCampo texto={mensajeCampo(f.state.meta.errors)} />
@@ -93,7 +97,7 @@ export const HeroDialog: React.FC<HeroDialogProps> = ({ slide, siguienteOrden, o
 
       <form.Field name="ghost">
         {(f) => (
-          <div>
+          <div className="sm:col-span-2">
             <span className="font-medium block mb-1.5">Texto grande y tenue (marca de agua, 3 líneas)</span>
             <div className="grid grid-cols-3 gap-2">
               {[0, 1, 2].map((i) => (
@@ -116,48 +120,45 @@ export const HeroDialog: React.FC<HeroDialogProps> = ({ slide, siguienteOrden, o
         )}
       </form.Field>
 
-      <div className="grid grid-cols-2 gap-3">
-        <form.Field name="ctaLabel">
-          {(f) => (
-            <div>
-              <EtiquetaCampo htmlFor="hero-boton">Texto del botón</EtiquetaCampo>
-              <Input id="hero-boton" value={f.state.value} onChange={(e) => f.handleChange(e.target.value)} onBlur={f.handleBlur} className="text-xs" />
-              <ErrorCampo texto={mensajeCampo(f.state.meta.errors)} />
-            </div>
-          )}
-        </form.Field>
-        <form.Field name="ctaTo">
-          {(f) => (
-            <div>
-              <EtiquetaCampo htmlFor="hero-enlace">Enlace del botón</EtiquetaCampo>
-              <Input id="hero-enlace" value={f.state.value} onChange={(e) => f.handleChange(e.target.value)} onBlur={f.handleBlur} placeholder="/radio" className="text-xs font-mono" />
-              <ErrorCampo texto={mensajeCampo(f.state.meta.errors)} />
-            </div>
-          )}
-        </form.Field>
-      </div>
+      <form.Field name="ctaLabel">
+        {(f) => (
+          <div>
+            <EtiquetaCampo htmlFor="hero-boton">Texto del botón</EtiquetaCampo>
+            <Input id="hero-boton" value={f.state.value} onChange={(e) => f.handleChange(e.target.value)} onBlur={f.handleBlur} className="text-xs" />
+            <ErrorCampo texto={mensajeCampo(f.state.meta.errors)} />
+          </div>
+        )}
+      </form.Field>
+      <form.Field name="ctaTo">
+        {(f) => (
+          <div>
+            <EtiquetaCampo htmlFor="hero-enlace">Enlace del botón</EtiquetaCampo>
+            <Input id="hero-enlace" value={f.state.value} onChange={(e) => f.handleChange(e.target.value)} onBlur={f.handleBlur} placeholder="/radio" className="text-xs font-mono" />
+            <ErrorCampo texto={mensajeCampo(f.state.meta.errors)} />
+          </div>
+        )}
+      </form.Field>
 
-      <div className="grid grid-cols-2 gap-3 items-end">
-        <form.Field name="tint">
-          {(f) => (
-            <div>
-              <EtiquetaCampo htmlFor="hero-color">Color de acento</EtiquetaCampo>
-              <div className="flex items-center gap-2">
-                <input id="hero-color" type="color" value={f.state.value} onChange={(e) => f.handleChange(e.target.value)} className="h-9 w-12 rounded-lg border border-border bg-background cursor-pointer" />
-                <span className="font-mono text-[11px] text-muted-foreground">{f.state.value}</span>
-              </div>
+      <form.Field name="tint">
+        {(f) => (
+          <div>
+            <EtiquetaCampo htmlFor="hero-color">Color de acento</EtiquetaCampo>
+            <div className="flex items-center gap-2">
+              <input id="hero-color" type="color" value={f.state.value} onChange={(e) => f.handleChange(e.target.value)} className="h-9 w-12 rounded-lg border border-border bg-background cursor-pointer" />
+              <span className="font-mono text-[11px] text-muted-foreground">{f.state.value}</span>
             </div>
-          )}
-        </form.Field>
-        <form.Field name="isPublished">
-          {(f) => (
-            <div className="flex items-center justify-between gap-2 pb-1">
-              <EtiquetaCampo htmlFor="hero-publicada">Publicada</EtiquetaCampo>
-              <Switch id="hero-publicada" checked={f.state.value} onCheckedChange={(v) => f.handleChange(v)} />
-            </div>
-          )}
-        </form.Field>
-      </div>
+          </div>
+        )}
+      </form.Field>
+      <form.Field name="isPublished">
+        {(f) => (
+          <div className="flex items-center justify-between gap-2 pb-1 pt-5">
+            <EtiquetaCampo htmlFor="hero-publicada">Publicada</EtiquetaCampo>
+            <Switch id="hero-publicada" checked={f.state.value} onCheckedChange={(v) => f.handleChange(v)} />
+          </div>
+        )}
+      </form.Field>
+      </FilaImagen>
     </DialogoContenido>
     )}
     </form.Subscribe>

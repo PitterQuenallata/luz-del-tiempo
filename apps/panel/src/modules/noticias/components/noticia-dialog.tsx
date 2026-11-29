@@ -9,7 +9,7 @@ import type { PostInput } from '@luz/shared';
 import { useMutacionGestion } from '../../gestion/hooks/use-gestion';
 import { aInputFecha, desdeInputFecha } from '../../gestion/lib/fechas';
 import { useAreas, usePersonas } from '../../contenido/hooks/use-contenido';
-import { DialogoContenido, EtiquetaCampo, ErrorCampo, claseTextarea } from '../../contenido/components/dialogo-contenido';
+import { DialogoContenido, EtiquetaCampo, ErrorCampo, claseTextarea, FilaImagen } from '../../contenido/components/dialogo-contenido';
 import { ImagenCampo } from '../../contenido/components/imagen-campo';
 import { slugDe } from '../../contenido/components/area-dialog';
 
@@ -76,6 +76,7 @@ export const NoticiaDialog: React.FC<NoticiaDialogProps> = ({ noticia, onClose }
     {(puedeEnviar) => (
     <DialogoContenido
       titulo={noticia ? 'Editar noticia' : 'Nueva noticia'}
+      ancho="xl"
       onClose={onClose}
       onSubmit={() => form.handleSubmit()}
       textoBoton={noticia ? 'Guardar' : 'Crear'}
@@ -84,15 +85,18 @@ export const NoticiaDialog: React.FC<NoticiaDialogProps> = ({ noticia, onClose }
     >
       {errorForm && <p className="text-[11px] text-red-400">{errorForm}</p>}
 
-      <form.Field name="coverUrl">
-        {(f) => (
-          <ImagenCampo etiqueta="Imagen de portada" valor={f.state.value} onChange={(url) => f.handleChange(url)} ratio={16 / 10} etiquetaRatio="16:10" recomendacion="Se recorta sola a 16:10." />
-        )}
-      </form.Field>
-
+      <FilaImagen
+        imagen={
+          <form.Field name="coverUrl">
+            {(f) => (
+              <ImagenCampo etiqueta="Imagen de portada" valor={f.state.value} onChange={(url) => f.handleChange(url)} ratio={16 / 10} etiquetaRatio="16:10" recomendacion="Se recorta sola a 16:10." />
+            )}
+          </form.Field>
+        }
+      >
       <form.Field name="title">
         {(f) => (
-          <div>
+          <div className="sm:col-span-2">
             <EtiquetaCampo htmlFor="noticia-titulo">Título</EtiquetaCampo>
             <Input
               id="noticia-titulo"
@@ -122,7 +126,7 @@ export const NoticiaDialog: React.FC<NoticiaDialogProps> = ({ noticia, onClose }
 
       <form.Field name="excerpt">
         {(f) => (
-          <div>
+          <div className="sm:col-span-2">
             <EtiquetaCampo htmlFor="noticia-resumen">Resumen</EtiquetaCampo>
             <textarea id="noticia-resumen" rows={2} value={f.state.value} onChange={(e) => f.handleChange(e.target.value)} className={claseTextarea} />
             <ErrorCampo texto={mensajeCampo(f.state.meta.errors)} />
@@ -132,7 +136,7 @@ export const NoticiaDialog: React.FC<NoticiaDialogProps> = ({ noticia, onClose }
 
       <form.Field name="content">
         {(f) => (
-          <div>
+          <div className="sm:col-span-2">
             <EtiquetaCampo htmlFor="noticia-texto">Texto</EtiquetaCampo>
             <textarea id="noticia-texto" rows={8} value={f.state.value} onChange={(e) => f.handleChange(e.target.value)} className={claseTextarea} />
             <ErrorCampo texto={mensajeCampo(f.state.meta.errors)} />
@@ -140,52 +144,49 @@ export const NoticiaDialog: React.FC<NoticiaDialogProps> = ({ noticia, onClose }
         )}
       </form.Field>
 
-      <div className="grid grid-cols-2 gap-3">
-        <form.Field name="areaId">
-          {(f) => (
-            <div>
-              <EtiquetaCampo htmlFor="noticia-area">Área</EtiquetaCampo>
-              <SelectField id="noticia-area" value={f.state.value} onChange={(e) => f.handleChange(e.target.value)}>
-                <option value="">Sin área</option>
-                {(areas.data ?? []).map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
-              </SelectField>
-            </div>
-          )}
-        </form.Field>
-        <form.Field name="authorPersonId">
-          {(f) => (
-            <div>
-              <EtiquetaCampo htmlFor="noticia-autor">Autor</EtiquetaCampo>
-              <SelectField id="noticia-autor" value={f.state.value} onChange={(e) => f.handleChange(e.target.value)}>
-                <option value="">Sin autor</option>
-                {(personas.data ?? []).map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
-              </SelectField>
-            </div>
-          )}
-        </form.Field>
-      </div>
+      <form.Field name="areaId">
+        {(f) => (
+          <div>
+            <EtiquetaCampo htmlFor="noticia-area">Área</EtiquetaCampo>
+            <SelectField id="noticia-area" value={f.state.value} onChange={(e) => f.handleChange(e.target.value)}>
+              <option value="">Sin área</option>
+              {(areas.data ?? []).map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
+            </SelectField>
+          </div>
+        )}
+      </form.Field>
+      <form.Field name="authorPersonId">
+        {(f) => (
+          <div>
+            <EtiquetaCampo htmlFor="noticia-autor">Autor</EtiquetaCampo>
+            <SelectField id="noticia-autor" value={f.state.value} onChange={(e) => f.handleChange(e.target.value)}>
+              <option value="">Sin autor</option>
+              {(personas.data ?? []).map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+            </SelectField>
+          </div>
+        )}
+      </form.Field>
 
-      <div className="grid grid-cols-2 gap-3">
-        <form.Field name="status">
-          {(f) => (
-            <div>
-              <EtiquetaCampo htmlFor="noticia-estado">Estado</EtiquetaCampo>
-              <SelectField id="noticia-estado" value={f.state.value} onChange={(e) => f.handleChange(e.target.value as (typeof POST_ESTADOS)[number])}>
-                {POST_ESTADOS.map((s) => <option key={s} value={s}>{ETIQUETA_ESTADO[s]}</option>)}
-              </SelectField>
-            </div>
-          )}
-        </form.Field>
-        <form.Field name="publishedAt">
-          {(f) => (
-            <div>
-              <EtiquetaCampo htmlFor="noticia-fecha">Fecha de publicación</EtiquetaCampo>
-              <Input id="noticia-fecha" type="datetime-local" value={f.state.value} onChange={(e) => f.handleChange(e.target.value)} className="text-xs" />
-              <ErrorCampo texto={mensajeCampo(f.state.meta.errors)} />
-            </div>
-          )}
-        </form.Field>
-      </div>
+      <form.Field name="status">
+        {(f) => (
+          <div>
+            <EtiquetaCampo htmlFor="noticia-estado">Estado</EtiquetaCampo>
+            <SelectField id="noticia-estado" value={f.state.value} onChange={(e) => f.handleChange(e.target.value as (typeof POST_ESTADOS)[number])}>
+              {POST_ESTADOS.map((s) => <option key={s} value={s}>{ETIQUETA_ESTADO[s]}</option>)}
+            </SelectField>
+          </div>
+        )}
+      </form.Field>
+      <form.Field name="publishedAt">
+        {(f) => (
+          <div>
+            <EtiquetaCampo htmlFor="noticia-fecha">Fecha de publicación</EtiquetaCampo>
+            <Input id="noticia-fecha" type="datetime-local" value={f.state.value} onChange={(e) => f.handleChange(e.target.value)} className="text-xs" />
+            <ErrorCampo texto={mensajeCampo(f.state.meta.errors)} />
+          </div>
+        )}
+      </form.Field>
+      </FilaImagen>
     </DialogoContenido>
     )}
     </form.Subscribe>
