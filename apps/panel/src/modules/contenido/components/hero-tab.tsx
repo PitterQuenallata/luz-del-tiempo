@@ -5,16 +5,20 @@ import { Button } from '../../../shared/components/ui/button';
 import { confirmar } from '../../../shared/lib/confirm';
 import { ApiHero } from '../../../shared/api/luz-api';
 import { useEliminarHero, useHero } from '../hooks/use-contenido';
-import { irA } from '../../gestion/lib/navegar';
+import { irA, useParamHash } from '../../gestion/lib/navegar';
+import { HeroDialog } from './hero-dialog';
 import { urlMedia } from '../../../shared/api/luz-api';
 
 // Pestaña Portada: diapositivas del carrusel de la página de inicio.
 export const HeroTab: React.FC = () => {
   const { data, isLoading, error } = useHero();
   const eliminar = useEliminarHero();
+  const editar = useParamHash('editar');
+  const cerrar = () => irA('/sitio?tab=portada');
 
   const slides = data ?? [];
   const siguiente = slides.length ? Math.max(...slides.map((s) => s.sortOrder)) + 1 : 0;
+  const editando = editar === 'nueva' ? null : slides.find((s) => s.id === editar) ?? undefined;
 
   const borrar = async (s: ApiHero) => {
     const ok = await confirmar({ title: `¿Eliminar la diapositiva "${s.title}"?`, type: 'danger', confirmText: 'Eliminar' });
@@ -28,7 +32,7 @@ export const HeroTab: React.FC = () => {
           <CardTitle className="text-sm font-semibold">Carrusel de la portada</CardTitle>
           <CardDescription className="text-xs">Las diapositivas se muestran en el orden indicado.</CardDescription>
         </div>
-        <Button type="button" size="sm" className="text-xs" onClick={() => irA('/contenido/portada/nueva')}>
+        <Button type="button" size="sm" className="text-xs" onClick={() => irA('/sitio?tab=portada&editar=nueva')}>
           <Plus className="h-3.5 w-3.5 mr-1.5" />
           Nueva diapositiva
         </Button>
@@ -54,7 +58,7 @@ export const HeroTab: React.FC = () => {
                 <tr><td colSpan={5} className="px-4 py-6 text-center text-muted-foreground">Todavía no hay diapositivas.</td></tr>
               )}
               {slides.map((s) => (
-                <tr key={s.id} onClick={() => irA(`/contenido/portada/${s.id}`)} className="border-b border-border/40 cursor-pointer transition-colors hover:bg-muted/40">
+                <tr key={s.id} onClick={() => irA(`/sitio?tab=portada&editar=${s.id}`)} className="border-b border-border/40 cursor-pointer transition-colors hover:bg-muted/40">
                   <td className="px-4 py-2.5 font-mono">{s.sortOrder}</td>
                   <td className="px-4 py-2.5">
                     {s.imageUrl ? (
@@ -70,7 +74,7 @@ export const HeroTab: React.FC = () => {
                   <td className="px-4 py-2.5">{s.isPublished ? 'Publicada' : 'Oculta'}</td>
                   <td className="px-4 py-2.5">
                     <div className="flex justify-end gap-1">
-                      <Button type="button" variant="ghost" size="sm" aria-label="Editar" onClick={() => irA(`/contenido/portada/${s.id}`)}>
+                      <Button type="button" variant="ghost" size="sm" aria-label="Editar" onClick={() => irA(`/sitio?tab=portada&editar=${s.id}`)}>
                         <Pencil className="h-3.5 w-3.5" />
                       </Button>
                       <Button type="button" variant="ghost" size="sm" aria-label="Eliminar" onClick={(e) => { e.stopPropagation(); borrar(s); }}>
@@ -85,6 +89,9 @@ export const HeroTab: React.FC = () => {
         )}
       </CardContent>
 
+      {editar && editando !== undefined && (
+        <HeroDialog slide={editando} siguienteOrden={siguiente} onClose={cerrar} />
+      )}
     </Card>
   );
 };

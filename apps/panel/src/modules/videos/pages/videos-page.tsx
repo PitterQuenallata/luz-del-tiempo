@@ -8,13 +8,18 @@ import { useAreas } from '../../contenido/hooks/use-contenido';
 import { useMutacionGestion, useSeries, useVideos } from '../../gestion/hooks/use-gestion';
 import { fechaLegible } from '../../gestion/lib/fechas';
 import { cn } from '../../../shared/lib/utils';
-import { irA } from '../../gestion/lib/navegar';
+import { irA, useParamHash } from '../../gestion/lib/navegar';
+import { VideoDialog } from '../components/video-dialog';
+import { SerieDialog } from '../components/serie-dialog';
 
 type Pestana = 'videos' | 'series';
 
 // Videos de YouTube y sus series. Cada video y cada serie pertenecen a un área.
 export const VideosPage: React.FC = () => {
   const [pestana, setPestana] = useState<Pestana>('videos');
+  const editar = useParamHash('editar');
+  const serieEditar = useParamHash('serie');
+  const cerrar = () => irA('/sitio?tab=videos');
   const videos = useVideos();
   const series = useSeries();
   const areas = useAreas();
@@ -23,6 +28,8 @@ export const VideosPage: React.FC = () => {
 
   const nombreArea = useMemo(() => new Map((areas.data ?? []).map((a) => [a.id, a.name])), [areas.data]);
   const nombreSerie = useMemo(() => new Map((series.data ?? []).map((s) => [s.id, s.name])), [series.data]);
+  const videoEditando = editar === 'nueva' ? null : (videos.data ?? []).find((v) => v.id === editar) ?? undefined;
+  const serieEditando = serieEditar === 'nueva' ? null : (series.data ?? []).find((s) => s.id === serieEditar) ?? undefined;
 
   const borrarVideo = async (v: ApiVideo) => {
     const ok = await confirmar({ title: `¿Quitar "${v.title}" de la lista?`, text: 'El video sigue en YouTube.', type: 'danger', confirmText: 'Quitar' });
@@ -56,7 +63,7 @@ export const VideosPage: React.FC = () => {
               <CardTitle className="text-sm font-semibold">Videos</CardTitle>
               <CardDescription className="text-xs">Pega el enlace de YouTube; la miniatura se toma sola.</CardDescription>
             </div>
-            <Button type="button" size="sm" className="text-xs" onClick={() => irA('/videos/nuevo')}>
+            <Button type="button" size="sm" className="text-xs" onClick={() => irA('/sitio?tab=videos&editar=nueva')}>
               <Plus className="h-3.5 w-3.5 mr-1.5" />
               Agregar video
             </Button>
@@ -82,7 +89,7 @@ export const VideosPage: React.FC = () => {
                     <tr><td colSpan={5} className="px-4 py-6 text-center text-muted-foreground">Todavía no hay videos.</td></tr>
                   )}
                   {(videos.data ?? []).map((v) => (
-                    <tr key={v.id} onClick={() => irA(`/videos/${v.id}`)} className="border-b border-border/40 cursor-pointer transition-colors hover:bg-muted/40">
+                    <tr key={v.id} onClick={() => irA(`/sitio?tab=videos&editar=${v.id}`)} className="border-b border-border/40 cursor-pointer transition-colors hover:bg-muted/40">
                       <td className="px-4 py-2.5">
                         <div className="flex items-center gap-2.5">
                           <img src={`https://img.youtube.com/vi/${v.youtubeId}/hqdefault.jpg`} alt="" className="h-10 w-16 rounded-md object-cover border border-border" />
@@ -97,7 +104,7 @@ export const VideosPage: React.FC = () => {
                       <td className="px-4 py-2.5">{v.isPublished ? (v.isFeatured ? 'Publicado · destacado' : 'Publicado') : 'Oculto'}</td>
                       <td className="px-4 py-2.5">
                         <div className="flex justify-end gap-1">
-                          <Button type="button" variant="ghost" size="sm" aria-label="Editar" onClick={() => irA(`/videos/${v.id}`)}>
+                          <Button type="button" variant="ghost" size="sm" aria-label="Editar" onClick={() => irA(`/sitio?tab=videos&editar=${v.id}`)}>
                             <Pencil className="h-3.5 w-3.5" />
                           </Button>
                           <Button type="button" variant="ghost" size="sm" aria-label="Quitar" onClick={(e) => { e.stopPropagation(); borrarVideo(v); }}>
@@ -121,7 +128,7 @@ export const VideosPage: React.FC = () => {
               <CardTitle className="text-sm font-semibold">Series</CardTitle>
               <CardDescription className="text-xs">Agrupan videos de la misma área (por ejemplo, "Podcast Salud").</CardDescription>
             </div>
-            <Button type="button" size="sm" className="text-xs" onClick={() => irA('/videos/series/nueva')}>
+            <Button type="button" size="sm" className="text-xs" onClick={() => irA('/sitio?tab=videos&serie=nueva')}>
               <Plus className="h-3.5 w-3.5 mr-1.5" />
               Nueva serie
             </Button>
@@ -141,7 +148,7 @@ export const VideosPage: React.FC = () => {
                   <tr><td colSpan={4} className="px-4 py-6 text-center text-muted-foreground">Todavía no hay series.</td></tr>
                 )}
                 {(series.data ?? []).map((s) => (
-                  <tr key={s.id} onClick={() => irA(`/videos/series/${s.id}`)} className="border-b border-border/40 cursor-pointer transition-colors hover:bg-muted/40">
+                  <tr key={s.id} onClick={() => irA(`/sitio?tab=videos&serie=${s.id}`)} className="border-b border-border/40 cursor-pointer transition-colors hover:bg-muted/40">
                     <td className="px-4 py-2.5">
                       <p className="font-semibold">{s.name}</p>
                       <p className="font-mono text-muted-foreground">{s.slug}</p>
@@ -150,7 +157,7 @@ export const VideosPage: React.FC = () => {
                     <td className="px-4 py-2.5">{(videos.data ?? []).filter((v) => v.seriesId === s.id).length}</td>
                     <td className="px-4 py-2.5">
                       <div className="flex justify-end gap-1">
-                        <Button type="button" variant="ghost" size="sm" aria-label="Editar" onClick={() => irA(`/videos/series/${s.id}`)}>
+                        <Button type="button" variant="ghost" size="sm" aria-label="Editar" onClick={() => irA(`/sitio?tab=videos&serie=${s.id}`)}>
                           <Pencil className="h-3.5 w-3.5" />
                         </Button>
                         <Button type="button" variant="ghost" size="sm" aria-label="Eliminar" onClick={(e) => { e.stopPropagation(); borrarSerie(s); }}>
@@ -164,6 +171,13 @@ export const VideosPage: React.FC = () => {
             </table>
           </CardContent>
         </Card>
+      )}
+
+      {editar && videoEditando !== undefined && (
+        <VideoDialog video={videoEditando} onClose={cerrar} />
+      )}
+      {serieEditar && serieEditando !== undefined && (
+        <SerieDialog serie={serieEditando} onClose={cerrar} />
       )}
     </div>
   );

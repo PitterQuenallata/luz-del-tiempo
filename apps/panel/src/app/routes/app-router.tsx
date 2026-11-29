@@ -182,7 +182,36 @@ const rutasRedireccion = [
   redireccionSitio('/datos-ministerio', 'datos'),
 ];
 
-// Páginas de edición: cada una se abre con su propio enlace (no como ventana emergente).
+// Rutas viejas de edición de contenido: ahora el editor es un modal grande dentro de /sitio.
+// /noticias/abc → /sitio?tab=noticias&editar=abc · /videos/series/abc → /sitio?tab=videos&serie=abc
+const redirEditar = (path: string, tab: string, extra: 'editar' | 'serie', fijo?: string) =>
+  createRoute({
+    getParentRoute: () => rootRoute,
+    path,
+    beforeLoad: ({ params }) => {
+      const p = params as { id?: string };
+      throw redirect({ to: '/sitio', search: { tab, [extra]: fijo ?? p.id ?? 'nueva' } });
+    },
+  });
+
+const rutasRedireccionEdicion = [
+  redirEditar('/contenido/portada/nueva', 'portada', 'editar', 'nueva'),
+  redirEditar('/contenido/portada/$id', 'portada', 'editar'),
+  redirEditar('/contenido/areas/nueva', 'areas', 'editar', 'nueva'),
+  redirEditar('/contenido/areas/$id', 'areas', 'editar'),
+  redirEditar('/contenido/personas/nueva', 'personas', 'editar', 'nueva'),
+  redirEditar('/contenido/personas/$id', 'personas', 'editar'),
+  redirEditar('/noticias/nueva', 'noticias', 'editar', 'nueva'),
+  redirEditar('/noticias/$id', 'noticias', 'editar'),
+  redirEditar('/agenda/nueva', 'agenda', 'editar', 'nueva'),
+  redirEditar('/agenda/$id', 'agenda', 'editar'),
+  redirEditar('/videos/nuevo', 'videos', 'editar', 'nueva'),
+  redirEditar('/videos/$id', 'videos', 'editar'),
+  redirEditar('/videos/series/nueva', 'videos', 'serie', 'nueva'),
+  redirEditar('/videos/series/$id', 'videos', 'serie'),
+];
+
+// Páginas de edición que siguen como página propia (solo radio; el contenido del sitio web usa modales).
 const paginaEdicion = (nombre: string) =>
   withSuspense(lazy(() => import('../../modules/gestion/pages/edicion-pages').then((m) => ({ default: (m as unknown as Record<string, React.ComponentType>)[nombre] }))));
 
@@ -190,14 +219,6 @@ const paginaEdicion = (nombre: string) =>
 const RADIO_ACCESO = ['estaciones:todas', 'estacion:propia'];
 
 const rutasGestion = [
-  { path: '/noticias/nueva', component: paginaEdicion('NoticiaEdicionPage'), permiso: 'contenido:editar' },
-  { path: '/noticias/$id', component: paginaEdicion('NoticiaEdicionPage'), permiso: 'contenido:editar' },
-  { path: '/agenda/nueva', component: paginaEdicion('ActividadEdicionPage'), permiso: 'contenido:editar' },
-  { path: '/agenda/$id', component: paginaEdicion('ActividadEdicionPage'), permiso: 'contenido:editar' },
-  { path: '/videos/nuevo', component: paginaEdicion('VideoEdicionPage'), permiso: 'contenido:editar' },
-  { path: '/videos/series/nueva', component: paginaEdicion('SerieEdicionPage'), permiso: 'contenido:editar' },
-  { path: '/videos/series/$id', component: paginaEdicion('SerieEdicionPage'), permiso: 'contenido:editar' },
-  { path: '/videos/$id', component: paginaEdicion('VideoEdicionPage'), permiso: 'contenido:editar' },
   { path: '/emisoras', component: EmisorasPage, permiso: RADIO_ACCESO },
   { path: '/archivos', component: ArchivosPage, permiso: RADIO_ACCESO },
   { path: '/estacion/$id', component: EstacionPage, permiso: RADIO_ACCESO },
@@ -211,12 +232,6 @@ const rutasGestion = [
   { path: '/estaciones/$id/programas/nuevo', component: paginaEdicion('ProgramaEdicionPage'), permiso: 'estaciones:todas' },
   { path: '/estaciones/$id/programas/$programaId', component: paginaEdicion('ProgramaEdicionPage'), permiso: 'estaciones:todas' },
   { path: '/donaciones', component: DonacionesPage, permiso: 'donaciones:ver' },
-  { path: '/contenido/portada/nueva', component: paginaEdicion('HeroEdicionPage'), permiso: 'contenido:editar' },
-  { path: '/contenido/portada/$id', component: paginaEdicion('HeroEdicionPage'), permiso: 'contenido:editar' },
-  { path: '/contenido/areas/nueva', component: paginaEdicion('AreaEdicionPage'), permiso: 'contenido:editar' },
-  { path: '/contenido/areas/$id', component: paginaEdicion('AreaEdicionPage'), permiso: 'contenido:editar' },
-  { path: '/contenido/personas/nueva', component: paginaEdicion('PersonaEdicionPage'), permiso: 'contenido:editar' },
-  { path: '/contenido/personas/$id', component: paginaEdicion('PersonaEdicionPage'), permiso: 'contenido:editar' },
 ];
 
 const rutasGestionNodos = rutasGestion.map((r) =>
@@ -300,6 +315,7 @@ const routeTree = rootRoute.addChildren([
   usuariosRoute,
   sitioRoute,
   ...rutasRedireccion,
+  ...rutasRedireccionEdicion,
   ...rutasGestionNodos,
   newPasswordRoute,
   perfilRoute,

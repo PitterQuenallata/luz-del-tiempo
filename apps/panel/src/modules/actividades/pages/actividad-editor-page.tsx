@@ -1,5 +1,4 @@
 import React, { useEffect, useState } from "react";
-import { Migajas } from '../../../shared/components/layout/migajas';
 import { Plus, Trash2, Printer, Download } from 'lucide-react';
 import { actividadSchema, AGENDA_CANAL_ETIQUETA, AGENDA_ESTADOS, AGENDA_ROL_ETIQUETA, AGENDA_ROLES, AGENDA_TIPO_ETIQUETA, AGENDA_TIPOS, INSCRIPCION_ESTADOS, PAISES, PAIS_PREDETERMINADO } from '@luz/shared';
 import type { ActividadInput, AgendaCanal } from '@luz/shared';
@@ -12,7 +11,7 @@ import { ApiActividad, ApiInscrito, luzApi } from '../../../shared/api/luz-api';
 import { useMutacionGestion, useActividad, useInscritos, useSedes } from '../../gestion/hooks/use-gestion';
 import { aInputFecha, desdeInputFecha, fechaLegible } from '../../gestion/lib/fechas';
 import { useAreas, usePersonas } from '../../contenido/hooks/use-contenido';
-import { EtiquetaCampo, claseTextarea, ErrorCampo } from '../../contenido/components/dialogo-contenido';
+import { DialogoContenido, EtiquetaCampo, claseTextarea, ErrorCampo } from '../../contenido/components/dialogo-contenido';
 import { ImagenCampo } from '../../contenido/components/imagen-campo';
 import { slugDe } from '../../contenido/components/area-dialog';
 import { irA } from '../../gestion/lib/navegar';
@@ -115,9 +114,9 @@ function armarPayload(b: Borrador): { ok: true; data: ActividadInput } | { ok: f
 
 const selectorTexto = 'text-xs';
 
-// ---------- Página ----------
+// ---------- Editor en modal grande ----------
 
-export const ActividadEditorPage: React.FC<{ id: string | null }> = ({ id }) => {
+export const ActividadEditorPage: React.FC<{ id: string | null; onClose: () => void }> = ({ id, onClose }) => {
   const consulta = useActividad(id);
   const areas = useAreas();
   const personas = usePersonas();
@@ -135,16 +134,27 @@ export const ActividadEditorPage: React.FC<{ id: string | null }> = ({ id }) => 
     'No se pudo guardar la actividad',
   );
 
-  if (id && consulta.isLoading) return <p className="p-4 text-xs text-muted-foreground">Cargando…</p>;
-  if (id && (consulta.error || !consulta.data)) {
+  if (id && consulta.isLoading) {
     return (
-      <Card className="border-border"><CardContent className="p-6 text-xs space-y-3">
-        <p>Esta actividad ya no existe.</p>
-        <button type="button" className="text-primary underline cursor-pointer" onClick={() => irA('/sitio?tab=agenda')}>Volver a la agenda</button>
-      </CardContent></Card>
+      <DialogoContenido titulo="Actividad" ancho="xxl" onClose={onClose} onSubmit={() => undefined} puedeEnviar={false} enviando={false} textoBoton="Guardar">
+        <p className="text-xs text-muted-foreground">Cargando…</p>
+      </DialogoContenido>
     );
   }
-  if (!b) return <p className="p-4 text-xs text-muted-foreground">Cargando…</p>;
+  if (id && (consulta.error || !consulta.data)) {
+    return (
+      <DialogoContenido titulo="Actividad" ancho="xxl" onClose={onClose} onSubmit={() => undefined} puedeEnviar={false} enviando={false} textoBoton="Guardar">
+        <p className="text-xs">Esta actividad ya no existe.</p>
+      </DialogoContenido>
+    );
+  }
+  if (!b) {
+    return (
+      <DialogoContenido titulo="Actividad" ancho="xxl" onClose={onClose} onSubmit={() => undefined} puedeEnviar={false} enviando={false} textoBoton="Guardar">
+        <p className="text-xs text-muted-foreground">Cargando…</p>
+      </DialogoContenido>
+    );
+  }
 
   const set = <K extends keyof Borrador>(campo: K, valor: Borrador[K]) => setB((prev) => (prev ? { ...prev, [campo]: valor } : prev));
   const actualizar = (fn: (prev: Borrador) => Borrador) => setB((prev) => (prev ? fn(prev) : prev));
@@ -158,22 +168,19 @@ export const ActividadEditorPage: React.FC<{ id: string | null }> = ({ id }) => 
     }
     setError(null);
     await guardar.mutateAsync(r.data);
-    irA('/sitio?tab=agenda');
+    onClose();
   };
 
   return (
-    <form
-      noValidate
-      className="space-y-5 text-xs"
-      onSubmit={(e) => {
-        e.preventDefault();
-        void guardarTodo();
-      }}
+    <DialogoContenido
+      titulo={id ? b.title || 'Actividad' : 'Nueva actividad'}
+      ancho="xxl"
+      onClose={onClose}
+      onSubmit={() => void guardarTodo()}
+      puedeEnviar
+      enviando={guardar.isPending}
+      textoBoton="Guardar"
     >
-      <div>
-        <Migajas items={[{ label: 'Sitio web', to: '/sitio' }, { label: 'Agenda', to: '/sitio?tab=agenda' }]} />
-        <h1 className="font-heading text-2xl sm:text-3xl font-bold tracking-tight">{id ? b.title || 'Actividad' : 'Nueva actividad'}</h1>
-      </div>
       {error && <p className="text-[11px] text-red-400">{error}</p>}
 
       {/* 1. Datos */}
@@ -396,12 +403,7 @@ export const ActividadEditorPage: React.FC<{ id: string | null }> = ({ id }) => 
           <p className="text-[11px] text-muted-foreground">Guarda primero la actividad para anotar inscritos.</p>
         </Seccion>
       )}
-
-      <div className="sticky bottom-24 z-10 flex items-center justify-end gap-2 p-4 border border-border/60 bg-card/95 backdrop-blur rounded-2xl">
-        <Button type="button" variant="outline" size="sm" onClick={() => irA('/sitio?tab=agenda')} className="text-xs">Cancelar</Button>
-        <Button type="submit" size="sm" disabled={guardar.isPending} className="text-xs">{guardar.isPending ? 'Guardando…' : 'Guardar'}</Button>
-      </div>
-    </form>
+    </DialogoContenido>
   );
 
   function cambiarSesion(key: string, cambios: Partial<Sesion>) {

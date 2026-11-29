@@ -130,3 +130,31 @@ Estado (2026-11-29, rama `mejora/ux-panel`):
 - Rediseño visual (colores, tipografías, densidad): se mantiene el sistema actual.
 - La app móvil y el emisor (Tauri).
 - Vocabulario emisora/estación a nivel de API y base de datos (solo textos del panel).
+
+## Fase 5: editores de Sitio web en modales grandes (HECHA)
+
+Pedido: en la sección Sitio web, añadir y editar se hace en modales grandes (dialog),
+no en páginas aparte; el editor de imagen también es un dialog grande (ya no pantalla
+completa). La estructura del modal sigue la del «editar emisora»: encabezado con título
+y X, cuerpo por secciones, pie con Cancelar / Guardar.
+
+- `DialogoContenido` gana `ancho: 'lg' | 'xl' | 'xxl'` (hasta `max-w-5xl`); el modo
+  `modal` queda como predeterminado del contexto, así las pestañas montan los Dialog
+  directamente.
+- Editor de imagen (`editor-imagen.tsx`): de overlay a pantalla completa pasa a dialog
+  grande centrado (`max-w-6xl`, `h-[85vh]`, z-60 para quedar por encima del modal).
+- Cada pestaña de /sitio abre su editor con parámetro en el hash:
+  - Portada, Áreas, Personas, Noticias, Agenda: `?tab=…&editar=nueva|<id>`.
+  - Videos: `?tab=videos&editar=nueva|<id>` y `&serie=nueva|<id>` para series.
+  - `navegar.ts` gana `useParamHash(nombre)` para leer esos parámetros reactivo.
+- Agenda: `ActividadEditorPage` pasa de página a modal `xxl` con todas sus secciones
+  (Datos, Fechas/programa, Personas, Inscripción, Crónica, Inscritos); la lista, el
+  calendario y el tab abren el modal.
+- Rutas viejas de edición (`/noticias/nueva`, `/agenda/$id`, `/videos/…`,
+  `/contenido/portada|areas|personas/…`) redirigen a su modal (`redirEditar` en
+  `app-router.tsx`); los marcadores guardados siguen sirviendo.
+- `edicion-pages.tsx` conserva solo las ediciones de radio (emisora, estación,
+  programa), que siguen como página propia.
+- Dashboard: «Nueva noticia» y «Nueva actividad» abren directamente el modal en /sitio.
+- Verificado: `pnpm --filter panel build` sin errores; dev server transforma todos los
+  archivos tocados (200). Falta la pasada visual en navegador.

@@ -15,9 +15,15 @@ interface DialogoContenidoProps {
   enviando: boolean;
   textoBoton: string;
   children: React.ReactNode;
-  /** Solo en ventana emergente: ancho del diálogo. Por defecto 'lg' (como antes). */
-  ancho?: 'lg' | 'xl';
+  /** Solo en ventana emergente: ancho del diálogo. 'lg' para lo pequeño, 'xxl' para editores completos. */
+  ancho?: 'lg' | 'xl' | 'xxl';
 }
+
+const ANCHO_MODAL: Record<NonNullable<DialogoContenidoProps['ancho']>, string> = {
+  lg: 'max-w-lg',
+  xl: 'max-w-3xl',
+  xxl: 'max-w-5xl',
+};
 
 // Contenedor común de los formularios de contenido.
 export const DialogoContenido: React.FC<DialogoContenidoProps> = ({
@@ -34,7 +40,7 @@ export const DialogoContenido: React.FC<DialogoContenidoProps> = ({
       onSubmit={(e) => { e.preventDefault(); e.stopPropagation(); onSubmit(e); }}
       className={
         modo === 'modal'
-          ? `flex max-h-[90vh] w-full ${ancho === 'xl' ? 'max-w-3xl' : 'max-w-lg'} flex-col rounded-2xl border border-border bg-card text-card-foreground shadow-xl`
+          ? `flex max-h-[90vh] w-full ${ANCHO_MODAL[ancho]} flex-col rounded-2xl border border-border bg-card text-card-foreground shadow-xl`
           : 'mx-auto w-full max-w-3xl rounded-2xl border border-border bg-card text-card-foreground shadow-xs'
       }
     >

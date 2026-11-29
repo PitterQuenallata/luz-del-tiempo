@@ -56,7 +56,7 @@ export const CalendarioActividades: React.FC = () => {
               eventTimeFormat={{ hour: '2-digit', minute: '2-digit', hour12: false }}
               eventClick={(info) => {
                 info.jsEvent.preventDefault();
-                irA(`/agenda/${info.event.id}`);
+                irA(`/sitio?tab=agenda&editar=${info.event.id}`);
               }}
               eventDidMount={(info) => {
                 info.el.title = `${info.event.title} · ${info.event.extendedProps.tipo}`;

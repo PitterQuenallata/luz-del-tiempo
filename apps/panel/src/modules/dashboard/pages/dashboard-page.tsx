@@ -40,8 +40,8 @@ export const DashboardPage: React.FC = () => {
     ...(puedeContenido
       ? [
           { label: 'Editar el sitio web', to: '/sitio' },
-          { label: 'Nueva noticia', to: '/noticias/nueva' },
-          { label: 'Nueva actividad', to: '/agenda/nueva' },
+          { label: 'Nueva noticia', to: '/sitio', search: { tab: 'noticias', editar: 'nueva' } },
+          { label: 'Nueva actividad', to: '/sitio', search: { tab: 'agenda', editar: 'nueva' } },
           { label: 'Aviso «En vivo»', to: '/sitio', search: { tab: 'en-vivo' } },
         ]
       : []),
