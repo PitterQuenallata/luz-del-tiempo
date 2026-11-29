@@ -18,6 +18,7 @@ import {
   stations,
   videoSeries,
   videos,
+  sistemaAjustes,
 } from '../../db/schema.js';
 
 // API pública de solo lectura para la web (sin sesión). Solo devuelve lo publicado.
@@ -292,6 +293,17 @@ async function emisorasDeTerceros() {
 }
 
 publicRoutes.get('/emisoras', async (c) => c.json(await emisorasDeTerceros()));
+
+/** Control de versiones de la app: la app compara su versión con estas dos. Menor que la mínima = obligatoria. */
+publicRoutes.get('/app/version', async (c) => {
+  const [fila] = await db.select().from(sistemaAjustes).where(eq(sistemaAjustes.id, 1));
+  return c.json({
+    minima: fila?.appVersionMinima ?? '1.0.0',
+    ultima: fila?.appVersionUltima ?? '1.0.0',
+    url: fila?.appUrlActualizacion ?? '',
+    mensaje: fila?.appMensajeActualizacion ?? '',
+  });
+});
 
 publicRoutes.get('/emisoras/:slug', async (c) => {
   const slug = c.req.param('slug');

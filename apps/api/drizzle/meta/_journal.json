@@ -246,6 +246,13 @@
       "when": 1796960000000,
       "tag": "0034_puertos_hls_unicos",
       "breakpoints": true
+    },
+    {
+      "idx": 35,
+      "version": "7",
+      "when": 1796970000000,
+      "tag": "0035_version_app",
+      "breakpoints": true
     }
   ]
 }

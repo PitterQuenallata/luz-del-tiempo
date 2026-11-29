@@ -6,6 +6,7 @@ import { useEffect, useState } from 'react';
 import 'react-native-reanimated';
 
 import { colores } from '@/lib/theme';
+import { ActualizacionApp } from '@/components/ActualizacionApp';
 
 export {
   // Catch any errors thrown by the Layout component.
@@ -52,6 +53,7 @@ export default function RootLayout() {
   return (
     <QueryClientProvider client={clienteConsultas}>
       <ThemeProvider value={tema}>
+        <ActualizacionApp />
         <Stack
           screenOptions={{
             headerStyle: { backgroundColor: colores.noche900 },

@@ -17,8 +17,13 @@ sistemaRoutes.get('/tareas', async (c) => c.json({ tareas: await estadoTareas() 
 sistemaRoutes.get('/ajustes', async (c) => c.json({ ajustes: await leerAjustesSistema() }));
 
 sistemaRoutes.put('/ajustes', async (c) => {
-  const cuerpo = (await c.req.json().catch(() => ({}))) as Partial<{ respaldoActivo: boolean; respaldoHora: string; respaldoDiasRetencion: number; muestrasDiasRetencion: number; copiaExternaDestino: string }>;
+  const cuerpo = (await c.req.json().catch(() => ({}))) as Partial<{ respaldoActivo: boolean; respaldoHora: string; respaldoDiasRetencion: number; muestrasDiasRetencion: number; copiaExternaDestino: string; appVersionMinima: string; appVersionUltima: string; appUrlActualizacion: string; appMensajeActualizacion: string }>;
   const errores: string[] = [];
+  const VERSION = /^\d+\.\d+\.\d+$/;
+  if (cuerpo.appVersionMinima !== undefined && !VERSION.test(cuerpo.appVersionMinima)) errores.push('La versión mínima debe ser del tipo 1.2.3.');
+  if (cuerpo.appVersionUltima !== undefined && !VERSION.test(cuerpo.appVersionUltima)) errores.push('La última versión debe ser del tipo 1.2.3.');
+  if (cuerpo.appUrlActualizacion !== undefined && cuerpo.appUrlActualizacion !== '' && !/^https:\/\//.test(cuerpo.appUrlActualizacion)) errores.push('El enlace de actualización debe empezar por https://.');
+  if (cuerpo.appMensajeActualizacion !== undefined && cuerpo.appMensajeActualizacion.length > 300) errores.push('El mensaje de actualización es demasiado largo (máximo 300 caracteres).');
   if (cuerpo.respaldoHora !== undefined && !/^([01]\d|2[0-3]):[0-5]\d$/.test(cuerpo.respaldoHora)) errores.push('La hora debe ser HH:MM (ej. 03:00).');
   if (cuerpo.respaldoDiasRetencion !== undefined && !(Number.isInteger(cuerpo.respaldoDiasRetencion) && cuerpo.respaldoDiasRetencion >= 1 && cuerpo.respaldoDiasRetencion <= 365)) errores.push('Las copias se guardan entre 1 y 365 días.');
   if (cuerpo.muestrasDiasRetencion !== undefined && !(Number.isInteger(cuerpo.muestrasDiasRetencion) && cuerpo.muestrasDiasRetencion >= 7 && cuerpo.muestrasDiasRetencion <= 3650)) errores.push('Las muestras de oyentes se guardan entre 7 y 3650 días.');

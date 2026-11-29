@@ -709,6 +709,11 @@ export const sistemaAjustes = pgTable('sistema_ajustes', {
   muestrasDiasRetencion: integer('muestras_dias_retencion').notNull().default(180),
   // Destino de la copia externa (rsync): vacío = apagada. Ej.: usuario@servidor:/ruta/ o /ruta/absoluta
   copiaExternaDestino: text('copia_externa_destino').notNull().default(''),
+  // Control de versiones de la app: por debajo de la mínima es obligatoria; entre la mínima y la última, opcional.
+  appVersionMinima: text('app_version_minima').notNull().default('1.0.0'),
+  appVersionUltima: text('app_version_ultima').notNull().default('1.0.0'),
+  appUrlActualizacion: text('app_url_actualizacion').notNull().default(''),
+  appMensajeActualizacion: text('app_mensaje_actualizacion').notNull().default(''),
 });
 
 // Historial de reproducción: cada pista que empezó en una estación (lo importa la API desde la radio-api)
