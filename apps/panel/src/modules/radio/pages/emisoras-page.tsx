@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { Migajas } from '../../../shared/components/layout/migajas';
 import { ListMusic, Pencil, Plus, Radio, Trash2 } from 'lucide-react';
 import { Card, CardContent } from '../../../shared/components/ui/card';
 import { Button } from '../../../shared/components/ui/button';
@@ -68,7 +69,7 @@ export const EmisorasPage: React.FC = () => {
     <div className="space-y-8 pb-16">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="text-xs text-muted-foreground font-mono mb-1.5">Radio / Emisoras</p>
+          <Migajas items={[{ label: 'Radio', to: '/emisoras' }, { label: 'Emisoras' }]} />
           <h1 className="font-heading text-2xl sm:text-3xl font-bold tracking-tight">Emisoras y estaciones</h1>
           <p className="text-sm text-muted-foreground mt-1">Una emisora contiene sus estaciones. Cada estación transmite, tiene su AutoDJ y su archivo.</p>
         </div>

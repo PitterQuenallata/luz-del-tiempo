@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+import { Migajas } from '../../../shared/components/layout/migajas';
 import { Plus, Trash2, Printer, Download } from 'lucide-react';
 import { actividadSchema, AGENDA_CANAL_ETIQUETA, AGENDA_ESTADOS, AGENDA_ROL_ETIQUETA, AGENDA_ROLES, AGENDA_TIPO_ETIQUETA, AGENDA_TIPOS, INSCRIPCION_ESTADOS, PAISES, PAIS_PREDETERMINADO } from '@luz/shared';
 import type { ActividadInput, AgendaCanal } from '@luz/shared';
@@ -170,7 +171,7 @@ export const ActividadEditorPage: React.FC<{ id: string | null }> = ({ id }) => 
       }}
     >
       <div>
-        <p className="text-xs text-muted-foreground font-mono mb-1.5">Sitio web / Agenda</p>
+        <Migajas items={[{ label: 'Sitio web', to: '/sitio' }, { label: 'Agenda', to: '/sitio?tab=agenda' }]} />
         <h1 className="font-heading text-2xl sm:text-3xl font-bold tracking-tight">{id ? b.title || 'Actividad' : 'Nueva actividad'}</h1>
       </div>
       {error && <p className="text-[11px] text-red-400">{error}</p>}
@@ -309,7 +310,15 @@ export const ActividadEditorPage: React.FC<{ id: string | null }> = ({ id }) => 
         <Button type="button" variant="outline" size="sm" className="text-xs" onClick={() => actualizar((x) => ({ ...x, personas: [...x.personas, { key: clave(), personId: '', role: 'predicador' }] }))}>
           <Plus className="h-3.5 w-3.5 mr-1.5" />Agregar persona
         </Button>
-        {(personas.data ?? []).length === 0 && <p className="text-[11px] text-muted-foreground">Primero agrega personas en Sitio web / Equipo.</p>}
+        {(personas.data ?? []).length === 0 && (
+          <p className="text-[11px] text-muted-foreground">
+            Primero agrega personas en{' '}
+            <button type="button" onClick={() => irA('/sitio?tab=personas')} className="text-primary underline underline-offset-2 cursor-pointer">
+              Sitio web → Personas
+            </button>
+            .
+          </p>
+        )}
       </Seccion>
 
       {/* 4. Inscripción y precio */}

@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { Migajas } from '../../../shared/components/layout/migajas';
 import { useQuery } from '@tanstack/react-query';
 import { Radio, RefreshCw, Settings2, ShieldCheck } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '../../../shared/components/ui/card';
@@ -27,8 +28,8 @@ export const ConfiguracionRadioPage: React.FC = () => {
   return (
     <div className="space-y-8 pb-16">
       <div>
-        <p className="text-xs text-muted-foreground font-mono mb-1.5">Configuración / Radio</p>
-        <h1 className="font-heading text-2xl sm:text-3xl font-bold tracking-tight">Configuración de radio</h1>
+        <Migajas items={[{ label: 'Radio', to: '/emisoras' }, { label: 'Servidor de radio' }]} />
+        <h1 className="font-heading text-2xl sm:text-3xl font-bold tracking-tight">Servidor de radio</h1>
         <p className="text-sm text-muted-foreground mt-1">Transmisión de cada emisora: datos para el locutor, contraseña y música automática.</p>
       </div>
 

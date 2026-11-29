@@ -1,4 +1,5 @@
 import React, { useEffect } from 'react';
+import { Migajas } from '../../../shared/components/layout/migajas';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useForm } from '@tanstack/react-form';
 import { datosPersonalesSchema, cambioContrasenaSchema, normalizarNombre } from '@luz/shared';
@@ -65,7 +66,7 @@ export const PerfilPage: React.FC = () => {
   return (
     <div className="space-y-6 pb-16 max-w-3xl">
       <div>
-        <p className="text-xs text-muted-foreground font-mono mb-1.5">Cuenta / Mi perfil</p>
+        <Migajas items={[{ label: 'Cuenta' }, { label: 'Mi perfil' }]} />
         <h1 className="font-heading text-2xl sm:text-3xl font-bold tracking-tight">Ajustes de mi perfil</h1>
       </div>
 

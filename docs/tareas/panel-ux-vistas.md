@@ -58,18 +58,33 @@ Estado (2026-11-29, rama `mejora/ux-panel`):
 Verificar: no queda texto de «clientes/pagos/Comercio», un solo toast visible al guardar, y el cliente
 no puede cambiar el layout (o ya no existe la opción).
 
-## Fase 3: conectar las secciones
+## Fase 3: conectar las secciones (HECHA)
 
 - Inicio con accesos reales: Nueva noticia, Nueva actividad, Encender «En vivo», Abrir mi estación,
   Ver mi web (enlace externo a la web pública). Las tarjetas de usuarios solo se muestran a quien
   tiene `usuarios:gestionar`; el resto ve accesos de contenido/radio según sus permisos.
 - Botón «Ver en la web» en las pestañas de Sitio web (abre la página pública correspondiente:
-  noticias → `/Noticias`, agenda → `/Agenda`, estación → `/Radio`, etc.).
+  noticias → `/noticias`, agenda → `/agenda`, personas → `/nosotros`, datos → `/contacto`, etc.).
 - Breadcrumbs clicables («Sitio web» lleva a `/sitio`).
 - Editor de Agenda: la pista «agrega personas…» enlaza a `/sitio?tab=personas` y dice el nombre real.
 - En vivo: enlace a la sección de Radio («¿transmites por la radio? Abre tu estación») para quien tenga permiso.
 
 Verificar: desde Inicio se llega en un clic a cada tarea frecuente; desde cada pestaña se abre la web pública.
+
+Estado (2026-11-29, rama `mejora/ux-panel`):
+- Nuevos: `shared/lib/web-url.ts` (`WEB_URL`, con `VITE_WEB_URL` en `apps/panel/.env.example`) y
+  `shared/components/layout/migajas.tsx` (migajas clicables; los padres «Administración» y «Cuenta»
+  quedan sin enlace para no mandar a una ruta 403).
+- Inicio (`dashboard-page.tsx`): accesos según permisos (contenido, radio, usuarios) + «Ver mi web»;
+  las tarjetas de usuarios solo se piden a la API con `usuarios:gestionar` (`enabled` en los hooks,
+  antes un usuario de solo contenido recibía 403 al entrar).
+- «Ver en la web» en `/sitio` cambia según la pestaña (mapa de rutas públicas de `apps/web`).
+- Migajas clicables en: usuarios, logs, donaciones (corregida a Administración), medios, emisoras,
+  servidor de radio (título alineado con el menú), perfil y editor de agenda.
+- En vivo: enlace a Emisoras y estaciones solo con permisos de radio.
+- Verificado: `pnpm --filter panel build` sin errores; dev server transforma los archivos tocados (200).
+- Pendiente a mano: recorrer Inicio con un usuario de solo contenido (sin tarjetas de usuarios ni 403)
+  y abrir «Ver en la web» desde cada pestaña.
 
 ## Fase 4: bugs chicos y nombres
 

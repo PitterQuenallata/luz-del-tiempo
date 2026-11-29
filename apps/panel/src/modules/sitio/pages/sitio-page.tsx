@@ -1,7 +1,10 @@
 import React from 'react';
 import { useLocation } from '@tanstack/react-router';
+import { ExternalLink } from 'lucide-react';
 import { cn } from '../../../shared/lib/utils';
 import { irA } from '../../gestion/lib/navegar';
+import { Migajas } from '../../../shared/components/layout/migajas';
+import { WEB_URL } from '../../../shared/lib/web-url';
 import { HeroTab } from '../../contenido/components/hero-tab';
 import { AreasTab } from '../../contenido/components/areas-tab';
 import { PersonasTab } from '../../contenido/components/personas-tab';
@@ -29,6 +32,18 @@ const pestanaDesdeHash = (searchStr: string): Pestana => {
   return PESTANAS.some((p) => p.id === tab) ? (tab as Pestana) : 'portada';
 };
 
+// Dónde se ve cada pestaña en la web pública (para el botón «Ver en la web»)
+const WEB_RUTA: Record<Pestana, string> = {
+  portada: '/',
+  areas: '/areas',
+  personas: '/nosotros',
+  noticias: '/noticias',
+  agenda: '/agenda',
+  videos: '/videos',
+  'en-vivo': '/',
+  datos: '/contacto',
+};
+
 // Todo lo que se ve en la web pública, en una sola página con pestañas (#/sitio?tab=agenda).
 export const SitioPage: React.FC = () => {
   const location = useLocation();
@@ -40,10 +55,21 @@ export const SitioPage: React.FC = () => {
 
   return (
     <div className="space-y-8 pb-16">
-      <div>
-        <p className="text-xs text-muted-foreground font-mono mb-1.5">Principal / Sitio web</p>
-        <h1 className="font-heading text-2xl sm:text-3xl font-bold tracking-tight">Sitio web</h1>
-        <p className="text-sm text-muted-foreground mt-1">Todo lo que se ve en la página pública, sin programar.</p>
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <Migajas items={[{ label: 'Principal', to: '/dashboard' }, { label: 'Sitio web' }]} />
+          <h1 className="font-heading text-2xl sm:text-3xl font-bold tracking-tight">Sitio web</h1>
+          <p className="text-sm text-muted-foreground mt-1">Todo lo que se ve en la página pública, sin programar.</p>
+        </div>
+        <a
+          href={`${WEB_URL}${WEB_RUTA[pestana]}`}
+          target="_blank"
+          rel="noreferrer"
+          className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl border border-border text-xs font-medium hover:bg-muted/60 transition-colors"
+        >
+          <ExternalLink className="h-3.5 w-3.5" />
+          Ver en la web
+        </a>
       </div>
 
       <div className="inline-flex items-center gap-1 p-1 rounded-xl bg-secondary/50 border border-border flex-wrap">

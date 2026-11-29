@@ -11,6 +11,8 @@ import { EtiquetaCampo, ErrorCampo } from '../../contenido/components/dialogo-co
 import { luzApi } from '../../../shared/api/luz-api';
 import { pillToast } from '../../../shared/components/ui/pill-toast';
 import { useEnVivo } from '../../gestion/hooks/use-gestion';
+import { useSession } from '../../auth/hooks/use-session';
+import { irA } from '../../gestion/lib/navegar';
 import { fechaLegible } from '../../gestion/lib/fechas';
 
 type Plataforma = (typeof PLATAFORMAS_EN_VIVO)[number];
@@ -19,6 +21,8 @@ interface FilaEnlace { key: number; platform: Plataforma; url: string }
 // Transmisión en vivo: el aviso general y un enlace por plataforma. Pueden estar varias a la vez.
 export const EnVivoPage: React.FC = () => {
   const { data, isLoading, error } = useEnVivo();
+  const permisos = useSession().data?.permisos ?? [];
+  const puedeRadio = permisos.includes('estaciones:todas') || permisos.includes('estacion:propia');
   const qc = useQueryClient();
   const [isLive, setIsLive] = useState(false);
   const [title, setTitle] = useState('');
@@ -151,6 +155,16 @@ export const EnVivoPage: React.FC = () => {
           )}
         </CardContent>
       </Card>
+
+      {puedeRadio && (
+        <p className="text-xs text-muted-foreground">
+          ¿También transmites por la radio?{' '}
+          <button type="button" onClick={() => irA('/emisoras')} className="text-primary underline underline-offset-2 cursor-pointer">
+            Abre Emisoras y estaciones
+          </button>
+          .
+        </p>
+      )}
     </div>
   );
 };

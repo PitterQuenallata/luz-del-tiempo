@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { Migajas } from '../../../shared/components/layout/migajas';
 import { useQuery } from '@tanstack/react-query';
 import { Pencil, Plus, Trash2 } from 'lucide-react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../../../shared/components/ui/card';
@@ -46,7 +47,7 @@ export const ArchivosPage: React.FC = () => {
     <div className="space-y-6 pb-16">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="text-xs text-muted-foreground font-mono mb-1.5">Radio / Medios</p>
+          <Migajas items={[{ label: 'Radio', to: '/emisoras' }, { label: 'Medios' }]} />
           <h1 className="font-heading text-2xl sm:text-3xl font-bold tracking-tight">Medios de la emisora</h1>
           <p className="text-sm text-muted-foreground mt-1">Los audios y las listas son de la emisora: todas sus estaciones los pueden usar.</p>
         </div>

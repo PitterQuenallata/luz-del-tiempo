@@ -32,14 +32,15 @@ export const toUsuario = (u: ApiUsuario): Usuario => ({
   joinedAt: new Date(u.createdAt).toLocaleDateString('es-BO', { day: '2-digit', month: 'short', year: 'numeric' }),
 });
 
-export const useUsuarios = (estado: Estado = 'vigentes') =>
+export const useUsuarios = (estado: Estado = 'vigentes', enabled = true) =>
   useQuery({
     queryKey: [...USUARIOS_KEY, estado],
     queryFn: async () => (await luzApi.listUsuarios(estado)).map(toUsuario),
+    enabled,
   });
 
-export const useRoles = () => {
-  const query = useQuery({ queryKey: ROLES_KEY, queryFn: () => luzApi.listRoles(), staleTime: 1000 * 60 });
+export const useRoles = (enabled = true) => {
+  const query = useQuery({ queryKey: ROLES_KEY, queryFn: () => luzApi.listRoles(), staleTime: 1000 * 60, enabled });
   return { ...query, data: query.data ?? [] };
 };
 
