@@ -626,9 +626,34 @@ export type InterruptorInput = z.infer<typeof interruptorSchema>;
 export type PlaylistInput = z.infer<typeof playlistSchema>;
 export type DonacionMetodoInput = z.infer<typeof donacionMetodoSchema>;
 export type NecesidadInput = z.infer<typeof necesidadSchema>;
+export type PagoInput = z.infer<typeof pagoSchema>;
 
 export const listaMetodosDonacionSchema = z.array(donacionMetodoSchema).max(4, 'Máximo 4 formas de donar.');
 export const listaNecesidadesSchema = z.array(necesidadSchema).max(20, 'Máximo 20 necesidades.');
+
+// ---------- Pagos (registro manual de contaduría) ----------
+// Aportes que el ministerio anota a mano: donaciones, inscripciones pagadas, etc.
+export const PAGO_MONEDAS = ['BOB', 'USD'] as const;
+export const PAGO_MONEDA_ETIQUETA: Record<(typeof PAGO_MONEDAS)[number], string> = { BOB: 'Bs (bolivianos)', USD: 'USD (dólares)' };
+export const PAGO_MEDIOS = ['efectivo', 'qr', 'transferencia', 'paypal', 'remesa', 'otro'] as const;
+export const PAGO_MEDIO_ETIQUETA: Record<(typeof PAGO_MEDIOS)[number], string> = {
+  efectivo: 'Efectivo',
+  qr: 'QR',
+  transferencia: 'Transferencia o depósito',
+  paypal: 'PayPal',
+  remesa: 'Remesa',
+  otro: 'Otro',
+};
+
+export const pagoSchema = z.object({
+  fecha: z.string().min(1, 'La fecha es obligatoria.').refine((v) => !Number.isNaN(Date.parse(v)), 'Revisa la fecha.'),
+  nombre: z.string().trim().min(2, 'El nombre es obligatorio.').max(120, 'Máximo 120 caracteres.'),
+  concepto: z.string().trim().min(2, 'El concepto es obligatorio.').max(160, 'Máximo 160 caracteres.'),
+  monto: z.number().positive('El monto debe ser mayor que 0.').max(100000000, 'Monto demasiado grande.'),
+  moneda: z.enum(PAGO_MONEDAS),
+  medio: z.enum(PAGO_MEDIOS),
+  nota: z.string().trim().max(300, 'Máximo 300 caracteres.').nullable(),
+});
 
 // Lo que suena cuando no hay programa: el AutoDJ de la emisora, o nada
 export const RELLENO_ETIQUETA: Record<'ninguno' | 'musica', string> = {

@@ -267,6 +267,13 @@
       "when": 1796990000000,
       "tag": "0037_token_push",
       "breakpoints": true
+    },
+    {
+      "idx": 38,
+      "version": "7",
+      "when": 1795980999532,
+      "tag": "0038_pagos",
+      "breakpoints": true
     }
   ]
 }

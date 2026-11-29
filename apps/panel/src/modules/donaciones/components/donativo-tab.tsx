@@ -1,5 +1,4 @@
 import React, { useEffect, useState } from 'react';
-import { Migajas } from '../../../shared/components/layout/migajas';
 import { useQueryClient } from '@tanstack/react-query';
 import { Plus, Trash2 } from 'lucide-react';
 import { DONACION_METODOS, donacionMetodoSchema, necesidadSchema } from '@luz/shared';
@@ -21,8 +20,9 @@ const ETIQUETA_METODO: Record<(typeof DONACION_METODOS)[number], string> = {
 
 interface FilaMetodo { activo: boolean; title: string; detail: string; lines: string }
 
-// Formas de donar que muestra la web y necesidades del ministerio (texto, sin montos).
-export const DonacionesPage: React.FC = () => {
+// Pestaña Donativo de /sitio: formas de donar que muestra la web y necesidades del ministerio (texto, sin montos).
+// Los pagos registrados se llevan aparte, en Administración → Pagos.
+export const DonativoTab: React.FC = () => {
   const { data, isLoading, error } = useDonaciones();
   const qc = useQueryClient();
   const [metodos, setMetodos] = useState<Record<string, FilaMetodo>>({});
@@ -88,16 +88,12 @@ export const DonacionesPage: React.FC = () => {
     }
   };
 
-  if (error) return <p className="p-4 text-xs text-red-400">No se pudieron cargar las donaciones.</p>;
+  if (error) return <p className="p-4 text-xs text-red-400">No se pudieron cargar las donaciones. Puede que tu usuario no tenga el permiso «Donaciones».</p>;
   if (isLoading) return <p className="p-4 text-xs text-muted-foreground">Cargando…</p>;
 
   return (
-    <div className="space-y-8 pb-16">
-      <div>
-        <Migajas items={[{ label: 'Administración' }, { label: 'Donaciones' }]} />
-        <h1 className="font-heading text-2xl sm:text-3xl font-bold tracking-tight">Donaciones</h1>
-        <p className="text-sm text-muted-foreground mt-1">Cómo donar y qué necesita el ministerio. Los montos los confirma el ministerio.</p>
-      </div>
+    <div className="space-y-6">
+      <p className="text-xs text-muted-foreground">Cómo donar y qué necesita el ministerio. Los montos se anotan en Administración → Pagos.</p>
 
       <Card className="border-border">
         <CardHeader>
@@ -151,7 +147,7 @@ export const DonacionesPage: React.FC = () => {
       <Card className="border-border">
         <CardHeader className="flex-row items-center justify-between gap-3 space-y-0">
           <div>
-            <CardTitle className="text-sm font-semibold">Necesidades del ministerio</CardTitle>
+            <CardTitle className="text-sm font-semibold">Necesidades del ministerio (los motivos)</CardTitle>
             <CardDescription className="text-xs">Lo que se pide a la comunidad, en texto.</CardDescription>
           </div>
           <Button type="button" variant="outline" size="sm" className="text-xs" onClick={() => setNecesidades((n) => [...n, { title: '', detail: '' }])}>

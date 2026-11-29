@@ -44,3 +44,18 @@ Se cierra cuando haya acceso SSH al servidor. Lo demás de la radio está en `do
 - [ ] IP fija de la Mac en el router (si cambia, la app deja de conectar).
 - [ ] Probar el botón Parar y la reconexión al directo en el teléfono.
 - [ ] Desde la IP fija: el APK debe apuntar a esa IP (`EXPO_PUBLIC_API_URL`).
+
+## Costos y monedas (por analizar, pedido 2026-11-29)
+
+El ministerio va a cobrar y ya puede anotar pagos a mano en Administración → Pagos.
+Falta decidir cómo se manejan los costos de punta a punta:
+
+- [ ] Agenda: los talleres/cursos ya tienen precio (`isFree`, `priceAmount`, `priceNote`)
+  pero sin moneda. Decidir: ¿precio en Bs solamente, o Bs y USD por actividad?
+  Hoy un precio en USD se ve igual que uno en Bs en la web y la app.
+- [ ] ¿El panel muestra totales mezclados o convierte a una sola moneda? Si convierte,
+  ¿con qué tipo de cambio (fijo 6.96, manual, del día)?
+- [ ] Pagos: hoy cada pago lleva su moneda (BOB/USD) y los totales van separados.
+  Falta decidir si se relaciona un pago con una actividad o inscrito concreto
+  (ej. «Inscripción al taller X de Juan Pérez»), o queda como registro libre.
+- [ ] ¿Hacen falta reportes o exportación (CSV) de pagos por mes para contaduría?

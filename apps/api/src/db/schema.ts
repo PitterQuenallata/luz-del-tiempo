@@ -700,6 +700,24 @@ export const siteSettings = pgTable('site_settings', {
   updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
 });
 
+// Pagos registrados a mano por el ministerio (donaciones, inscripciones pagadas, etc.)
+export const pagos = pgTable(
+  'pagos',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    fecha: timestamp('fecha', { withTimezone: true }).notNull(),
+    nombre: text('nombre').notNull(),
+    concepto: text('concepto').notNull(),
+    monto: integer('monto').notNull(), // en centavos de la moneda indicada
+    moneda: text('moneda', { enum: ['BOB', 'USD'] }).notNull().default('BOB'),
+    medio: text('medio', { enum: ['efectivo', 'qr', 'transferencia', 'paypal', 'remesa', 'otro'] }).notNull().default('efectivo'),
+    nota: text('nota'),
+    registradoPor: uuid('registrado_por').references(() => users.id, { onDelete: 'set null' }),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index('pagos_fecha_idx').on(t.fecha)],
+);
+
 // Ajustes del sistema (una sola fila): copias de seguridad y limpieza. Los lee el programador cada minuto.
 export const sistemaAjustes = pgTable('sistema_ajustes', {
   id: smallint('id').primaryKey().default(1),

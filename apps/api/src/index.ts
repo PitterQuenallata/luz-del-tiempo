@@ -24,6 +24,7 @@ import { emisorPublicoRoutes, emisorVersionesRoutes } from './modules/emisor/ver
 import { radioReportesRoutes } from './modules/radio/radio-reportes.routes.js';
 import { docsRoutes } from './docs/docs.routes.js';
 import { donacionesRoutes } from './modules/donaciones/donaciones.routes.js';
+import { pagosRoutes } from './modules/pagos/pagos.routes.js';
 
 const app = new Hono();
 
@@ -80,6 +81,7 @@ app.route('/api/v1/emisor', emisorRoutes);
 // Documentación (Swagger UI) de la API de radio
 app.route('/api/docs', docsRoutes);
 app.route('/api/v1/donaciones', donacionesRoutes);
+app.route('/api/v1/pagos', pagosRoutes);
 app.route('/api/v1/public/emisor', emisorPublicoRoutes);
 app.route('/api/v1/public', publicRoutes);
 app.route('/api/v1/public', notificacionesPublicasRoutes);

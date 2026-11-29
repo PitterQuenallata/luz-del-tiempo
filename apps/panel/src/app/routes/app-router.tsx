@@ -70,7 +70,7 @@ const ConfiguracionRadioPage = withSuspense(lazy(() => import('../../modules/rad
 const ArchivosPage = withSuspense(lazy(() => import('../../modules/radio/pages/archivos-page').then((m) => ({ default: m.ArchivosPage }))));
 const EstacionPage = withSuspense(lazy(() => import('../../modules/radio/pages/estacion-page').then((m) => ({ default: m.EstacionPage }))));
 const PlaylistEditorPage = withSuspense(lazy(() => import('../../modules/radio/pages/playlist-editor-page').then((m) => ({ default: m.PlaylistEditorPage }))));
-const DonacionesPage = withSuspense(lazy(() => import('../../modules/donaciones/pages/donaciones-page').then((m) => ({ default: m.DonacionesPage }))));
+const PagosPage = withSuspense(lazy(() => import('../../modules/pagos/pages/pagos-page').then((m) => ({ default: m.PagosPage }))));
 const PerfilPage = withSuspense(lazy(() => import('../../modules/perfil/pages/perfil-page').then((m) => ({ default: m.PerfilPage }))));
 const InformesPage = withSuspense(lazy(() => import('../../modules/informes/pages/informes-page').then((m) => ({ default: m.InformesPage }))));
 const NotificacionesPage = withSuspense(lazy(() => import('../../modules/notificaciones/pages/notificaciones-page').then((m) => ({ default: m.NotificacionesPage }))));
@@ -179,6 +179,7 @@ const rutasRedireccion = [
   redireccionSitio('/agenda', 'agenda'),
   redireccionSitio('/videos', 'videos'),
   redireccionSitio('/en-vivo', 'en-vivo'),
+  redireccionSitio('/donaciones', 'donativo'),
   redireccionSitio('/datos-ministerio', 'datos'),
 ];
 
@@ -231,7 +232,7 @@ const rutasGestion = [
   { path: '/estaciones/$id', component: paginaEdicion('EstacionEdicionPage'), permiso: 'estaciones:todas' },
   { path: '/estaciones/$id/programas/nuevo', component: paginaEdicion('ProgramaEdicionPage'), permiso: 'estaciones:todas' },
   { path: '/estaciones/$id/programas/$programaId', component: paginaEdicion('ProgramaEdicionPage'), permiso: 'estaciones:todas' },
-  { path: '/donaciones', component: DonacionesPage, permiso: 'donaciones:ver' },
+  { path: '/pagos', component: PagosPage, permiso: 'pagos:gestionar' },
 ];
 
 const rutasGestionNodos = rutasGestion.map((r) =>

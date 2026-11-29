@@ -2,7 +2,7 @@
 // Vacío = mismo origen: Vite reenvía /api a la API. En producción se define VITE_API_URL.
 
 import { normalizarNombre } from './../lib/validaciones';
-import type { RadioInput, EstacionInput, DatosMinisterioInput, HeroInput, AreaInput, PersonaInput, PostInput, ActividadInput, SerieInput, VideoInput, EnVivoInput, ProgramaInput, FranjaInput, DonacionMetodoInput, NecesidadInput, EmisionInput, PistaEditarInput, PistasCarpetaInput, PlaylistInput } from '@luz/shared';
+import type { RadioInput, EstacionInput, DatosMinisterioInput, HeroInput, AreaInput, PersonaInput, PostInput, ActividadInput, SerieInput, VideoInput, EnVivoInput, ProgramaInput, FranjaInput, DonacionMetodoInput, NecesidadInput, PagoInput, EmisionInput, PistaEditarInput, PistasCarpetaInput, PlaylistInput } from '@luz/shared';
 
 const API_URL = (import.meta.env.VITE_API_URL as string | undefined) ?? '';
 /** Las imágenes que guarda la API son rutas relativas (/api/v1/...): se piden a la API, no al panel. */
@@ -321,6 +321,11 @@ export interface ApiPlaylist {
 
 export interface ApiMetodoDonacion { id: 'qr' | 'bank' | 'paypal' | 'remittance'; title: string; detail: string; lines: string[]; }
 export interface ApiNecesidad { title: string; detail: string; }
+export interface ApiPago {
+  id: string; fecha: string; nombre: string; concepto: string; monto: number;
+  moneda: 'BOB' | 'USD'; medio: 'efectivo' | 'qr' | 'transferencia' | 'paypal' | 'remesa' | 'otro';
+  nota: string | null; createdAt: string;
+}
 
 export const luzApi = {
   async signIn(email: string, password: string, rememberMe = true) {
@@ -676,4 +681,9 @@ export const luzApi = {
   getDonaciones(): Promise<{ metodos: ApiMetodoDonacion[]; necesidades: ApiNecesidad[] }> { return request('/api/v1/donaciones'); },
   setMetodosDonacion(metodos: DonacionMetodoInput[]) { return request('/api/v1/donaciones/metodos', { method: 'PUT', body: json(metodos) }); },
   setNecesidades(necesidades: NecesidadInput[]) { return request('/api/v1/donaciones/necesidades', { method: 'PUT', body: json(necesidades) }); },
+
+  // ---------- Pagos (contaduría manual) ----------
+  listPagos(): Promise<{ pagos: ApiPago[] }> { return request('/api/v1/pagos'); },
+  createPago(input: PagoInput): Promise<{ pago: ApiPago }> { return request('/api/v1/pagos', { method: 'POST', body: json(input) }); },
+  deletePago(id: string) { return request(`/api/v1/pagos/${id}`, { method: 'DELETE' }); },
 };

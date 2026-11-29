@@ -158,3 +158,24 @@ y X, cuerpo por secciones, pie con Cancelar / Guardar.
 - Dashboard: «Nueva noticia» y «Nueva actividad» abren directamente el modal en /sitio.
 - Verificado: `pnpm --filter panel build` sin errores; dev server transforma todos los
   archivos tocados (200). Falta la pasada visual en navegador.
+
+## Fase 6: Donativo dentro de /sitio + Pagos en Administración (HECHA)
+
+Análisis: lo único de la web pública que se editaba fuera de /sitio era Donaciones;
+el footer ya se alimenta de «Datos del ministerio»; y no existía ningún registro
+de pagos en el sistema. Se hizo:
+
+- **Fase A**: las formas de donar y las necesidades («los motivos») pasan a la
+  pestaña **Donativo** de /sitio (`donativo-tab.tsx`, misma UI que tenía la página).
+  `/donaciones` redirige a `/sitio?tab=donativo`; el ítem Donaciones sale del menú.
+  La pestaña «Datos del ministerio» se renombra a **«Contacto y pie»** (de ahí salen
+  el WhatsApp, correo, redes y enlace de la app que se ven en el footer y en Contacto).
+- **Fase B**: nueva página **Administración → Pagos** (permiso nuevo `pagos:gestionar`,
+  superadmin y admin): tabla de pagos con fecha, nombre, concepto, medio, monto por
+  moneda (BOB/USD), nota; totales por moneda; registro y borrado manual en modal.
+  Backend: tabla `pagos` (migración `0038_pagos.sql`, monto en centavos), rutas
+  `GET/POST/DELETE /api/v1/pagos` con auditoría, esquema `pagoSchema` en `@luz/shared`.
+- Pendiente (anotado en `docs/PENDIENTES-PRODUCCION.md`): cómo manejar costos y
+  monedas USD/Bs en agenda (talleres con precio), tipo de cambio y si los pagos se
+  relacionan con actividades o inscritos.
+- Verificado: `tsc` de la API sin errores y `pnpm --filter panel build` OK.

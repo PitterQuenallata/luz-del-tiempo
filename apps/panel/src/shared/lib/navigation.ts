@@ -1,4 +1,4 @@
-import { LayoutDashboard, Globe, Radio, RadioTower, HeartHandshake, Users, ScrollText, Settings2, FolderOpen, LucideIcon, DatabaseBackup, BarChart3, Bell } from 'lucide-react';
+import { LayoutDashboard, Globe, Radio, RadioTower, HandCoins, Users, ScrollText, Settings2, FolderOpen, LucideIcon, DatabaseBackup, BarChart3, Bell } from 'lucide-react';
 
 export type NavigationCategoryKey = 'principal' | 'radio' | 'administracion';
 
@@ -33,7 +33,7 @@ export const navItems: NavItem[] = [
   { id: 'informes', title: 'Informes', path: '/informes', icon: BarChart3, category: 'radio', permiso: 'estaciones:todas' },
   { id: 'configuracion-radio', title: 'Servidor de radio', path: '/configuracion-radio', icon: Settings2, category: 'radio', permiso: ['estaciones:todas', 'estacion:propia'] },
   { id: 'usuarios', title: 'Usuarios y roles', path: '/usuarios', icon: Users, category: 'administracion', permiso: 'usuarios:gestionar' },
-  { id: 'donaciones', title: 'Donaciones', path: '/donaciones', icon: HeartHandshake, category: 'administracion', permiso: 'donaciones:ver' },
+  { id: 'pagos', title: 'Pagos', path: '/pagos', icon: HandCoins, category: 'administracion', permiso: 'pagos:gestionar' },
   { id: 'notificaciones', title: 'Notificaciones', path: '/notificaciones', icon: Bell, category: 'administracion', permiso: 'contenido:editar' },
   { id: 'logs', title: 'Auditoría', path: '/logs', icon: ScrollText, category: 'administracion', permiso: 'logs:ver' },
   { id: 'sistema', title: 'Sistema', path: '/sistema', icon: DatabaseBackup, category: 'administracion', permiso: 'sistema:respaldos' },

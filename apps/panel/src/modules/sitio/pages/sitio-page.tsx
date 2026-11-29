@@ -12,9 +12,10 @@ import { NoticiasPage } from '../../noticias/pages/noticias-page';
 import { ActividadesPage } from '../../actividades/pages/actividades-page';
 import { VideosPage } from '../../videos/pages/videos-page';
 import { EnVivoPage } from '../../en-vivo/pages/en-vivo-page';
+import { DonativoTab } from '../../donaciones/components/donativo-tab';
 import { DatosMinisterioPage } from './datos-ministerio-page';
 
-type Pestana = 'portada' | 'areas' | 'personas' | 'noticias' | 'agenda' | 'videos' | 'en-vivo' | 'datos';
+type Pestana = 'portada' | 'areas' | 'personas' | 'noticias' | 'agenda' | 'videos' | 'en-vivo' | 'donativo' | 'datos';
 
 const PESTANAS: { id: Pestana; label: string }[] = [
   { id: 'portada', label: 'Portada' },
@@ -24,7 +25,8 @@ const PESTANAS: { id: Pestana; label: string }[] = [
   { id: 'agenda', label: 'Agenda' },
   { id: 'videos', label: 'Videos' },
   { id: 'en-vivo', label: 'En vivo' },
-  { id: 'datos', label: 'Datos del ministerio' },
+  { id: 'donativo', label: 'Donativo' },
+  { id: 'datos', label: 'Contacto y pie' },
 ];
 
 const pestanaDesdeHash = (searchStr: string): Pestana => {
@@ -41,6 +43,7 @@ const WEB_RUTA: Record<Pestana, string> = {
   agenda: '/agenda',
   videos: '/videos',
   'en-vivo': '/',
+  donativo: '/donar',
   datos: '/contacto',
 };
 
@@ -95,6 +98,7 @@ export const SitioPage: React.FC = () => {
       {pestana === 'agenda' && <ActividadesPage />}
       {pestana === 'videos' && <VideosPage />}
       {pestana === 'en-vivo' && <EnVivoPage />}
+      {pestana === 'donativo' && <DonativoTab />}
       {pestana === 'datos' && <DatosMinisterioPage />}
     </div>
   );
