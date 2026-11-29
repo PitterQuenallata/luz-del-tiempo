@@ -37,6 +37,19 @@ notificacionesPublicasRoutes.put('/notificaciones/dispositivos/:id', async (c) =
   return c.json({ tipos: cuerpo.tipos });
 });
 
+// Token de Firebase del teléfono (para avisar con la app cerrada). Lo manda la app si el usuario dio permiso.
+notificacionesPublicasRoutes.put('/notificaciones/dispositivos/:id/push', async (c) => {
+  const id = c.req.param('id');
+  if (!ID_DISPOSITIVO.test(id)) return c.json({ error: 'dispositivo_invalido' }, 400);
+  const cuerpo = (await c.req.json().catch(() => ({}))) as { token?: unknown; plataforma?: unknown };
+  const token = typeof cuerpo.token === 'string' ? cuerpo.token.trim() : '';
+  if (!token || token.length > 4096) return c.json({ error: 'validacion', message: 'Token no válido.' }, 422);
+  const plataforma = typeof cuerpo.plataforma === 'string' ? cuerpo.plataforma.slice(0, 20) : null;
+  await asegurarDispositivo(id);
+  await db.update(dispositivosNotificaciones).set({ tokenPush: token, plataforma }).where(eq(dispositivosNotificaciones.id, id));
+  return c.json({ ok: true });
+});
+
 // Lista de avisos para este dispositivo (solo sus tipos, desde el último vaciado, últimos 60 días)
 notificacionesPublicasRoutes.get('/notificaciones', async (c) => {
   const id = c.req.query('dispositivo') ?? '';

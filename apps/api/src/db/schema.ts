@@ -746,6 +746,9 @@ export const dispositivosNotificaciones = pgTable('dispositivos_notificaciones',
   id: text('id').primaryKey(),
   tipos: text('tipos').array().notNull().default(['noticia', 'agenda', 'radio', 'general']),
   vaciadaHasta: timestamp('vaciada_hasta', { withTimezone: true }),
+  // Token de Firebase (FCM) del teléfono: para avisar con la app cerrada. Vacío si no dio permiso.
+  tokenPush: text('token_push'),
+  plataforma: text('plataforma'),
   creadoAt: timestamp('creado_at', { withTimezone: true }).notNull().defaultNow(),
 });
 

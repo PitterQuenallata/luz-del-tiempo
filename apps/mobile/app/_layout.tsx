@@ -7,6 +7,7 @@ import 'react-native-reanimated';
 
 import { colores } from '@/lib/theme';
 import { ActualizacionApp } from '@/components/ActualizacionApp';
+import { registrarAvisosPush } from '@/lib/push';
 
 export {
   // Catch any errors thrown by the Layout component.
@@ -47,6 +48,11 @@ export default function RootLayout() {
   useEffect(() => {
     if (fuentesListas) SplashScreen.hideAsync();
   }, [fuentesListas]);
+
+  // Avisos con la app cerrada: pide permiso y registra el teléfono (una vez; si falla, la app sigue igual)
+  useEffect(() => {
+    registrarAvisosPush().catch(() => undefined);
+  }, []);
 
   if (!fuentesListas) return null;
 
