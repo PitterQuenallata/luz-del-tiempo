@@ -1,0 +1,84 @@
+# UX del panel: vistas claras para el cliente
+
+Objetivo: que el cliente entienda el panel sin manual. Hoy el menú tiene 15 ítems sueltos,
+las secciones no se enlazan entre sí y quedaron residuos de la plantilla (Blakor) que confunden.
+Solo se toca `apps/panel` (la web pública y la API no cambian; las rutas que ya existen
+pueden redirigir a las nuevas para no romper enlaces guardados).
+
+Estamos en desarrollo: cada fase deja el panel funcionando y se verifica en el navegador.
+
+## Diagnóstico (2026-11-29, rama `mejora/ux-panel`)
+
+| Tema | Hoy | Problema |
+|---|---|---|
+| Menú «Sitio web» | 7 ítems: Portada y áreas, Noticias, Agenda, Videos, En vivo, Datos del ministerio, Notificaciones | Demasiado suelto; el patrón de pestañas ya existe en `/contenido` (Portada/Áreas/Personas) y en `/estacion/$id` pero no se aplicó parejo |
+| Enlaces entre secciones | Casi ninguno | Inicio solo enlaza a Usuarios; los breadcrumbs («Sitio web / En vivo») son texto muerto; no hay botón «Ver mi web»; En vivo no enlaza con Radio |
+| Pista falsa | El editor de Agenda dice «agrega personas en Sitio web / Equipo» | «Equipo» no existe: las personas están en Contenido → pestaña Personas |
+| Residuos de plantilla | Buscador dice «clientes, pagos»; Cmd+K tiene categoría «Comercio»; personalizador con 6 layouts, acentos y tipografías; 3 toasters a la vez (Sileo, Sonner, Pill); campanita del topbar sin acción | Es un juguete de desarrollador: el cliente lo toca y se pierde |
+| Bugs chicos | «Perfil» del sidebar se ilumina en `/usuarios`; grid de 3 columnas con 2 botones; «Ajustes de Perfil» manda a `/usuarios?tab=account`; breadcrumbs inconsistentes («Principal / Noticias» vs «Sitio web / Agenda»); menú dice «Portada y áreas» y la página «Contenido web»; menú «Medios» → ruta `/archivos` | Ruido visual y pistas contradictorias |
+
+## Fase 1: «Sitio web» como una página con pestañas
+
+Una sola entrada de menú «Sitio web» (`/sitio`) con pestañas, reusando el patrón de
+`contenido-page.tsx` y sus tab en el hash (`?tab=...`):
+
+- Pestañas: **Portada**, **Áreas**, **Personas**, **Noticias**, **Agenda**, **Videos**, **En vivo**, **Datos**.
+- Las páginas actuales pasan a ser componentes de pestaña (los editores siguen en sus rutas:
+  `/noticias/nueva`, `/agenda/$id`, etc., con «Volver» a su pestaña).
+- `Notificaciones` sale de «Sitio web»: pasa a «Administración» (es avisos, no contenido de la web).
+- Las rutas viejas (`/contenido`, `/noticias`, `/agenda`, `/videos`, `/en-vivo`, `/datos-ministerio`)
+  redirigen a `/sitio?tab=…` para no romper marcadores.
+- Menú resultante: Inicio / **Sitio web** / Radio (Emisoras, Medios, Informes, Servidor) /
+  Administración (Usuarios, Donaciones, Auditoría, Notificaciones, Sistema). De 15 ítems a ~10.
+- El título de la página y el breadcrumb dicen lo mismo que el menú («Sitio web»).
+
+Verificar: entrar a cada pestaña, editar y guardar en cada una, y que una ruta vieja caiga en su pestaña.
+
+## Fase 2: limpiar los residuos de la plantilla
+
+- Buscador del topbar: texto «Buscar secciones…» (nada de clientes/pagos).
+- Cmd+K: quitar la categoría «Comercio» y sus iconos; que solo busque secciones y acciones reales del panel.
+- Personalizador de diseño: ocultarlo para el cliente (o quitarlo y fijar el preset «sidebar clásico»).
+  Decisión pendiente del usuario: ocultar según rol o eliminar el código.
+- Campanita del topbar: quitarla o enlazarla a `/notificaciones` (hoy no hace nada y muestra un punto rojo falso).
+- Dejar un solo sistema de toasts: el pill (es el que usan los módulos). Quitar Sileo y Sonner del shell.
+- Sonidos de interfaz: dejar el interruptor, apagado por defecto. Decisión pendiente del usuario.
+
+Verificar: no queda texto de «clientes/pagos/Comercio», un solo toast visible al guardar, y el cliente
+no puede cambiar el layout (o ya no existe la opción).
+
+## Fase 3: conectar las secciones
+
+- Inicio con accesos reales: Nueva noticia, Nueva actividad, Encender «En vivo», Abrir mi estación,
+  Ver mi web (enlace externo a la web pública). Las tarjetas de usuarios solo se muestran a quien
+  tiene `usuarios:gestionar`; el resto ve accesos de contenido/radio según sus permisos.
+- Botón «Ver en la web» en las pestañas de Sitio web (abre la página pública correspondiente:
+  noticias → `/Noticias`, agenda → `/Agenda`, estación → `/Radio`, etc.).
+- Breadcrumbs clicables («Sitio web» lleva a `/sitio`).
+- Editor de Agenda: la pista «agrega personas…» enlaza a `/sitio?tab=personas` y dice el nombre real.
+- En vivo: enlace a la sección de Radio («¿transmites por la radio? Abre tu estación») para quien tenga permiso.
+
+Verificar: desde Inicio se llega en un clic a cada tarea frecuente; desde cada pestaña se abre la web pública.
+
+## Fase 4: bugs chicos y nombres
+
+- Sidebar: «Perfil» se ilumina solo en `/perfil`; grid de 2 columnas (Perfil, Salir); quitar `settingsHover` sin usar.
+- «Ajustes de Perfil» del menú de usuario apunta a `/perfil` (no a `/usuarios?tab=account`).
+- Breadcrumbs con la misma categoría que el menú en todas las páginas.
+- Menú y títulos alineados: «Medios» → página «Medios»; «Portada y áreas» desaparece al unificar (Fase 1).
+- Revisar textos de Radio: «emisora» vs «estación» se explica una sola vez, en la cabecera de Emisoras.
+
+Verificar: recorrer el menú completo; cada título de página coincide con su ítem de menú.
+
+## Orden y criterio de cierre
+
+1. Fase 1 (la que más ordena), luego Fase 3 (lo que el cliente nota), Fase 2 y Fase 4 juntas al final.
+2. Cada fase: `pnpm --filter panel build` sin errores y recorrido en el navegador con un usuario
+   superadmin y uno de solo contenido (los permisos cambian lo que se ve).
+3. Nada de cambios en API, web pública ni radio. Si una fase descubre algo fuera de alcance, se anota aquí y se decide aparte.
+
+## Fuera de este plan
+
+- Rediseño visual (colores, tipografías, densidad): se mantiene el sistema actual.
+- La app móvil y el emisor (Tauri).
+- Vocabulario emisora/estación a nivel de API y base de datos (solo textos del panel).
