@@ -94,6 +94,8 @@ curl -H "Authorization: Bearer $RADIO_API_TOKEN" -F file=@cancion.mp3 \
 - **Medios → Revisión**: posibles duplicados y audios sin asignar a ninguna lista.
 - **Emitiendo** (estación): pista que suena, siguiente lista y últimas canciones.
 
+**Procesos**: supervisord reintenta hasta 100 veces. Si aun así queda en `FATAL`, el estado de la emisora pasa a `fallo` y el panel lo muestra (en vez de «reiniciando» en silencio).
+
 **Pendiente** (lista completa en `docs/PENDIENTES-PRODUCCION.md`):
 - Copia externa: hecha con un destino local (probada). Falta probarla por SSH contra el destino real y decidir dónde guardarla.
   - Se configura en Sistema → «Copia externa». Vacío = apagada.
@@ -113,7 +115,7 @@ curl -H "Authorization: Bearer $RADIO_API_TOKEN" -F file=@cancion.mp3 \
 - **Efecto en redes lentas**: la variante «baja» necesita ~100 kbps de red, así que no protege a quien tiene menos de eso.
 - **Cambio de calidad**: reinicia solo esa estación. Medido: los oyentes de `musica` tuvieron huecos de hasta ~0,7 s y reconectaron solos. `principal` no tuvo ningún corte.
 - **Codificador descartado como causa**: la imagen de Liquidsoap trae `libfdk_aac` (como AzuraCast). Con los dos codificadores a 48 kbps, en el mismo intervalo, `libfdk_aac` escribió 167 KB y el nativo 170 KB. El peso extra está en el empaquetado MPEG-TS, no en el codificador.
-- **Decisión pendiente**: bajar `calidad_baja` (por ejemplo a 24 kbps) o revisar las opciones del muxer MPEG-TS / el formato del HLS. Ninguna está hecha.
+- **Calidad baja: decidida en 24 kbps** (las tres emisoras y el valor por defecto). En red pesa 66 kbps (fMP4, musica) o 94 kbps (MPEG-TS, principal): el empaquetado domina el peso.
 
 ## 5c. HLS en fMP4 (activo solo en `musica`)
 
@@ -121,9 +123,10 @@ curl -H "Authorization: Bearer $RADIO_API_TOKEN" -F file=@cancion.mp3 \
 - Medido en la estación real (128/48 kbps):
   - Alta: 171 kbps en red (antes 211, ~19 % menos).
   - Baja: 90 kbps en red (antes 97, ~7 % menos). El relleno fijo por segmento domina en la baja.
-- Reproducción: Chromium con hls.js 1.6.10, sin errores. **Android (APK) y Safari sin probar**: hay que comprobarlos en un teléfono antes de extender a otras emisoras.
+- Reproducción: Chromium con hls.js 1.6.10, sin errores. Estabilidad: 20 min con musica y principal a la vez, sin cortes ni errores; red lenta de 30 KB/s durante 3 min sin cortes (no forzó la variante baja). Red de 12 KB/s (~96 kbps) durante 4 min con musica: pasó a la variante baja sin cortes ni errores fatales. Hubo 3 pausas breves (`bufferStalledError`, no fatales) al entrar en la red lenta. Al recuperar la red volvió a la alta en menos de 1 min. **Pendiente**: Android (APK) y Safari en un teléfono, y una red todavía más lenta (<70 kbps) donde la baja también podría fallar.
+- Hallazgo: la lista maestra declara 26 kbps para la baja, pero en la red pesa ~66 kbps. hls.js elige según lo declarado, así que la estimación puede quedar corta.
 - Segmentos de 6 u 8 s no cambian el peso (probado con TS y fMP4).
-- Pendiente: decidir si la baja necesita otro valor (p. ej. 24 kbps) o un formato más liviano.
+- Retraso medido en musica: 12,8–15,8 s desde que se creó el segmento que suena. Aceptable (tope acordado: 30 s). Segmentos de 2 s no cambian el peso en red (medido), por si se quiere bajar más adelante.
 
 ## 6. Emisoras, estaciones y archivos
 

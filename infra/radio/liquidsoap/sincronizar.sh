@@ -40,7 +40,7 @@ command=/usr/bin/icecast2 -c $RUN/icecast-$slug/icecast.xml
 environment=ICE_PORT="$puerto"
 autorestart=true
 startsecs=3
-startretries=5
+startretries=100
 priority=10
 stopasgroup=true
 killasgroup=true
@@ -54,7 +54,7 @@ command=/usr/bin/liquidsoap /radio/radio.liq
 environment=STATION_SLUG="$slug",ICECAST_SOURCE_PASSWORD="$clave",LIQ_CACHE_SYSTEM_DIR="$RUN/cache/$slug",LIQ_CACHE_USER_DIR="$RUN/cache/$slug"
 autorestart=true
 startsecs=10
-startretries=5
+startretries=100
 priority=20
 stopasgroup=true
 killasgroup=true
@@ -87,6 +87,10 @@ actualizar_estado() {
   desde=$(cat "$RUN/$slug.desde" 2>/dev/null || date +%s)
   if [ "$sup" = "RUNNING" ]; then
     estado "$slug" en_marcha "$reinicios" "$desde" "$codigo"
+  elif [ "$sup" = "FATAL" ]; then
+    # supervisord dejó de reintentar: que se vea en el panel en vez de quedar «reiniciando» en silencio
+    log "emisora $slug: el Liquidsoap no arranca (FATAL)"
+    estado "$slug" fallo "$reinicios" "$(date +%s)" "$codigo"
   else
     estado "$slug" reiniciando "$reinicios" "$(date +%s)" "$codigo"
   fi

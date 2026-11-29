@@ -251,7 +251,7 @@ export function sinSecretos(e: Estacion) {
 
 /** Estado del proceso de Liquidsoap de una emisora (lo escribe supervisa.sh en /procesos/<slug>.txt). */
 export interface EstadoProceso {
-  estado: 'en_marcha' | 'reiniciando' | 'sin_proceso';
+  estado: 'en_marcha' | 'reiniciando' | 'fallo' | 'sin_proceso';
   reinicios: number;
   desde: number | null;
   ultimoCodigo: number | null;
@@ -266,7 +266,7 @@ export async function leerProceso(slug: string): Promise<EstadoProceso> {
       if (k) campos.set(k.trim(), v.join('=').trim());
     }
     const estado = campos.get('estado');
-    if (estado !== 'en_marcha' && estado !== 'reiniciando') return sinProceso;
+    if (estado !== 'en_marcha' && estado !== 'reiniciando' && estado !== 'fallo') return sinProceso;
     const numero = (v: string | undefined) => (v && v !== '' && Number.isFinite(Number(v)) ? Number(v) : null);
     return {
       estado,

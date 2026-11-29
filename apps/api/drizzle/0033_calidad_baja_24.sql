@@ -1,0 +1,1 @@
+ALTER TABLE "stations" ALTER COLUMN "calidad_baja_kbps" SET DEFAULT 24;

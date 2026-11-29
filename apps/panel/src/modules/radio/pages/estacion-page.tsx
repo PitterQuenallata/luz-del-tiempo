@@ -184,6 +184,8 @@ const Resumen: React.FC<{ estacion: ApiEmisora; cambiarPestana: (p: Pestana) => 
               <p className="text-xs text-muted-foreground">
                 Proceso: {proceso.estado === 'en_marcha'
                   ? `en marcha${proceso.reinicios > 0 ? ` · ${proceso.reinicios} reinicio${proceso.reinicios === 1 ? '' : 's'} desde que arrancó` : ''}`
+                  : proceso.estado === 'fallo'
+                    ? 'falló al arrancar y dejó de reintentar: revisa los registros de la radio (Sistema → Registros)'
                   : proceso.estado === 'reiniciando'
                     ? `reiniciando (último código de salida: ${proceso.ultimoCodigo ?? 'desconocido'})`
                     : 'sin proceso: la emisora está apagada o la radio no responde'}

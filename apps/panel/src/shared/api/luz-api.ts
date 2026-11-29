@@ -629,7 +629,7 @@ export const luzApi = {
     return res.blob();
   },
   /** Estado del proceso de Liquidsoap de la emisora (o null si la radio no responde). */
-  async getProceso(estacionId: string): Promise<{ proceso: { estado: 'en_marcha' | 'reiniciando' | 'sin_proceso'; reinicios: number; desde: number | null; ultimoCodigo: number | null } | null }> {
+  async getProceso(estacionId: string): Promise<{ proceso: { estado: 'en_marcha' | 'reiniciando' | 'fallo' | 'sin_proceso'; reinicios: number; desde: number | null; ultimoCodigo: number | null } | null }> {
     return request(`/api/v1/radio/estaciones/${estacionId}/proceso`);
   },
   reiniciarServicio(estacionId: string, servicio: 'icecast' | 'autodj') {

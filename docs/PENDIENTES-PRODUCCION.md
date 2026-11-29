@@ -34,3 +34,13 @@ Se cierra cuando haya acceso SSH al servidor. Lo demás de la radio está en `do
 
 - [ ] `GET /api/v1/roles/yo` no lo usa ninguna app (el panel usa `/api/v1/me`). Candidato a borrar; no se ha borrado.
 - Todo lo demás de la API tiene consumidor: el panel usa 125 de sus rutas, la web y la app móvil las rutas públicas, y el emisor sus rutas de sesión, emisoras, transmisiones y actualizaciones.
+
+## Radio: pendientes de estabilidad (revisado el 2026-11-26)
+
+- [ ] Memoria: cada emisora cuesta 230–280 MB. Medido con 3 (585 MiB de 1,5 GiB). Medir con 6 y decidir el límite del contenedor o repartir en varios.
+- [x] Red de 12 KB/s: la baja se sostiene sin cortes (2026-11-27). Pendiente: red <70 kbps.
+- [ ] Declarar en la lista maestra el ancho de banda real de la baja (hoy dice 26 kbps, pesa ~66 kbps).
+- [ ] Red lenta y el HLS en fMP4 en un teléfono Android real (APK) y en Safari.
+- [ ] IP fija de la Mac en el router (si cambia, la app deja de conectar).
+- [ ] Probar el botón Parar y la reconexión al directo en el teléfono.
+- [ ] Desde la IP fija: el APK debe apuntar a esa IP (`EXPO_PUBLIC_API_URL`).
