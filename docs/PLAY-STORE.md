@@ -40,3 +40,9 @@ Textos listos para pegar en Play Console (Crear app, Ficha de la tienda y Conten
 1. Compilar con el perfil `production` (`eas build --platform android --profile production`). El número de versión sube solo.
 2. Subir el AAB en **Producción** (o en **Prueba interna** primero, recomendado).
 3. Las URLs de actualización del panel (Sistema → Versiones de las apps) apuntarán a la ficha de Play cuando ya esté publicada.
+
+## Firma de la app (huellas públicas del certificado)
+Son datos públicos del certificado, no secretos. La contraseña del keystore y el archivo `.jks` **no** van aquí: están en el gestor de contraseñas.
+- **MD5:** 3F:0B:42:3A:F4:5D:AC:49:DC:8A:17:F4:6B:02:5B:DF
+- **SHA-1:** 64:20:3F:62:8C:60:E5:18:16:E9:2A:0A:B8:44:B0:69:E9:B7:EC:B9
+- **SHA-256:** 48:B5:16:6D:DD:65:2C:26:8C:D6:C5:B4:8E:A8:98:A6:AA:5C:5F:E5:59:38:EA:8C:15:CA:44:3E:3B:6D:E2:68
