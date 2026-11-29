@@ -1,6 +1,7 @@
 import { Tabs } from 'expo-router';
 
 import { BarraNavegacion } from '@/components/BarraNavegacion';
+import { CampanaNotificaciones } from '@/components/CampanaNotificaciones';
 import { Encabezado } from '@/components/Encabezado';
 import { colores } from '@/lib/theme';
 
@@ -16,6 +17,7 @@ export default function TabLayout() {
         headerStyle: { backgroundColor: colores.noche900 },
         headerShadowVisible: false,
         headerTitle: () => <Encabezado />,
+        headerRight: () => <CampanaNotificaciones />,
       }}>
       <Tabs.Screen name="noticias" options={{ title: 'Noticias' }} />
       <Tabs.Screen name="areas" options={{ title: 'Áreas', headerShown: false }} />
