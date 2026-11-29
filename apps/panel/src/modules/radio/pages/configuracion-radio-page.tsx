@@ -12,7 +12,6 @@ import { useServicioRadio, useTransmision } from '../hooks/use-radio';
 import { TransmisionDialog } from '../components/transmision-dialog';
 import { EnVivoEmisor } from '../components/en-vivo-emisor';
 import { ReporteTransmisiones } from '../components/reporte-transmisiones';
-import { VersionesEmisor } from '../components/versiones-emisor';
 import { Switch } from '../../../shared/components/ui/switch';
 import { confirmar } from '../../../shared/lib/confirm';
 import { EstacionControles, EstadoVivo, estadoEstacion } from '../components/estacion-controles';
@@ -80,7 +79,6 @@ export const ConfiguracionRadioPage: React.FC = () => {
 
       {avanzado && <EspacioEmisoras />}
 
-      <VersionesEmisor puedePublicar={avanzado} />
 
       {avanzado && <AjustesServidor />}
     </div>
