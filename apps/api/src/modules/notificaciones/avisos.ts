@@ -1,5 +1,6 @@
 import { db } from '../../db/index.js';
 import { notificaciones, stations } from '../../db/schema.js';
+import { enviarPush } from './push.js';
 
 /** Dirección pública de la web: los avisos llevan enlaces a ella. */
 const WEB = (process.env.PUBLIC_WEB_URL ?? 'https://luzdeltiempo.blakor.tech').replace(/\/$/, '');
@@ -7,12 +8,10 @@ export const enlaceWeb = (ruta: string) => `${WEB}${ruta}`;
 
 /** Crea un aviso para el centro de notificaciones (las apps lo ven en su lista). */
 export async function avisar(tipo: 'noticia' | 'agenda' | 'radio' | 'general', titulo: string, texto: string, enlace: string) {
-  await db.insert(notificaciones).values({
-    tipo,
-    titulo: titulo.slice(0, 120),
-    texto: texto.slice(0, 500),
-    enlace,
-  });
+  const aviso = { tipo, titulo: titulo.slice(0, 120), texto: texto.slice(0, 500), enlace };
+  await db.insert(notificaciones).values(aviso);
+  // Con la app cerrada: se manda en segundo plano; si falla, el aviso igual queda en el centro de notificaciones
+  enviarPush(aviso).catch((err) => console.error('[push]', err instanceof Error ? err.message : err));
 }
 
 // Última vez que se avisó de cada emisora, y si estaba al aire en el muestreo anterior.

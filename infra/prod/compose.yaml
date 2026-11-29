@@ -39,6 +39,7 @@ services:
       DATABASE_URL: postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
       RADIO_API_URL: http://host.docker.internal:4100
       RADIO_CONFIG_DIR: /radio-config
+      FIREBASE_ADMIN_JSON: /secrets/firebase-admin.json
     extra_hosts:
       - "host.docker.internal:host-gateway"
     depends_on:
@@ -49,6 +50,8 @@ services:
       - api_respaldos:/repo/apps/api/respaldos
       # Configuración de la radio (solo lectura): la copia de seguridad la incluye
       - ../radio/data/config:/radio-config:ro
+      # Clave de la cuenta de servicio de Firebase (avisos con la app cerrada). Fuera del repo: en el VPS, FIREBASE_ADMIN_HOST
+      - ${FIREBASE_ADMIN_HOST:-/dev/null}:/secrets/firebase-admin.json:ro
 
   web:
     build:
