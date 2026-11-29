@@ -1,15 +1,18 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Pencil, Plus, Trash2 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '../../../shared/components/ui/card';
 import { Button } from '../../../shared/components/ui/button';
 import { confirmar } from '../../../shared/lib/confirm';
-import { ApiPersona } from '../../../shared/api/luz-api';
+import { ApiPersona, luzApi } from '../../../shared/api/luz-api';
+import { pillToast } from '../../../shared/components/ui/pill-toast';
 import { useEliminarPersona, usePersonas } from '../hooks/use-contenido';
 import { irA, useParamHash } from '../../gestion/lib/navegar';
 import { PersonaDialog } from './persona-dialog';
+import { EtiquetaCampo, claseTextarea, ErrorCampo } from './dialogo-contenido';
 import { urlMedia } from '../../../shared/api/luz-api';
 
-// Pestaña Personas: predicadores, autores y equipo (no necesitan cuenta en el panel).
+// Pestaña Quiénes somos: la misión e historia de la página /nosotros y las personas del equipo.
 export const PersonasTab: React.FC = () => {
   const { data, isLoading, error } = usePersonas();
   const eliminar = useEliminarPersona();
@@ -26,11 +29,14 @@ export const PersonasTab: React.FC = () => {
   };
 
   return (
-    <Card className="border-border">
+    <div className="space-y-6">
+      <QuienesSomosCard />
+
+      <Card className="border-border">
       <CardHeader className="flex-row items-center justify-between gap-3 space-y-0">
         <div>
-          <CardTitle className="text-sm font-semibold">Personas</CardTitle>
-          <CardDescription className="text-xs">Predicadores, autores y equipo de la radio.</CardDescription>
+          <CardTitle className="text-sm font-semibold">El equipo</CardTitle>
+          <CardDescription className="text-xs">Predicadores, autores y locutores que salen en la página Quiénes somos.</CardDescription>
         </div>
         <Button type="button" size="sm" className="text-xs" onClick={() => irA('/sitio?tab=personas&editar=nueva')}>
           <Plus className="h-3.5 w-3.5 mr-1.5" />
@@ -90,6 +96,74 @@ export const PersonasTab: React.FC = () => {
       {editar && editando !== undefined && (
         <PersonaDialog persona={editando} siguienteOrden={siguiente} onClose={cerrar} />
       )}
+      </Card>
+    </div>
+  );
+};
+
+// Misión (frase grande) e historia (párrafos) de la página Quiénes somos.
+// Se guardan en el mismo ajuste que «Contacto y pie»; aquí solo se tocan estos dos campos.
+const QuienesSomosCard: React.FC = () => {
+  const qc = useQueryClient();
+  const consulta = useQuery({ queryKey: ['gestion', 'sitio'], queryFn: () => luzApi.getSitio() });
+  const [mision, setMision] = useState('');
+  const [historia, setHistoria] = useState('');
+  const [guardando, setGuardando] = useState(false);
+
+  useEffect(() => {
+    if (!consulta.data) return;
+    setMision(consulta.data.datos.mission ?? '');
+    setHistoria((consulta.data.datos.history ?? []).join('\n\n'));
+  }, [consulta.data]);
+
+  const guardar = async () => {
+    if (!consulta.data) return;
+    setGuardando(true);
+    try {
+      await luzApi.setSitio({
+        ...consulta.data.datos,
+        mission: mision.trim(),
+        history: historia.split(/\n\s*\n/).map((p) => p.trim()).filter(Boolean),
+      });
+      await qc.invalidateQueries({ queryKey: ['gestion', 'sitio'] });
+      pillToast.success('Página Quiénes somos guardada');
+    } catch (err) {
+      pillToast.error('No se pudo guardar', err instanceof Error ? err.message : 'Inténtalo de nuevo.');
+    } finally {
+      setGuardando(false);
+    }
+  };
+
+  return (
+    <Card className="border-border">
+      <CardHeader>
+        <CardTitle className="text-sm font-semibold">La página Quiénes somos</CardTitle>
+        <CardDescription className="text-xs">La frase grande que abre la página y su historia. El equipo se edita abajo.</CardDescription>
+      </CardHeader>
+      <CardContent className="space-y-4 text-xs">
+        {consulta.isLoading ? (
+          <p className="text-muted-foreground">Cargando…</p>
+        ) : consulta.error ? (
+          <p className="text-red-400">No se pudo cargar.</p>
+        ) : (
+          <>
+            <div>
+              <EtiquetaCampo htmlFor="qs-mision">Misión (la frase grande)</EtiquetaCampo>
+              <textarea id="qs-mision" rows={2} value={mision} onChange={(e) => setMision(e.target.value)} maxLength={200} className={claseTextarea} placeholder="Llevar esperanza, salud y la Palabra de Dios a cada hogar…" />
+            </div>
+            <div>
+              <EtiquetaCampo htmlFor="qs-historia">Historia (un párrafo por bloque, separados por una línea vacía)</EtiquetaCampo>
+              <textarea id="qs-historia" rows={6} value={historia} onChange={(e) => setHistoria(e.target.value)} className={claseTextarea} placeholder="Empezamos como una radio pequeña…" />
+            </div>
+            <ErrorCampo texto={null} />
+            <div className="flex justify-end">
+              <Button type="button" size="sm" className="text-xs" disabled={guardando} onClick={guardar}>
+                {guardando ? 'Guardando…' : 'Guardar misión e historia'}
+              </Button>
+            </div>
+          </>
+        )}
+      </CardContent>
     </Card>
   );
 };

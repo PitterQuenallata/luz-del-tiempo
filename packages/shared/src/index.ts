@@ -602,6 +602,8 @@ export const donacionMetodoSchema = z.object({
   title: z.string().trim().min(2, 'El título es obligatorio.').max(80, 'Máximo 80 caracteres.'),
   detail: z.string().trim().max(200, 'Máximo 200 caracteres.'),
   lines: z.array(z.string().trim().min(1)).max(10, 'Máximo 10 líneas.'),
+  // Imagen propia (ej. el QR del banco). Si falta, la web muestra su gráfico de muestra.
+  imageUrl: z.string().trim().max(300).nullable().default(null),
 });
 
 export const necesidadSchema = z.object({
@@ -670,6 +672,10 @@ export const datosMinisterioSchema = z.object({
   email: z.string().trim().max(120).refine((v) => v === '' || z.string().email().safeParse(v).success, 'Revisa el correo.'),
   address: z.string().trim().max(200),
   city: z.string().trim().max(80),
+  // Página «Quiénes somos»: la frase grande y su historia (un párrafo por línea).
+  // Opcionales: si no se envían, el API conserva lo guardado antes.
+  mission: z.string().trim().max(200, 'Máximo 200 caracteres.').optional(),
+  history: z.array(z.string().trim().min(1, 'El párrafo está vacío.').max(600, 'Máximo 600 caracteres por párrafo.')).max(10, 'Máximo 10 párrafos.').optional(),
   redes: z.object({
     youtube: urlOpcional,
     tiktok: urlOpcional,

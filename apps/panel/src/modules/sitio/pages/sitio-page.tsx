@@ -20,12 +20,12 @@ type Pestana = 'portada' | 'areas' | 'personas' | 'noticias' | 'agenda' | 'video
 const PESTANAS: { id: Pestana; label: string }[] = [
   { id: 'portada', label: 'Portada' },
   { id: 'areas', label: 'Áreas' },
-  { id: 'personas', label: 'Personas' },
-  { id: 'noticias', label: 'Noticias' },
   { id: 'agenda', label: 'Agenda' },
   { id: 'videos', label: 'Videos' },
-  { id: 'en-vivo', label: 'En vivo' },
+  { id: 'noticias', label: 'Noticias' },
+  { id: 'personas', label: 'Quiénes somos' },
   { id: 'donativo', label: 'Donativo' },
+  { id: 'en-vivo', label: 'En vivo' },
   { id: 'datos', label: 'Contacto y pie' },
 ];
 

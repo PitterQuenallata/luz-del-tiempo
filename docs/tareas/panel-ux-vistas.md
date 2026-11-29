@@ -179,3 +179,18 @@ de pagos en el sistema. Se hizo:
   monedas USD/Bs en agenda (talleres con precio), tipo de cambio y si los pagos se
   relacionan con actividades o inscritos.
 - Verificado: `tsc` de la API sin errores y `pnpm --filter panel build` OK.
+
+## Ajuste a Fase 6 (2026-11-29, HECHO)
+
+- Pestañas de /sitio en el orden de la web: Portada, Áreas, Agenda, Videos, Noticias,
+  Quiénes somos, Donativo, En vivo, Contacto y pie.
+- «Personas» pasa a llamarse **Quiénes somos** y ahora incluye la edición de la
+  **misión** (frase grande) y la **historia** (párrafos) de la página /nosotros;
+  antes solo se sembraban y no se podían editar (schema `datosMinisterioSchema` +
+  GET/PUT `/contenido/sitio` los conservan si no se envían).
+- Donativo: cada forma de donar en **su propia tarjeta** (2 columnas, guardar por
+  tarjeta) y la tarjeta **QR permite subir la imagen real del QR** (con el editor
+  de imagen). La web Donar la muestra en lugar del QR de muestra (`imageUrl` nuevo
+  en `donacionMetodoSchema`; los métodos guardados antes siguen valiendo).
+- Pendiente anotado en `docs/PENDIENTES-PRODUCCION.md`: revisar dónde aparece el QR
+  de pago (web donaciones, fichas de actividades, app móvil) para que sea coherente.

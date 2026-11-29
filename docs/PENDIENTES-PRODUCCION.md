@@ -59,3 +59,18 @@ Falta decidir cómo se manejan los costos de punta a punta:
   Falta decidir si se relaciona un pago con una actividad o inscrito concreto
   (ej. «Inscripción al taller X de Juan Pérez»), o queda como registro libre.
 - [ ] ¿Hacen falta reportes o exportación (CSV) de pagos por mes para contaduría?
+
+## QR de pago: revisar dónde aparece (pedido 2026-11-29)
+
+Ya se puede subir el QR real en /sitio → Donativo (tarjeta «QR interbancario») y la
+página Donar de la web lo muestra en lugar del QR de muestra. Falta revisar la lógica
+de dónde más sale un QR para pagar y que sea coherente:
+
+- [ ] Web → Donar: ya usa el QR subido (grande y en la tarjeta del método).
+- [ ] Agenda/actividades con precio: el panel permite subir un «QR de pago» por
+  actividad (`qrUrl`). Revisar cómo se muestra en la ficha pública de la actividad
+  y si debería caer en el QR general del ministerio cuando no hay uno propio.
+- [ ] App móvil (apk): revisar de dónde saca el QR de donaciones y el de
+  inscripción a actividades, y que use el mismo ajuste (`donate.metodos`).
+- [ ] Decidir si el QR general del ministerio se reutiliza como QR de pago por
+  defecto en actividades de pago sin QR propio.

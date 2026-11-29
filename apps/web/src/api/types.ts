@@ -194,6 +194,8 @@ export type DonationMethod = {
   title: string;
   detail: string;
   lines: string[];
+  /** Imagen propia (ej. el QR real del banco). Si falta, se muestra el gráfico de muestra. */
+  imageUrl?: string | null;
 };
 
 /** "Necesidades del ministerio": texto para leer (sin montos), como en SUMtv. */

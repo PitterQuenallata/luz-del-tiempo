@@ -18,12 +18,16 @@ import { stagger } from "../lib/motion";
  * Cabecera visual de cada forma de donar: el QR, una tarjeta bancaria o el
  * logo real de la marca (PayPal, Western Union, MoneyGram). Nada de íconos genéricos.
  */
-function MethodVisual({ id }: { id: DonationMethod["id"] }) {
+function MethodVisual({ id, imageUrl }: { id: DonationMethod["id"]; imageUrl?: string | null }) {
   const box = "grid h-32 place-items-center";
   if (id === "qr")
     return (
       <div className={`${box} bg-white`}>
-        <QrDemo size="h-24 w-24" />
+        {imageUrl ? (
+          <img src={imageUrl} alt="QR para donar" className="h-28 w-28 object-contain" />
+        ) : (
+          <QrDemo size="h-24 w-24" />
+        )}
       </div>
     );
   if (id === "bank")
@@ -114,7 +118,11 @@ export default function Donar() {
                 animate={{ y: [0, -6, 0] }}
                 transition={{ duration: 4, repeat: Infinity, ease: "easeInOut" }}
               >
-                <QrDemo size="h-44 w-44" />
+                {qr.imageUrl ? (
+                  <img src={qr.imageUrl} alt="QR para donar" className="h-44 w-44 object-contain" />
+                ) : (
+                  <QrDemo size="h-44 w-44" />
+                )}
               </motion.span>
               <span className="titulo text-lg">{qr.title}</span>
               <span className="max-w-[220px] text-sm text-niebla-200">{qr.detail}</span>
@@ -144,7 +152,7 @@ export default function Donar() {
               <Reveal key={m.id} delay={stagger(i)} className="h-full">
                 <Tilt className="h-full rounded-2xl" max={4}>
                 <div className="flex h-full flex-col overflow-hidden rounded-2xl border border-white/[0.08] bg-noche-800 transition-colors duration-300 hover:border-oro-500/40">
-                <MethodVisual id={m.id} />
+                <MethodVisual id={m.id} imageUrl={m.imageUrl} />
                 <div className="flex flex-1 flex-col gap-2 p-5">
                   <h3 className="titulo text-lg">{m.title}</h3>
                   <span className="text-sm text-niebla-200">{m.detail}</span>

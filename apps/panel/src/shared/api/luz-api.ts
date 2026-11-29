@@ -319,7 +319,7 @@ export interface ApiPlaylist {
   estacionesIds?: string[];
 }
 
-export interface ApiMetodoDonacion { id: 'qr' | 'bank' | 'paypal' | 'remittance'; title: string; detail: string; lines: string[]; }
+export interface ApiMetodoDonacion { id: 'qr' | 'bank' | 'paypal' | 'remittance'; title: string; detail: string; lines: string[]; imageUrl: string | null }
 export interface ApiNecesidad { title: string; detail: string; }
 export interface ApiPago {
   id: string; fecha: string; nombre: string; concepto: string; monto: number;

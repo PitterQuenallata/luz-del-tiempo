@@ -274,6 +274,8 @@ gestionRoutes.get('/sitio', requirePermission(PERMISO), async (c) => {
       email: String(v.email ?? ''),
       address: String(v.address ?? ''),
       city: String(v.city ?? ''),
+      mission: String(v.mission ?? ''),
+      history: Array.isArray(v.history) ? v.history.filter((p): p is string => typeof p === 'string') : [],
       redes: {
         youtube: v.redes?.youtube ?? '',
         tiktok: v.redes?.tiktok ?? '',
