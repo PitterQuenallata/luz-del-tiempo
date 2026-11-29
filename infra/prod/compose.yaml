@@ -56,12 +56,15 @@ services:
       dockerfile: apps/web/Dockerfile
       args:
         VITE_SITE_URL: https://${DOMINIO}
+        VITE_API_URL: https://${API_DOMINIO}/api/v1
     restart: unless-stopped
 
   panel:
     build:
       context: ../..
       dockerfile: apps/panel/Dockerfile
+      args:
+        VITE_API_URL: https://${API_DOMINIO}
     restart: unless-stopped
 
 volumes:
