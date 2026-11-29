@@ -53,12 +53,12 @@ export const HeroEdicionPage = () => {
   if (id !== 'nueva' && isLoading) return <Cargando />;
   const lista = data ?? [];
   const slide = id === 'nueva' ? null : lista.find((s) => s.id === id) ?? null;
-  if (id !== 'nueva' && !slide) return <NoEncontrado volver="/contenido" />;
+  if (id !== 'nueva' && !slide) return <NoEncontrado volver="/sitio" />;
   const siguiente = lista.length ? Math.max(...lista.map((s) => s.sortOrder)) + 1 : 0;
   return (
     <Pagina>
       <Entre clave={id}>
-        <HeroDialog slide={slide} siguienteOrden={siguiente} onClose={() => irA('/contenido')} />
+        <HeroDialog slide={slide} siguienteOrden={siguiente} onClose={() => irA('/sitio')} />
       </Entre>
     </Pagina>
   );
@@ -69,12 +69,12 @@ export const AreaEdicionPage = () => {
   const area = useArea(id === 'nueva' ? null : id);
   const areas = useAreas();
   if (id !== 'nueva' && area.isLoading) return <Cargando />;
-  if (id !== 'nueva' && !area.data) return <NoEncontrado volver="/contenido?tab=areas" />;
+  if (id !== 'nueva' && !area.data) return <NoEncontrado volver="/sitio?tab=areas" />;
   const siguiente = (areas.data ?? []).length ? Math.max(...(areas.data ?? []).map((a) => a.sortOrder)) + 1 : 0;
   return (
     <Pagina>
       <Entre clave={id}>
-        <AreaDialog area={id === 'nueva' ? null : area.data ?? null} siguienteOrden={siguiente} onClose={() => irA('/contenido?tab=areas')} />
+        <AreaDialog area={id === 'nueva' ? null : area.data ?? null} siguienteOrden={siguiente} onClose={() => irA('/sitio?tab=areas')} />
       </Entre>
     </Pagina>
   );
@@ -86,12 +86,12 @@ export const PersonaEdicionPage = () => {
   if (id !== 'nueva' && isLoading) return <Cargando />;
   const lista = data ?? [];
   const persona = id === 'nueva' ? null : lista.find((p) => p.id === id) ?? null;
-  if (id !== 'nueva' && !persona) return <NoEncontrado volver="/contenido?tab=personas" />;
+  if (id !== 'nueva' && !persona) return <NoEncontrado volver="/sitio?tab=personas" />;
   const siguiente = lista.length ? Math.max(...lista.map((p) => p.sortOrder)) + 1 : 0;
   return (
     <Pagina>
       <Entre clave={id}>
-        <PersonaDialog persona={persona} siguienteOrden={siguiente} onClose={() => irA('/contenido?tab=personas')} />
+        <PersonaDialog persona={persona} siguienteOrden={siguiente} onClose={() => irA('/sitio?tab=personas')} />
       </Entre>
     </Pagina>
   );
@@ -102,11 +102,11 @@ export const NoticiaEdicionPage = () => {
   const { data, isLoading } = useNoticias();
   if (id !== 'nueva' && isLoading) return <Cargando />;
   const noticia = id === 'nueva' ? null : (data ?? []).find((n) => n.id === id) ?? null;
-  if (id !== 'nueva' && !noticia) return <NoEncontrado volver="/noticias" />;
+  if (id !== 'nueva' && !noticia) return <NoEncontrado volver="/sitio?tab=noticias" />;
   return (
     <Pagina>
       <Entre clave={id}>
-        <NoticiaDialog noticia={noticia} onClose={() => irA('/noticias')} />
+        <NoticiaDialog noticia={noticia} onClose={() => irA('/sitio?tab=noticias')} />
       </Entre>
     </Pagina>
   );
@@ -128,11 +128,11 @@ export const VideoEdicionPage = () => {
   const { data, isLoading } = useVideos();
   if (id !== 'nueva' && isLoading) return <Cargando />;
   const video = id === 'nueva' ? null : (data ?? []).find((v) => v.id === id) ?? null;
-  if (id !== 'nueva' && !video) return <NoEncontrado volver="/videos" />;
+  if (id !== 'nueva' && !video) return <NoEncontrado volver="/sitio?tab=videos" />;
   return (
     <Pagina>
       <Entre clave={id}>
-        <VideoDialog video={video} onClose={() => irA('/videos')} />
+        <VideoDialog video={video} onClose={() => irA('/sitio?tab=videos')} />
       </Entre>
     </Pagina>
   );
@@ -143,11 +143,11 @@ export const SerieEdicionPage = () => {
   const { data, isLoading } = useSeries();
   if (id !== 'nueva' && isLoading) return <Cargando />;
   const serie = id === 'nueva' ? null : (data ?? []).find((s) => s.id === id) ?? null;
-  if (id !== 'nueva' && !serie) return <NoEncontrado volver="/videos" />;
+  if (id !== 'nueva' && !serie) return <NoEncontrado volver="/sitio?tab=videos" />;
   return (
     <Pagina>
       <Entre clave={id}>
-        <SerieDialog serie={serie} onClose={() => irA('/videos')} />
+        <SerieDialog serie={serie} onClose={() => irA('/sitio?tab=videos')} />
       </Entre>
     </Pagina>
   );

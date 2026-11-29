@@ -67,14 +67,9 @@ export const EnVivoPage: React.FC = () => {
     }
   };
 
+  // Cuerpo de la pestaña En vivo de /sitio.
   return (
-    <div className="space-y-8 pb-16">
-      <div>
-        <p className="text-xs text-muted-foreground font-mono mb-1.5">Sitio web / En vivo</p>
-        <h1 className="font-heading text-2xl sm:text-3xl font-bold tracking-tight">En vivo</h1>
-        <p className="text-sm text-muted-foreground mt-1">Enciende el aviso y pega el enlace de cada plataforma donde estés transmitiendo.</p>
-      </div>
-
+    <div className="space-y-6">
       <Card className="border-border max-w-2xl">
         <CardHeader>
           <CardTitle className="text-sm font-semibold">Transmisión</CardTitle>

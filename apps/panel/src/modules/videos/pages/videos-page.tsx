@@ -38,14 +38,9 @@ export const VideosPage: React.FC = () => {
     { id: 'series', label: 'Series' },
   ];
 
+  // Cuerpo de la pestaña Videos de /sitio (con sus subpestañas Videos/Series).
   return (
-    <div className="space-y-8 pb-16">
-      <div>
-        <p className="text-xs text-muted-foreground font-mono mb-1.5">Principal / Videos</p>
-        <h1 className="font-heading text-2xl sm:text-3xl font-bold tracking-tight">Videos</h1>
-        <p className="text-sm text-muted-foreground mt-1">Videos de YouTube y sus series, por área.</p>
-      </div>
-
+    <div className="space-y-6">
       <div className="inline-flex items-center gap-1 p-1 rounded-xl bg-secondary/50 border border-border">
         {pestanas.map((p) => (
           <button key={p.id} type="button" onClick={() => setPestana(p.id)} className={cn('px-4 py-1.5 rounded-lg text-xs font-medium cursor-pointer transition-colors', pestana === p.id ? 'bg-card text-foreground shadow-xs font-semibold' : 'text-muted-foreground hover:text-foreground')}>

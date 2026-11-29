@@ -64,18 +64,13 @@ const DashboardPage = withSuspense(lazy(() => import('../../modules/dashboard/pa
 const UsuariosPage = withSuspense(lazy(() => import('../../modules/usuarios/pages/usuarios-page').then((m) => ({ default: m.UsuariosPage }))));
 const AuthCardFullscreenPage = withSuspense(lazy(() => import('../../modules/auth/pages/auth-card-fullscreen-page').then((m) => ({ default: m.AuthCardFullscreenPage }))));
 const NewPasswordPage = withSuspense(lazy(() => import('../../modules/auth/pages/new-password-page').then((m) => ({ default: m.NewPasswordPage }))));
-const DatosMinisterioPage = withSuspense(lazy(() => import('../../modules/sitio/pages/datos-ministerio-page').then((m) => ({ default: m.DatosMinisterioPage }))));
-const NoticiasPage = withSuspense(lazy(() => import('../../modules/noticias/pages/noticias-page').then((m) => ({ default: m.NoticiasPage }))));
-const ActividadesPage = withSuspense(lazy(() => import('../../modules/actividades/pages/actividades-page').then((m) => ({ default: m.ActividadesPage }))));
-const VideosPage = withSuspense(lazy(() => import('../../modules/videos/pages/videos-page').then((m) => ({ default: m.VideosPage }))));
-const EnVivoPage = withSuspense(lazy(() => import('../../modules/en-vivo/pages/en-vivo-page').then((m) => ({ default: m.EnVivoPage }))));
+const SitioPage = withSuspense(lazy(() => import('../../modules/sitio/pages/sitio-page').then((m) => ({ default: m.SitioPage }))));
 const EmisorasPage = withSuspense(lazy(() => import('../../modules/radio/pages/emisoras-page').then((m) => ({ default: m.EmisorasPage }))));
 const ConfiguracionRadioPage = withSuspense(lazy(() => import('../../modules/radio/pages/configuracion-radio-page').then((m) => ({ default: m.ConfiguracionRadioPage }))));
 const ArchivosPage = withSuspense(lazy(() => import('../../modules/radio/pages/archivos-page').then((m) => ({ default: m.ArchivosPage }))));
 const EstacionPage = withSuspense(lazy(() => import('../../modules/radio/pages/estacion-page').then((m) => ({ default: m.EstacionPage }))));
 const PlaylistEditorPage = withSuspense(lazy(() => import('../../modules/radio/pages/playlist-editor-page').then((m) => ({ default: m.PlaylistEditorPage }))));
 const DonacionesPage = withSuspense(lazy(() => import('../../modules/donaciones/pages/donaciones-page').then((m) => ({ default: m.DonacionesPage }))));
-const ContenidoPage = withSuspense(lazy(() => import('../../modules/contenido/pages/contenido-page').then((m) => ({ default: m.ContenidoPage }))));
 const PerfilPage = withSuspense(lazy(() => import('../../modules/perfil/pages/perfil-page').then((m) => ({ default: m.PerfilPage }))));
 const InformesPage = withSuspense(lazy(() => import('../../modules/informes/pages/informes-page').then((m) => ({ default: m.InformesPage }))));
 const NotificacionesPage = withSuspense(lazy(() => import('../../modules/notificaciones/pages/notificaciones-page').then((m) => ({ default: m.NotificacionesPage }))));
@@ -159,12 +154,33 @@ const usuariosRoute = createRoute({
   beforeLoad: exigirPermiso('usuarios:gestionar'),
 });
 
-const contenidoRoute = createRoute({
+// Todo el contenido de la web pública vive en /sitio con pestañas (?tab=…).
+const sitioRoute = createRoute({
   getParentRoute: () => rootRoute,
-  path: '/contenido',
-  component: ContenidoPage,
+  path: '/sitio',
+  component: SitioPage,
   beforeLoad: exigirPermiso('contenido:editar'),
 });
+
+// Rutas viejas: caen en su pestaña de /sitio (los marcadores guardados siguen sirviendo).
+const redireccionSitio = (path: string, tab: string, conservarTab = false) =>
+  createRoute({
+    getParentRoute: () => rootRoute,
+    path,
+    beforeLoad: ({ location }) => {
+      const tabViejo = conservarTab ? new URLSearchParams(location.searchStr ?? '').get('tab') : null;
+      throw redirect({ to: '/sitio', search: { tab: tabViejo ?? tab } });
+    },
+  });
+
+const rutasRedireccion = [
+  redireccionSitio('/contenido', 'portada', true),
+  redireccionSitio('/noticias', 'noticias'),
+  redireccionSitio('/agenda', 'agenda'),
+  redireccionSitio('/videos', 'videos'),
+  redireccionSitio('/en-vivo', 'en-vivo'),
+  redireccionSitio('/datos-ministerio', 'datos'),
+];
 
 // Páginas de edición: cada una se abre con su propio enlace (no como ventana emergente).
 const paginaEdicion = (nombre: string) =>
@@ -174,19 +190,14 @@ const paginaEdicion = (nombre: string) =>
 const RADIO_ACCESO = ['estaciones:todas', 'estacion:propia'];
 
 const rutasGestion = [
-  { path: '/noticias', component: NoticiasPage, permiso: 'contenido:editar' },
   { path: '/noticias/nueva', component: paginaEdicion('NoticiaEdicionPage'), permiso: 'contenido:editar' },
   { path: '/noticias/$id', component: paginaEdicion('NoticiaEdicionPage'), permiso: 'contenido:editar' },
-  { path: '/datos-ministerio', component: DatosMinisterioPage, permiso: 'contenido:editar' },
-  { path: '/agenda', component: ActividadesPage, permiso: 'contenido:editar' },
   { path: '/agenda/nueva', component: paginaEdicion('ActividadEdicionPage'), permiso: 'contenido:editar' },
   { path: '/agenda/$id', component: paginaEdicion('ActividadEdicionPage'), permiso: 'contenido:editar' },
-  { path: '/videos', component: VideosPage, permiso: 'contenido:editar' },
   { path: '/videos/nuevo', component: paginaEdicion('VideoEdicionPage'), permiso: 'contenido:editar' },
   { path: '/videos/series/nueva', component: paginaEdicion('SerieEdicionPage'), permiso: 'contenido:editar' },
   { path: '/videos/series/$id', component: paginaEdicion('SerieEdicionPage'), permiso: 'contenido:editar' },
   { path: '/videos/$id', component: paginaEdicion('VideoEdicionPage'), permiso: 'contenido:editar' },
-  { path: '/en-vivo', component: EnVivoPage, permiso: 'contenido:editar' },
   { path: '/emisoras', component: EmisorasPage, permiso: RADIO_ACCESO },
   { path: '/archivos', component: ArchivosPage, permiso: RADIO_ACCESO },
   { path: '/estacion/$id', component: EstacionPage, permiso: RADIO_ACCESO },
@@ -287,7 +298,8 @@ const routeTree = rootRoute.addChildren([
   indexRoute,
   dashboardRoute,
   usuariosRoute,
-  contenidoRoute,
+  sitioRoute,
+  ...rutasRedireccion,
   ...rutasGestionNodos,
   newPasswordRoute,
   perfilRoute,

@@ -1,6 +1,6 @@
-import { LayoutDashboard, Newspaper, FileText, CalendarDays, Video, Radio, RadioTower, HeartHandshake, Users, ScrollText, Settings2, FolderOpen, LayoutGrid, LucideIcon, DatabaseBackup, BarChart3, Bell } from 'lucide-react';
+import { LayoutDashboard, Globe, Radio, RadioTower, HeartHandshake, Users, ScrollText, Settings2, FolderOpen, LucideIcon, DatabaseBackup, BarChart3, Bell } from 'lucide-react';
 
-export type NavigationCategoryKey = 'principal' | 'sitio' | 'radio' | 'administracion';
+export type NavigationCategoryKey = 'principal' | 'radio' | 'administracion';
 
 export interface NavigationCategory {
   key: NavigationCategoryKey;
@@ -9,7 +9,6 @@ export interface NavigationCategory {
 
 export const navigationCategories: NavigationCategory[] = [
   { key: 'principal', title: 'Principal' },
-  { key: 'sitio', title: 'Sitio web' },
   { key: 'radio', title: 'Radio' },
   { key: 'administracion', title: 'Administración' },
 ];
@@ -28,20 +27,15 @@ export interface NavItem {
 // Solo las secciones del alcance (docs/PLAN.md).
 export const navItems: NavItem[] = [
   { id: 'dashboard', title: 'Inicio', path: '/dashboard', icon: LayoutDashboard, category: 'principal', permiso: 'panel:acceso' },
-  { id: 'contenido', title: 'Portada y áreas', path: '/contenido', icon: Newspaper, category: 'sitio', permiso: 'contenido:editar' },
-  { id: 'noticias', title: 'Noticias', path: '/noticias', icon: FileText, category: 'sitio', permiso: 'contenido:editar' },
-  { id: 'agenda', title: 'Agenda', path: '/agenda', icon: CalendarDays, category: 'sitio', permiso: 'contenido:editar' },
-  { id: 'videos', title: 'Videos', path: '/videos', icon: Video, category: 'sitio', permiso: 'contenido:editar' },
-  { id: 'en-vivo', title: 'En vivo', path: '/en-vivo', icon: RadioTower, category: 'sitio', permiso: 'contenido:editar' },
-  { id: 'datos', title: 'Datos del ministerio', path: '/datos-ministerio', icon: Users, category: 'sitio', permiso: 'contenido:editar' },
+  { id: 'sitio', title: 'Sitio web', path: '/sitio', icon: Globe, category: 'principal', permiso: 'contenido:editar' },
   { id: 'emisoras', title: 'Emisoras y estaciones', path: '/emisoras', icon: Radio, category: 'radio', permiso: ['estaciones:todas', 'estacion:propia'] },
   { id: 'archivos', title: 'Medios', path: '/archivos', icon: FolderOpen, category: 'radio', permiso: ['estaciones:todas', 'estacion:propia'] },
   { id: 'informes', title: 'Informes', path: '/informes', icon: BarChart3, category: 'radio', permiso: 'estaciones:todas' },
   { id: 'configuracion-radio', title: 'Servidor de radio', path: '/configuracion-radio', icon: Settings2, category: 'radio', permiso: ['estaciones:todas', 'estacion:propia'] },
   { id: 'usuarios', title: 'Usuarios y roles', path: '/usuarios', icon: Users, category: 'administracion', permiso: 'usuarios:gestionar' },
   { id: 'donaciones', title: 'Donaciones', path: '/donaciones', icon: HeartHandshake, category: 'administracion', permiso: 'donaciones:ver' },
+  { id: 'notificaciones', title: 'Notificaciones', path: '/notificaciones', icon: Bell, category: 'administracion', permiso: 'contenido:editar' },
   { id: 'logs', title: 'Auditoría', path: '/logs', icon: ScrollText, category: 'administracion', permiso: 'logs:ver' },
-  { id: 'notificaciones', title: 'Notificaciones', path: '/notificaciones', icon: Bell, category: 'sitio', permiso: 'contenido:editar' },
   { id: 'sistema', title: 'Sistema', path: '/sistema', icon: DatabaseBackup, category: 'administracion', permiso: 'sistema:respaldos' },
 ];
 

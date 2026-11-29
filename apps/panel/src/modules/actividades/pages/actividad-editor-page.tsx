@@ -139,7 +139,7 @@ export const ActividadEditorPage: React.FC<{ id: string | null }> = ({ id }) => 
     return (
       <Card className="border-border"><CardContent className="p-6 text-xs space-y-3">
         <p>Esta actividad ya no existe.</p>
-        <button type="button" className="text-primary underline cursor-pointer" onClick={() => irA('/agenda')}>Volver a la agenda</button>
+        <button type="button" className="text-primary underline cursor-pointer" onClick={() => irA('/sitio?tab=agenda')}>Volver a la agenda</button>
       </CardContent></Card>
     );
   }
@@ -157,7 +157,7 @@ export const ActividadEditorPage: React.FC<{ id: string | null }> = ({ id }) => 
     }
     setError(null);
     await guardar.mutateAsync(r.data);
-    irA('/agenda');
+    irA('/sitio?tab=agenda');
   };
 
   return (
@@ -389,7 +389,7 @@ export const ActividadEditorPage: React.FC<{ id: string | null }> = ({ id }) => 
       )}
 
       <div className="sticky bottom-24 z-10 flex items-center justify-end gap-2 p-4 border border-border/60 bg-card/95 backdrop-blur rounded-2xl">
-        <Button type="button" variant="outline" size="sm" onClick={() => irA('/agenda')} className="text-xs">Cancelar</Button>
+        <Button type="button" variant="outline" size="sm" onClick={() => irA('/sitio?tab=agenda')} className="text-xs">Cancelar</Button>
         <Button type="submit" size="sm" disabled={guardar.isPending} className="text-xs">{guardar.isPending ? 'Guardando…' : 'Guardar'}</Button>
       </div>
     </form>

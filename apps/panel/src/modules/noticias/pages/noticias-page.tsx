@@ -27,14 +27,9 @@ export const NoticiasPage: React.FC = () => {
     if (ok) eliminar.mutate(n.id);
   };
 
+  // Cuerpo de la pestaña Noticias de /sitio.
   return (
-    <div className="space-y-8 pb-16">
-      <div>
-        <p className="text-xs text-muted-foreground font-mono mb-1.5">Principal / Noticias</p>
-        <h1 className="font-heading text-2xl sm:text-3xl font-bold tracking-tight">Noticias</h1>
-        <p className="text-sm text-muted-foreground mt-1">Lo que se publica en la sección de noticias de la web.</p>
-      </div>
-
+    <div className="space-y-6">
       <Card className="border-border">
         <CardHeader className="flex-row items-center justify-between gap-3 space-y-0">
           <div>

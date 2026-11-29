@@ -17,7 +17,7 @@ Estamos en desarrollo: cada fase deja el panel funcionando y se verifica en el n
 | Residuos de plantilla | Buscador dice «clientes, pagos»; Cmd+K tiene categoría «Comercio»; personalizador con 6 layouts, acentos y tipografías; 3 toasters a la vez (Sileo, Sonner, Pill); campanita del topbar sin acción | Es un juguete de desarrollador: el cliente lo toca y se pierde |
 | Bugs chicos | «Perfil» del sidebar se ilumina en `/usuarios`; grid de 3 columnas con 2 botones; «Ajustes de Perfil» manda a `/usuarios?tab=account`; breadcrumbs inconsistentes («Principal / Noticias» vs «Sitio web / Agenda»); menú dice «Portada y áreas» y la página «Contenido web»; menú «Medios» → ruta `/archivos` | Ruido visual y pistas contradictorias |
 
-## Fase 1: «Sitio web» como una página con pestañas
+## Fase 1: «Sitio web» como una página con pestañas (HECHA)
 
 Una sola entrada de menú «Sitio web» (`/sitio`) con pestañas, reusando el patrón de
 `contenido-page.tsx` y sus tab en el hash (`?tab=...`):
@@ -33,6 +33,17 @@ Una sola entrada de menú «Sitio web» (`/sitio`) con pestañas, reusando el pa
 - El título de la página y el breadcrumb dicen lo mismo que el menú («Sitio web»).
 
 Verificar: entrar a cada pestaña, editar y guardar en cada una, y que una ruta vieja caiga en su pestaña.
+
+Estado (2026-11-29, rama `mejora/ux-panel`):
+- Nueva página `sitio-page.tsx` con las 8 pestañas; las páginas viejas (noticias, agenda, videos,
+  en vivo, datos) quedaron como cuerpo de pestaña (sin su cabecera propia); `contenido-page.tsx` borrada.
+- Las rutas viejas redirigen a su pestaña (`/contenido` conserva su `?tab=…`); los editores y sus
+  «Volver»/«Cancelar» ya apuntan a `/sitio?tab=…`.
+- Menú: Principal (Inicio, Sitio web), Radio (sin cambios), Administración (+ Notificaciones).
+- Verificado: `pnpm --filter panel build` sin errores; el dev server de Vite transforma todos los
+  archivos tocados (200).
+- Pendiente de verificar a mano en el navegador: recorrido con superadmin y con un usuario de solo
+  contenido (permisos), edición y guardado en cada pestaña, y caída de marcadores viejos.
 
 ## Fase 2: limpiar los residuos de la plantilla
 

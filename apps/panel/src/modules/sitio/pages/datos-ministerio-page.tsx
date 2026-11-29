@@ -65,14 +65,9 @@ export const DatosMinisterioPage: React.FC = () => {
     }
   };
 
+  // Cuerpo de la pestaña Datos del ministerio de /sitio.
   return (
-    <div className="space-y-8 pb-16">
-      <div>
-        <p className="text-xs text-muted-foreground font-mono mb-1.5">Sitio web / Datos del ministerio</p>
-        <h1 className="font-heading text-2xl sm:text-3xl font-bold tracking-tight">Datos del ministerio</h1>
-        <p className="text-sm text-muted-foreground mt-1">Contacto, redes y app. Lo que dejes vacío no se muestra en la web.</p>
-      </div>
-
+    <div className="space-y-6">
       {error ? (
         <p className="text-xs text-red-400">No se pudieron cargar los datos.</p>
       ) : isLoading ? (

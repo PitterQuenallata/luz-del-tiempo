@@ -30,14 +30,9 @@ export const ActividadesPage: React.FC = () => {
     if (ok) eliminar.mutate(a.id);
   };
 
+  // Cuerpo de la pestaña Agenda de /sitio.
   return (
-    <div className="space-y-8 pb-16">
-      <div>
-        <p className="text-xs text-muted-foreground font-mono mb-1.5">Sitio web / Agenda</p>
-        <h1 className="font-heading text-2xl sm:text-3xl font-bold tracking-tight">Agenda</h1>
-        <p className="text-sm text-muted-foreground mt-1">Campañas, escuelas, talleres, cursos y eventos con sus fechas, inscritos y fotos.</p>
-      </div>
-
+    <div className="space-y-6">
       <div className="inline-flex items-center gap-1 p-1 rounded-xl bg-secondary/50 border border-border">
         {([['lista', 'Lista'], ['calendario', 'Calendario']] as const).map(([id, texto]) => (
           <button key={id} type="button" onClick={() => setVista(id)} className={cn('px-4 py-1.5 rounded-lg text-xs font-medium cursor-pointer transition-colors', vista === id ? 'bg-card text-foreground shadow-xs font-semibold' : 'text-muted-foreground hover:text-foreground')}>
