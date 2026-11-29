@@ -1,4 +1,4 @@
-import { timingSafeEqual } from 'node:crypto';
+import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
 import { serve } from '@hono/node-server';
 import { Hono, type Context } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
@@ -120,7 +120,11 @@ app.get('/v1/listeners', async (c) => {
   const { mapa: estado } = await estadoIcecastDe(estaciones);
   return c.json({
     sampledAt: new Date().toISOString(),
-    stations: estaciones.map((e) => ({ slug: e.slug, listeners: estado.get(e.mount)?.listeners ?? 0 })),
+    stations: estaciones.map((e) => {
+      const icecast = estado.get(e.mount)?.listeners ?? 0;
+      const hls = oyentesHls(e.slug);
+      return { slug: e.slug, listeners: icecast + hls, icecast, hls };
+    }),
   });
 });
 
@@ -183,6 +187,36 @@ async function siguienteDeRotacion(e: { slug: string; playlists?: { id: string }
 }
 
 // Ahora suena: lo escribe Liquidsoap al cambiar de pista (ahora/<slug>.txt: título, artista, lista, inicio en unix)
+// Oyentes por HLS: cuenta cada cliente que pidió una lista .m3u8 en los últimos 30 s.
+// Solo se guarda un hash (con sal aleatoria por arranque), nunca la IP ni el navegador. Vive en memoria.
+const VENTANA_HLS_MS = 30_000;
+const SAL_HLS = randomBytes(16).toString('hex');
+const vistosHls = new Map<string, Map<string, number>>();
+
+function anotarOyenteHls(slug: string, req: Request) {
+  const ip = (req.headers.get('x-forwarded-for') ?? '').split(',')[0]?.trim() ?? '';
+  const navegador = req.headers.get('user-agent') ?? '';
+  const clave = createHash('sha256').update(SAL_HLS + ip + navegador).digest('hex').slice(0, 24);
+  let mapa = vistosHls.get(slug);
+  if (!mapa) {
+    mapa = new Map();
+    vistosHls.set(slug, mapa);
+  }
+  mapa.set(clave, Date.now());
+}
+
+function oyentesHls(slug: string): number {
+  const mapa = vistosHls.get(slug);
+  if (!mapa) return 0;
+  const limite = Date.now() - VENTANA_HLS_MS;
+  let n = 0;
+  for (const [clave, visto] of mapa) {
+    if (visto < limite) mapa.delete(clave);
+    else n++;
+  }
+  return n;
+}
+
 // HLS público (lo leen la web y la app): listas maestras y variantes. Sin token; solo nombres válidos.
 const TIPOS_HLS: Record<string, string> = { '.m3u8': 'application/vnd.apple.mpegurl', '.ts': 'video/mp2t', '.m4s': 'audio/mp4', '.mp4': 'audio/mp4' };
 app.get('/hls/:slug/:archivo', async (c) => {
@@ -190,6 +224,8 @@ app.get('/hls/:slug/:archivo', async (c) => {
   const archivo = c.req.param('archivo');
   const ext = path.extname(archivo);
   if (!/^[a-z0-9][a-z0-9-]{0,39}$/.test(slug) || !/^[A-Za-z0-9_.-]+$/.test(archivo) || !TIPOS_HLS[ext]) return c.json({ error: 'no_existe' }, 404);
+  // Cada lista .m3u8 que pide un reproductor cuenta como oyente mientras siga pidiéndola
+  if (ext === '.m3u8') anotarOyenteHls(slug, c.req.raw);
   try {
     const datos = await readFile(path.join(config.hlsDir, slug, archivo));
     return c.body(datos, 200, {

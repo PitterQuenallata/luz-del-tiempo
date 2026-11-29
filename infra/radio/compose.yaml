@@ -39,8 +39,6 @@ services:
       HLS_DIR: /hls
       TZ: America/La_Paz
     volumes:
-      # Carpeta completa (no archivos sueltos): si el archivo se reemplaza en el host, un montaje suelto se rompe
-      - ./liquidsoap:/radio:ro
       # Registros de cada proceso (rotan solos): para la radio-api, la pestaña de registros
       - ${RADIO_DATA_DIR:-./data}/logs:/var/log/radio
       # Socket de supervisord (reiniciar Icecast o AutoDJ por emisora desde el panel)
