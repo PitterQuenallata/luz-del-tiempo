@@ -74,3 +74,17 @@ de dónde más sale un QR para pagar y que sea coherente:
   inscripción a actividades, y que use el mismo ajuste (`donate.metodos`).
 - [ ] Decidir si el QR general del ministerio se reutiliza como QR de pago por
   defecto en actividades de pago sin QR propio.
+
+## Formas de donar personalizadas (CRUD, pedido 2026-11-29)
+
+Hoy las formas de donar son 4 fijas (QR, transferencia, PayPal, remesa) con textos
+editables. Pendiente: permitir **crear, editar y borrar formas propias** (ej. otro
+banco, Yape/Plin, cripto, cuenta de la iglesia), cada una con su título, detalle,
+datos y opcionalmente imagen. Implica:
+
+- [ ] Migración de `donate.metodos` de los 4 ids fijos a una lista libre (id uuid,
+  título, detalle, líneas, imagen, orden, activa) — con migración de lo ya guardado.
+- [ ] Panel Donativo: tarjetas con «Agregar forma de donar», editar y borrar.
+- [ ] Web Donar: las tarjetas visuales de marca (PayPal, Western Union…) solo
+  aplican a las conocidas; las nuevas usarían imagen propia o un diseño genérico.
+- [ ] Revisar la app móvil: que también liste las formas dinámicas.
