@@ -18,9 +18,7 @@ const getInitialTheme = (): Theme => {
       if (stored === 'light' || stored === 'dark' || stored === 'system') {
         return stored;
       }
-      if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
-        return 'dark';
-      }
+      // Por defecto: tema claro (sin seguir el sistema) para que la administración sea sencilla
       return 'light';
     } catch {
       return 'light';

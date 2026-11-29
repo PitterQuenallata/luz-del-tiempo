@@ -98,7 +98,7 @@ export const LayoutProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       const stored = localStorage.getItem('blakor_nav_preset') as NavigationPreset | null;
       if (stored) return stored;
     }
-    return 'bottom-dock'; // Default showcase layout (iOS Dock)
+    return 'left-sidebar'; // Barra lateral clásica por defecto
   });
 
   const [accent, setAccentState] = useState<AccentColor>(() => {
