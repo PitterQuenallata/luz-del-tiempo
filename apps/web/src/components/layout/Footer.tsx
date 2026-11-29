@@ -25,7 +25,7 @@ export function Footer() {
         <Stagger className="flex flex-wrap items-start justify-between gap-8">
           <StaggerItem className="flex min-w-0 flex-[1_1_300px] flex-col gap-3">
             <Logo size="lg" />
-            <span className="text-xs">Ministerio La Luz del Tiempo · Bolivia</span>
+            <span className="text-xs">Ministerio Luz del Tiempo · Bolivia</span>
           </StaggerItem>
           <StaggerItem className="flex min-w-0 flex-[1_1_300px] flex-col gap-2">
             <span className="text-sm font-bold text-white">Escríbenos por WhatsApp</span>
@@ -55,7 +55,7 @@ export function Footer() {
           </StaggerItem>
         </Stagger>
         <div className="text-xs text-niebla-400">
-          Copyright © {new Date().getFullYear()} <span className="text-oro-400">Ministerio La Luz del Tiempo</span> · Hecho por Blakor.tech
+          Copyright © {new Date().getFullYear()} <span className="text-oro-400">Ministerio Luz del Tiempo</span> · Hecho por Blakor.tech
         </div>
       </div>
     </footer>

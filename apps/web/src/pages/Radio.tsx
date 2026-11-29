@@ -41,7 +41,7 @@ function jsonLd(stations: Station[]) {
       url: absoluta("/radio"),
       ...(s.imageUrl ? { image: absoluta(s.imageUrl) } : {}),
       openingHours: "Mo-Su 00:00-23:59",
-      parentOrganization: { "@type": "Organization", name: "Ministerio La Luz del Tiempo" },
+      parentOrganization: { "@type": "Organization", name: "Ministerio Luz del Tiempo" },
       address: { "@type": "PostalAddress", addressCountry: "BO" },
     })),
   };

@@ -45,7 +45,7 @@ export function Wordmark({ size = "md", className = "" }: { size?: keyof typeof 
 export function Logo({ size = "md" }: { size?: "md" | "lg" }) {
   const big = size === "lg";
   return (
-    <span className="flex items-center gap-2.5" role="img" aria-label="La Luz del Tiempo">
+    <span className="flex items-center gap-2.5" role="img" aria-label="Luz del Tiempo">
       <LogoMark className={big ? "h-20 w-20" : "h-12 w-12"} sizes={big ? "80px" : "48px"} />
       <Wordmark size={big ? "lg" : "md"} />
     </span>

@@ -20,11 +20,11 @@ function jsonLd(site: SiteInfo | undefined, areas: Area[], people: Person[]) {
   return {
     "@context": "https://schema.org",
     "@type": "AboutPage",
-    name: "Quiénes somos · La Luz del Tiempo",
+    name: "Quiénes somos · Luz del Tiempo",
     url: absoluta("/nosotros"),
     mainEntity: {
       "@type": "Organization",
-      name: "Ministerio La Luz del Tiempo",
+      name: "Ministerio Luz del Tiempo",
       url: absoluta("/"),
       logo: absoluta("/brand/logo.png"),
       ...(site ? { description: site.mission, email: site.email, address: { "@type": "PostalAddress", streetAddress: site.address, addressLocality: site.city, addressCountry: "BO" } } : {}),
@@ -43,8 +43,8 @@ export default function Nosotros() {
   return (
     <>
       <Seo
-        title="Quiénes somos · Ministerio La Luz del Tiempo"
-        description={site?.mission ?? "Conoce la historia, la misión y el equipo del ministerio La Luz del Tiempo: radio, salud, música, escuelas y estudios bíblicos en Bolivia."}
+        title="Quiénes somos · Ministerio Luz del Tiempo"
+        description={site?.mission ?? "Conoce la historia, la misión y el equipo del ministerio Luz del Tiempo: radio, salud, música, escuelas y estudios bíblicos en Bolivia."}
         jsonLd={jsonLd(site, areas, people)}
       />
       {/* Sin cabecera: foto del equipo a todo el ancho y la misión encima */}
@@ -53,7 +53,7 @@ export default function Nosotros() {
           <LogoMark sizes="160px" className="h-40 w-40 opacity-40" />
         </span>
         <motion.div className="absolute inset-0 -z-10" initial={{ scale: 1.08 }} animate={{ scale: 1 }} transition={{ duration: 9, ease: "linear" }}>
-          <SmartImage src="/demo/nosotros-equipo.jpg" alt="Equipo del ministerio La Luz del Tiempo" eager sizes="100vw" className="absolute inset-0 h-full w-full object-cover object-[center_30%]" />
+          <SmartImage src="/demo/nosotros-equipo.jpg" alt="Equipo del ministerio Luz del Tiempo" eager sizes="100vw" className="absolute inset-0 h-full w-full object-cover object-[center_30%]" />
         </motion.div>
         <span className="absolute inset-0 -z-10 bg-[linear-gradient(0deg,#0b1324_0%,rgba(11,19,36,0.8)_45%,rgba(11,19,36,0.25)_100%)]" />
         <motion.div

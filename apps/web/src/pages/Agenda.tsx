@@ -39,8 +39,8 @@ export default function Agenda() {
   return (
     <>
       <Seo
-        title="Agenda: campañas, escuelas, talleres y cursos · La Luz del Tiempo"
-        description="Campañas evangelísticas, escuelas de vacaciones, expos de salud, talleres, cursos y estudios bíblicos del ministerio La Luz del Tiempo en Bolivia. Inscríbete desde la web."
+        title="Agenda: campañas, escuelas, talleres y cursos · Luz del Tiempo"
+        description="Campañas evangelísticas, escuelas de vacaciones, expos de salud, talleres, cursos y estudios bíblicos del ministerio Luz del Tiempo en Bolivia. Inscríbete desde la web."
         jsonLd={activities.length ? { "@context": "https://schema.org", "@graph": activities.map(eventJsonLd) } : undefined}
       />
       <PageHeader title="Agenda" subtitle="Campañas, escuelas, talleres, cursos y eventos. Inscríbete desde la web o por WhatsApp">

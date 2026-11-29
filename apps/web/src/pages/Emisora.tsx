@@ -34,7 +34,7 @@ export default function Emisora() {
   if (!emisora)
     return (
       <section className="contenedor flex flex-col gap-4 py-16">
-        <Seo title="Emisora no encontrada · La Luz del Tiempo" description="Esta emisora no está disponible." />
+        <Seo title="Emisora no encontrada · Luz del Tiempo" description="Esta emisora no está disponible." />
         <h1 className="titulo text-3xl">Esta emisora no está disponible</h1>
         <Link to="/radio" className="text-oro-400 underline">Volver a la radio</Link>
       </section>

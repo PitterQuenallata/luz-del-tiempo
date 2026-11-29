@@ -24,7 +24,7 @@ function jsonLd(post: Post) {
   const url = absoluta(`/noticias/${post.slug}`);
   const ministerio = {
     "@type": "Organization",
-    name: "Ministerio La Luz del Tiempo",
+    name: "Ministerio Luz del Tiempo",
     url: absoluta("/"),
     logo: { "@type": "ImageObject", url: absoluta("/brand/logo.png") },
   };
@@ -82,7 +82,7 @@ export default function Noticia() {
 
   return (
     <>
-      <Seo title={`${post.title} · Noticias La Luz del Tiempo`} description={post.excerpt} type="article" image={post.coverUrl} jsonLd={jsonLd(post)} />
+      <Seo title={`${post.title} · Noticias Luz del Tiempo`} description={post.excerpt} type="article" image={post.coverUrl} jsonLd={jsonLd(post)} />
       <meta property="article:published_time" content={post.publishedAt} />
       <ReadingProgress target={article} />
 

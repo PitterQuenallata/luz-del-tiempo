@@ -19,11 +19,11 @@ const MAX = 500;
 const jsonLd = (site: SiteInfo) => ({
   "@context": "https://schema.org",
   "@type": "ContactPage",
-  name: "Contacto · La Luz del Tiempo",
+  name: "Contacto · Luz del Tiempo",
   url: absoluta("/contacto"),
   mainEntity: {
     "@type": "Organization",
-    name: "Ministerio La Luz del Tiempo",
+    name: "Ministerio Luz del Tiempo",
     url: absoluta("/"),
     email: site.email,
     address: { "@type": "PostalAddress", streetAddress: site.address, addressLocality: site.city, addressCountry: "BO" },
@@ -84,8 +84,8 @@ export default function Contacto() {
   return (
     <>
       <Seo
-        title="Contacto · La Luz del Tiempo"
-        description="Escríbenos por WhatsApp o correo: pedidos de oración, saludos al aire, inscripciones y consultas sobre donaciones al ministerio La Luz del Tiempo."
+        title="Contacto · Luz del Tiempo"
+        description="Escríbenos por WhatsApp o correo: pedidos de oración, saludos al aire, inscripciones y consultas sobre donaciones al ministerio Luz del Tiempo."
         jsonLd={site ? jsonLd(site) : undefined}
       />
       <PageHeader title="Contacto" subtitle="Pedidos de oración, saludos al aire, inscripciones y consultas sobre donaciones" />

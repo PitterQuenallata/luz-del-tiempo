@@ -33,8 +33,8 @@ export default function Videos() {
   return (
     <>
       <Seo
-        title="Videos y podcast · La Luz del Tiempo"
-        description="Prédicas, estudios bíblicos, música y salud en video. Mira los episodios del ministerio La Luz del Tiempo y suscríbete a nuestro canal de YouTube."
+        title="Videos y podcast · Luz del Tiempo"
+        description="Prédicas, estudios bíblicos, música y salud en video. Mira los episodios del ministerio Luz del Tiempo y suscríbete a nuestro canal de YouTube."
         jsonLd={videos.length ? { "@context": "https://schema.org", "@graph": sorted.map(videoJsonLd) } : undefined}
       />
 

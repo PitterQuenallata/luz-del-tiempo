@@ -23,11 +23,11 @@ export default function Home() {
   return (
     <>
       <Seo
-        title="La Luz del Tiempo · Radio cristiana en vivo 24/7 desde Bolivia"
-        description="Ministerio La Luz del Tiempo: radio cristiana en vivo las 24 horas, sin anuncios. Música, prédicas, salud, escuelas y estudios bíblicos desde Bolivia."
+        title="Luz del Tiempo · Radio cristiana en vivo 24/7 desde Bolivia"
+        description="Ministerio Luz del Tiempo: radio cristiana en vivo las 24 horas, sin anuncios. Música, prédicas, salud, escuelas y estudios bíblicos desde Bolivia."
       />
       {/* Un solo H1 fijo para buscadores y lectores de pantalla; los títulos del carrusel son H2 */}
-      <h1 className="sr-only">La Luz del Tiempo: radio cristiana en vivo 24/7, música, prédicas y salud desde Bolivia</h1>
+      <h1 className="sr-only">Luz del Tiempo: radio cristiana en vivo 24/7, música, prédicas y salud desde Bolivia</h1>
       <ActivitiesJsonLd />
       <HeroCarousel />
       <NowPlayingStrip />

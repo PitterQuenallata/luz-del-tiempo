@@ -1,13 +1,13 @@
 import { PageBody, PageHeader } from "../components/layout/PageHeader";
 import { Seo } from "../components/Seo";
 
-/** Política de privacidad: la web y la app de La Luz del Tiempo (la exige Google Play). */
+/** Política de privacidad: la web Luz del Tiempo y la app La Luz del Tiempo (la exige Google Play). */
 export default function Privacidad() {
   return (
     <>
       <Seo
-        title="Política de privacidad · La Luz del Tiempo"
-        description="Qué datos recoge la web y la app de La Luz del Tiempo, para qué se usan y cómo pedir que se borren."
+        title="Política de privacidad · Luz del Tiempo"
+        description="Qué datos recoge la web Luz del Tiempo y la app La Luz del Tiempo, para qué se usan y cómo pedir que se borren."
       />
       <PageHeader title="Política de privacidad" subtitle="Qué datos recogemos y para qué" />
       <PageBody>
@@ -15,7 +15,7 @@ export default function Privacidad() {
           <section className="flex flex-col gap-3">
             <h2 className="text-xl font-semibold text-niebla-50">Quiénes somos</h2>
             <p>
-              Esta política corresponde al Ministerio La Luz del Tiempo, responsable de la página web, de la aplicación móvil
+              Esta política corresponde al Ministerio Luz del Tiempo, responsable de la página web, de la aplicación móvil
               «La Luz del Tiempo» y de la radio en vivo. Para cualquier consulta sobre tus datos, escríbenos desde la página de{" "}
               <a className="text-oro-400 underline" href="/contacto">Contacto</a>.
             </p>

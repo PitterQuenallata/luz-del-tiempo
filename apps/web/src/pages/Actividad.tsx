@@ -75,7 +75,7 @@ export default function Actividad() {
 
   return (
     <>
-      <Seo title={`${a.title} · ${a.kindLabel} · La Luz del Tiempo`} description={a.summary} jsonLd={jsonLd} />
+      <Seo title={`${a.title} · ${a.kindLabel} · Luz del Tiempo`} description={a.summary} jsonLd={jsonLd} />
 
       <section className="relative overflow-hidden">
         <div className="absolute inset-0" style={{ background: `linear-gradient(160deg, ${color} 0%, #0b1324 110%)` }} aria-hidden />

@@ -38,7 +38,7 @@ export function Navbar() {
         transition={{ duration: 0.4, ease: EASE }}
         className={`contenedor flex items-center justify-between gap-4 transition-[padding] duration-300 ${scrolled ? "py-1.5" : "py-2.5"}`}
       >
-        <Link to="/" aria-label="La Luz del Tiempo, inicio">
+        <Link to="/" aria-label="Luz del Tiempo, inicio">
           <Logo />
         </Link>
 

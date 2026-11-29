@@ -15,7 +15,7 @@ import { stagger } from "../lib/motion";
 const jsonLd = (areas: Area[]) => ({
   "@context": "https://schema.org",
   "@type": "ItemList",
-  name: "Áreas del ministerio La Luz del Tiempo",
+  name: "Áreas del ministerio Luz del Tiempo",
   itemListElement: areas.map((a, i) => ({
     "@type": "ListItem",
     position: i + 1,
@@ -30,8 +30,8 @@ export default function Areas() {
   return (
     <>
       <Seo
-        title="Áreas del ministerio · La Luz del Tiempo"
-        description="Salud, música, estudios bíblicos y niños: conoce las áreas del ministerio La Luz del Tiempo en Bolivia y sus próximos eventos."
+        title="Áreas del ministerio · Luz del Tiempo"
+        description="Salud, música, estudios bíblicos y niños: conoce las áreas del ministerio Luz del Tiempo en Bolivia y sus próximos eventos."
         jsonLd={areas.length ? jsonLd(areas) : undefined}
       />
       <PageHeader

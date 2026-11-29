@@ -5,7 +5,7 @@ import { LogoMark } from "../components/layout/Logo";
 export default function ComingSoon({ title }: { title: string }) {
   return (
     <section className="grid min-h-[70vh] place-items-center px-4 py-20 text-center">
-      <title>{`${title} · La Luz del Tiempo`}</title>
+      <title>{`${title} · Luz del Tiempo`}</title>
       <div className="flex flex-col items-center">
         <LogoMark sizes="128px" className="h-28 w-28" />
         <h1 className="mt-6 text-4xl titulo">{title}</h1>

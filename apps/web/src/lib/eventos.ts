@@ -26,7 +26,7 @@ export function eventJsonLd(a: Activity) {
       availability: "https://schema.org/InStock",
       url,
     },
-    organizer: { "@type": "Organization", name: "Ministerio La Luz del Tiempo", url: absoluta("/") },
+    organizer: { "@type": "Organization", name: "Ministerio Luz del Tiempo", url: absoluta("/") },
     url,
   };
 }
@@ -46,7 +46,7 @@ export function descargarCalendario(a: { slug: string; title: string; summary: s
   const body = [
     "BEGIN:VCALENDAR",
     "VERSION:2.0",
-    "PRODID:-//La Luz del Tiempo//Agenda//ES",
+    "PRODID:-//Luz del Tiempo//Agenda//ES",
     "BEGIN:VEVENT",
     `UID:${a.slug}-${start.getTime()}@laluzdeltiempo`,
     `DTSTAMP:${ics(new Date())}`,

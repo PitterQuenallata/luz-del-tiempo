@@ -76,18 +76,18 @@ export default function Donar() {
   return (
     <>
       <Seo
-        title="Donar · Apoya al ministerio La Luz del Tiempo"
-        description="Apoya la radio, las campañas de salud gratuitas y las escuelas del ministerio La Luz del Tiempo. Dona con QR, transferencia, PayPal o remesas desde cualquier país."
+        title="Donar · Apoya al ministerio Luz del Tiempo"
+        description="Apoya la radio, las campañas de salud gratuitas y las escuelas del ministerio Luz del Tiempo. Dona con QR, transferencia, PayPal o remesas desde cualquier país."
         jsonLd={{
           "@context": "https://schema.org",
           "@type": "WebPage",
-          name: "Donar al ministerio La Luz del Tiempo",
+          name: "Donar al ministerio Luz del Tiempo",
           url: absoluta("/donar"),
           about: {
             "@type": "Organization",
-            name: "Ministerio La Luz del Tiempo",
+            name: "Ministerio Luz del Tiempo",
             url: absoluta("/"),
-            potentialAction: { "@type": "DonateAction", recipient: { "@type": "Organization", name: "Ministerio La Luz del Tiempo" }, target: absoluta("/donar") },
+            potentialAction: { "@type": "DonateAction", recipient: { "@type": "Organization", name: "Ministerio Luz del Tiempo" }, target: absoluta("/donar") },
           },
         }}
       />

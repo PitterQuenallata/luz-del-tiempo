@@ -32,11 +32,11 @@ function jsonLd(area: AreaT, event?: Activity) {
     "@graph": [
       {
         "@type": "Organization",
-        name: `${area.name} · Ministerio La Luz del Tiempo`,
+        name: `${area.name} · Ministerio Luz del Tiempo`,
         description: area.summary,
         url,
         ...(area.coverUrl ? { image: absoluta(area.coverUrl) } : {}),
-        parentOrganization: { "@type": "Organization", name: "Ministerio La Luz del Tiempo", url: absoluta("/") },
+        parentOrganization: { "@type": "Organization", name: "Ministerio Luz del Tiempo", url: absoluta("/") },
       },
       {
         "@type": "BreadcrumbList",
@@ -75,7 +75,7 @@ export default function Area() {
 
   return (
     <>
-      <Seo title={`${area.name} · Ministerio La Luz del Tiempo`} description={area.summary} jsonLd={jsonLd(area, event)} />
+      <Seo title={`${area.name} · Ministerio Luz del Tiempo`} description={area.summary} jsonLd={jsonLd(area, event)} />
       {area.template === "hero" && <TemplateHero area={area} />}
       {area.template === "gallery" && <TemplateGallery area={area} />}
       {area.template === "simple" && <TemplateSimple area={area} />}

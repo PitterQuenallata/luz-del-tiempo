@@ -20,7 +20,7 @@ const suave = EASE;
 const jsonLd = (posts: Post[]) => ({
   "@context": "https://schema.org",
   "@type": "ItemList",
-  name: "Noticias del ministerio La Luz del Tiempo",
+  name: "Noticias del ministerio Luz del Tiempo",
   itemListElement: posts.map((p, i) => ({ "@type": "ListItem", position: i + 1, name: p.title, url: absoluta(`/noticias/${p.slug}`) })),
 });
 
@@ -41,8 +41,8 @@ export default function Noticias() {
   return (
     <>
       <Seo
-        title="Noticias · La Luz del Tiempo"
-        description="Lo último del ministerio La Luz del Tiempo: la radio, las campañas de salud, las escuelas y los estudios bíblicos en Bolivia."
+        title="Noticias · Luz del Tiempo"
+        description="Lo último del ministerio Luz del Tiempo: la radio, las campañas de salud, las escuelas y los estudios bíblicos en Bolivia."
         jsonLd={sorted.length ? jsonLd(sorted) : undefined}
       />
       <PageHeader title="Noticias" subtitle="Lo último de la radio, las campañas y las escuelas" />
