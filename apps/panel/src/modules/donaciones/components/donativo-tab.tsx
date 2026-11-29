@@ -97,8 +97,8 @@ export const DonativoTab: React.FC = () => {
               </CardHeader>
               {f.activo && (
                 <CardContent className="space-y-3 text-xs">
-                  <div className="grid items-start gap-4 sm:grid-cols-[180px_1fr]">
-                    {id === 'qr' ? (
+                  {id === 'qr' ? (
+                    <div className="grid items-start gap-4 sm:grid-cols-[180px_1fr]">
                       <ImagenCampo
                         etiqueta="Imagen del QR"
                         valor={f.imageUrl}
@@ -109,22 +109,39 @@ export const DonativoTab: React.FC = () => {
                         editarAlSubir
                         recomendacion="El QR del banco o la billetera que la gente escanea en la web."
                       />
-                    ) : <span className="hidden sm:block" />}
-                    <div className="space-y-3">
-                      <div>
-                        <EtiquetaCampo htmlFor={`metodo-titulo-${id}`}>Título</EtiquetaCampo>
-                        <Input id={`metodo-titulo-${id}`} value={f.title} onChange={(e) => set({ title: e.target.value })} className="text-xs" />
+                      <div className="space-y-3">
+                        <div>
+                          <EtiquetaCampo htmlFor={`metodo-titulo-${id}`}>Título</EtiquetaCampo>
+                          <Input id={`metodo-titulo-${id}`} value={f.title} onChange={(e) => set({ title: e.target.value })} className="text-xs" />
+                        </div>
+                        <div>
+                          <EtiquetaCampo htmlFor={`metodo-detalle-${id}`}>Detalle</EtiquetaCampo>
+                          <Input id={`metodo-detalle-${id}`} value={f.detail} onChange={(e) => set({ detail: e.target.value })} className="text-xs" />
+                        </div>
+                        <div>
+                          <EtiquetaCampo htmlFor={`metodo-lineas-${id}`}>Datos (una línea por dato)</EtiquetaCampo>
+                          <textarea id={`metodo-lineas-${id}`} rows={3} value={f.lines} onChange={(e) => set({ lines: e.target.value })} className={claseTextarea} />
+                        </div>
                       </div>
-                      <div>
-                        <EtiquetaCampo htmlFor={`metodo-detalle-${id}`}>Detalle</EtiquetaCampo>
-                        <Input id={`metodo-detalle-${id}`} value={f.detail} onChange={(e) => set({ detail: e.target.value })} className="text-xs" />
+                    </div>
+                  ) : (
+                    <>
+                      <div className="grid grid-cols-2 gap-3">
+                        <div>
+                          <EtiquetaCampo htmlFor={`metodo-titulo-${id}`}>Título</EtiquetaCampo>
+                          <Input id={`metodo-titulo-${id}`} value={f.title} onChange={(e) => set({ title: e.target.value })} className="text-xs" />
+                        </div>
+                        <div>
+                          <EtiquetaCampo htmlFor={`metodo-detalle-${id}`}>Detalle</EtiquetaCampo>
+                          <Input id={`metodo-detalle-${id}`} value={f.detail} onChange={(e) => set({ detail: e.target.value })} className="text-xs" />
+                        </div>
                       </div>
                       <div>
                         <EtiquetaCampo htmlFor={`metodo-lineas-${id}`}>Datos (una línea por dato)</EtiquetaCampo>
                         <textarea id={`metodo-lineas-${id}`} rows={3} value={f.lines} onChange={(e) => set({ lines: e.target.value })} className={claseTextarea} />
                       </div>
-                    </div>
-                  </div>
+                    </>
+                  )}
                   <div className="flex justify-end">
                     <Button type="button" size="sm" className="text-xs" disabled={guardando === id} onClick={() => guardarMetodo(id)}>
                       {guardando === id ? 'Guardando…' : 'Guardar'}
