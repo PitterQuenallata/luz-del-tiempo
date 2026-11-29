@@ -614,6 +614,9 @@ export const luzApi = {
     return request(`/api/v1/radio/estaciones/${estacionId}/ahora`);
   },
   /** Sistema (superadmin): tareas de fondo y copias de seguridad */
+  notificaciones() { return request<{ notificaciones: { id: string; titulo: string; texto: string; tipo: string; enlace: string; creadaAt: string }[] }>('/api/v1/notificaciones'); },
+  publicarNotificacion(input: { titulo: string; texto: string; tipo: string; enlace: string }) { return request<{ notificacion: { id: string } }>('/api/v1/notificaciones', { method: 'POST', body: json(input) }); },
+  borrarNotificacion(id: string) { return request<{ ok: boolean }>(`/api/v1/notificaciones/${id}`, { method: 'DELETE' }); },
   ajustesSistema() { return request<{ ajustes: { respaldoActivo: boolean; respaldoHora: string; respaldoDiasRetencion: number; muestrasDiasRetencion: number; copiaExternaDestino: string; appVersionMinima: string; appVersionUltima: string; appUrlActualizacion: string; appMensajeActualizacion: string } }>('/api/v1/sistema/ajustes'); },
   guardarAjustesSistema(input: Partial<{ respaldoActivo: boolean; respaldoHora: string; respaldoDiasRetencion: number; muestrasDiasRetencion: number; copiaExternaDestino: string; appVersionMinima: string; appVersionUltima: string; appUrlActualizacion: string; appMensajeActualizacion: string }>) { return request<{ ajustes: { respaldoActivo: boolean; respaldoHora: string; respaldoDiasRetencion: number; muestrasDiasRetencion: number; copiaExternaDestino: string; appVersionMinima: string; appVersionUltima: string; appUrlActualizacion: string; appMensajeActualizacion: string } }>('/api/v1/sistema/ajustes', { method: 'PUT', body: JSON.stringify(input) }); },
   tareasSistema() { return request<{ tareas: { clave: string; nombre: string; ultimaEjecucion: string | null; ultimoResultado: 'ok' | 'error' | null; detalle: string }[] }>('/api/v1/sistema/tareas'); },

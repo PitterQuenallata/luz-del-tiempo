@@ -78,6 +78,7 @@ const DonacionesPage = withSuspense(lazy(() => import('../../modules/donaciones/
 const ContenidoPage = withSuspense(lazy(() => import('../../modules/contenido/pages/contenido-page').then((m) => ({ default: m.ContenidoPage }))));
 const PerfilPage = withSuspense(lazy(() => import('../../modules/perfil/pages/perfil-page').then((m) => ({ default: m.PerfilPage }))));
 const InformesPage = withSuspense(lazy(() => import('../../modules/informes/pages/informes-page').then((m) => ({ default: m.InformesPage }))));
+const NotificacionesPage = withSuspense(lazy(() => import('../../modules/notificaciones/pages/notificaciones-page').then((m) => ({ default: m.NotificacionesPage }))));
 const SistemaPage = withSuspense(lazy(() => import('../../modules/sistema/pages/sistema-page').then((m) => ({ default: m.SistemaPage }))));
 const LogsPage = withSuspense(lazy(() => import('../../modules/logs/pages/logs-page').then((m) => ({ default: m.LogsPage }))));
 const AuthErrorFullscreenPage = withSuspense(lazy(() => import('../../modules/auth/pages/auth-error-fullscreen-page').then((m) => ({ default: m.AuthErrorFullscreenPage }))));
@@ -236,6 +237,13 @@ const informesRoute = createRoute({
   beforeLoad: exigirPermiso('estaciones:todas'),
 });
 
+const notificacionesRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/notificaciones',
+  component: NotificacionesPage,
+  beforeLoad: exigirPermiso('contenido:editar'),
+});
+
 const sistemaRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/sistema',
@@ -285,6 +293,7 @@ const routeTree = rootRoute.addChildren([
   perfilRoute,
   logsRoute,
   sistemaRoute,
+  notificacionesRoute,
   informesRoute,
   authCardRoute,
   forbiddenRoute,

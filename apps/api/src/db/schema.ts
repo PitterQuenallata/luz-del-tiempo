@@ -729,3 +729,33 @@ export const historialReproduccion = pgTable(
   },
   (t) => [primaryKey({ columns: [t.stationId, t.startedAt] })],
 );
+
+// Notificaciones (fase 1: centro de notificaciones dentro de la app, sin Firebase).
+// Una fila por aviso que publica el panel. Tipo: noticia, agenda, radio o general.
+export const notificaciones = pgTable('notificaciones', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  titulo: text('titulo').notNull(),
+  texto: text('texto').notNull().default(''),
+  tipo: text('tipo', { enum: ['noticia', 'agenda', 'radio', 'general'] }).notNull().default('general'),
+  enlace: text('enlace').notNull().default(''),
+  creadaAt: timestamp('creada_at', { withTimezone: true }).notNull().defaultNow(),
+});
+
+// Dispositivos que usan la app (sin cuenta): qué tipos quieren recibir y cuándo vaciaron su lista.
+export const dispositivosNotificaciones = pgTable('dispositivos_notificaciones', {
+  id: text('id').primaryKey(),
+  tipos: text('tipos').array().notNull().default(['noticia', 'agenda', 'radio', 'general']),
+  vaciadaHasta: timestamp('vaciada_hasta', { withTimezone: true }),
+  creadoAt: timestamp('creado_at', { withTimezone: true }).notNull().defaultNow(),
+});
+
+// Qué avisos ya leyó cada dispositivo.
+export const lecturasNotificaciones = pgTable(
+  'lecturas_notificaciones',
+  {
+    dispositivoId: text('dispositivo_id').notNull().references(() => dispositivosNotificaciones.id, { onDelete: 'cascade' }),
+    notificacionId: uuid('notificacion_id').notNull().references(() => notificaciones.id, { onDelete: 'cascade' }),
+    leidaAt: timestamp('leida_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.dispositivoId, t.notificacionId] })],
+);

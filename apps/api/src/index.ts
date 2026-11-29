@@ -16,6 +16,7 @@ import { gestionRoutes } from './modules/contenido/gestion.routes.js';
 import { agendaGestionRoutes } from './modules/agenda/agenda-gestion.routes.js';
 import { agendaPublicoRoutes } from './modules/agenda/agenda-publico.routes.js';
 import { radioRoutes } from './modules/radio/radio.routes.js';
+import { notificacionesAdminRoutes, notificacionesPublicasRoutes } from './modules/notificaciones/notificaciones.routes.js';
 import { radioMusicaRoutes } from './modules/radio/radio-musica.routes.js';
 import { radioEmisorRoutes } from './modules/radio/radio-emisor.routes.js';
 import { emisorRoutes } from './modules/emisor/emisor.routes.js';
@@ -81,6 +82,8 @@ app.route('/api/docs', docsRoutes);
 app.route('/api/v1/donaciones', donacionesRoutes);
 app.route('/api/v1/public/emisor', emisorPublicoRoutes);
 app.route('/api/v1/public', publicRoutes);
+app.route('/api/v1/public', notificacionesPublicasRoutes);
+app.route('/api/v1/notificaciones', notificacionesAdminRoutes);
 app.route('/api/v1/public', agendaPublicoRoutes);
 
 app.get('/api/v1/health', (c) => c.json({ status: 'ok' }));
