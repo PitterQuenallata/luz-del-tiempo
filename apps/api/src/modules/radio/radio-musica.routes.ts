@@ -682,6 +682,9 @@ radioMusicaRoutes.get('/estaciones/:id/proceso', ACCESO, async (c) => {
   }
 });
 
+/** Volumen de lo que sale al aire (LUFS), medido por Liquidsoap cada segundo. null = sin señal. */
+export type VolumenAlAire = { objetivo: number; corto: number | null; momentaneo: number | null; pista: number | null; actualizado: number | null; locutor: boolean };
+
 // Ahora suena en la estación (pista, artista, lista de origen) y las últimas pistas, leídas en vivo de la radio.
 // Si la radio no responde, no hay dato.
 radioMusicaRoutes.get('/estaciones/:id/ahora', ACCESO, async (c) => {
@@ -689,7 +692,7 @@ radioMusicaRoutes.get('/estaciones/:id/ahora', ACCESO, async (c) => {
   if (acceso instanceof Response) return acceso;
   const e = acceso.estacion;
   try {
-    const r = await radioApi<{ ahora: { titulo: string; artista: string; lista: string; inicio: number | null; archivo?: string; posicion?: number | null; totalLista?: number | null; siguienteLista?: string | null; siguiente?: { archivo: string; lista: string } | null; programa?: string | null } | null }>(`/v1/stations/${e.slug}/ahora`);
+    const r = await radioApi<{ ahora: { titulo: string; artista: string; lista: string; inicio: number | null; archivo?: string; posicion?: number | null; totalLista?: number | null; siguienteLista?: string | null; siguiente?: { archivo: string; lista: string } | null; programa?: string | null } | null; volumen?: VolumenAlAire }>(`/v1/stations/${e.slug}/ahora`);
     const h0 = await radioApi<{ pistas: { inicio: number; titulo: string; artista: string; lista: string; archivo: string }[] }>(`/v1/historial/${e.slug}?limite=8`).catch(() => ({ pistas: [] }));
     // El historial trae la ruta completa del audio en la radio; en la base el archivo es solo su nombre
     const h = { pistas: h0.pistas.map((f) => ({ ...f, archivo: f.archivo.split('/').pop() ?? f.archivo })) };
@@ -725,9 +728,9 @@ radioMusicaRoutes.get('/estaciones/:id/ahora', ACCESO, async (c) => {
         archivo: f.archivo,
       };
     });
-    return c.json({ ahora: ahoraCompleto ? { ...ahoraCompleto, duracion, siguiente } : null, recientes });
+    return c.json({ ahora: ahoraCompleto ? { ...ahoraCompleto, duracion, siguiente } : null, recientes, volumen: r.volumen ?? null });
   } catch {
-    return c.json({ ahora: null, recientes: [] });
+    return c.json({ ahora: null, recientes: [], volumen: null });
   }
 });
 

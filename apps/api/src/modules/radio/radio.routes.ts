@@ -1,6 +1,6 @@
 import { archivoRadio } from './archivo.js';
 import { Context, Hono } from 'hono';
-import { and, asc, eq, inArray, ne, sql } from 'drizzle-orm';
+import { and, asc, eq, inArray, isNull, ne, sql } from 'drizzle-orm';
 import { estacionSchema, franjaSchema, programaSchema, radioSchema } from '@luz/shared';
 import { loadCurrentUser, requirePermission } from '../../lib/authz.js';
 import { registrarAuditoria } from '../../lib/audit.js';
@@ -8,7 +8,8 @@ import { actualizarCuotaArchivo, enAirePorSlugRadio as enAirePorSlug, quitarTran
 import { errorValidacion } from '../../lib/validar.js';
 import { PuertosAgotadosError, crearEstacionConPuertos } from './puertos.js';
 import { db } from '../../db/index.js';
-import { areas, programSlots, programs, radios, stationPlaylistLinks, stationPlaylists, stationTracks, stations } from '../../db/schema.js';
+import { areas, broadcastSessions, programSlots, programs, radios, stationPlaylistLinks, stationPlaylists, stationTracks, stations, users } from '../../db/schema.js';
+import type { VolumenAlAire } from './radio-musica.routes.js';
 import { esAdmin, estacionParaRuta, puedeGestionarEmisora, requireEstacionesAcceso } from './acceso.js';
 
 // Emisoras (contenedores) y sus estaciones. Solo admin y superadmin crean emisoras y estaciones.
@@ -233,6 +234,67 @@ radioRoutes.get('/estaciones', requireEstacionesAcceso(), async (c) => {
   const enlaces = await db.select({ estacion: stationPlaylistLinks.stationId, n: sql<number>`count(*)::int` }).from(stationPlaylistLinks).groupBy(stationPlaylistLinks.stationId);
   const listasPorEstacion = new Map(enlaces.map((x) => [x.estacion, x.n]));
   return c.json({ estaciones: propias.map((s) => vistaEstacion(s, enAire, radioEnc, listasPorEstacion.get(s.id) ?? 0)), emisoras: [] });
+});
+
+// Dashboard: todas las estaciones que la persona puede ver, con lo que pasa ahora en cada una
+// (encendida, al aire, oyentes, locutor en vivo, qué suena y el volumen que sale). El panel lo pide cada pocos segundos.
+radioRoutes.get('/tablero', requireEstacionesAcceso(), async (c) => {
+  const user = (await loadCurrentUser(c.req.raw.headers))!;
+  const filas = await db
+    .select({ e: stations, emisora: radios.name })
+    .from(stations)
+    .innerJoin(radios, eq(radios.id, stations.radioId))
+    .orderBy(asc(radios.sortOrder), asc(stations.sortOrder), asc(stations.name));
+  const todas = await esAdmin(user);
+  const propias = todas ? filas : (await Promise.all(filas.map(async (f) => ((await puedeGestionarEmisora(user, f.e.radioId)) ? f : null)))).filter((f): f is (typeof filas)[number] => f !== null);
+  const [enAire, radioEnc] = await Promise.all([enAirePorSlug(), radioEncendida()]);
+  const conMount = propias.filter((f) => f.e.mountPoint);
+  const volumenes = conMount.length
+    ? await radioApi<Record<string, VolumenAlAire>>(`/v1/volumen/al-aire?slugs=${conMount.map((f) => f.e.slug).join(',')}`, { timeoutMs: 4000 }).catch(() => ({}) as Record<string, VolumenAlAire>)
+    : {};
+  // Transmisiones del emisor (.exe) abiertas: quién y qué programa
+  const ids = propias.map((f) => f.e.id);
+  const sesiones = ids.length
+    ? await db
+        .select({ stationId: broadcastSessions.stationId, programa: broadcastSessions.programa, estado: broadcastSessions.estado, desde: broadcastSessions.startedAt, locutor: users.name })
+        .from(broadcastSessions)
+        .leftJoin(users, eq(users.id, broadcastSessions.userId))
+        .where(and(inArray(broadcastSessions.stationId, ids), isNull(broadcastSessions.endedAt)))
+    : [];
+  const estaciones = propias.map(({ e, emisora }) => {
+    const aire = enAire.get(e.slug);
+    const sesion = sesiones.find((x) => x.stationId === e.id) ?? null;
+    const volumen = volumenes[e.slug] ?? null;
+    return {
+      id: e.id,
+      slug: e.slug,
+      nombre: e.name,
+      emisora,
+      imagen: e.imageUrl,
+      esPrincipal: e.isMain,
+      encendida: e.encendida && radioEnc,
+      autodj: e.autodjEnabled,
+      configurada: Boolean(e.mountPoint),
+      alAire: aire?.online ?? false,
+      oyentes: aire?.listeners ?? 0,
+      maxOyentes: e.maxListeners,
+      suena: aire?.online ? aire.title : null,
+      // En vivo: un locutor conectado (emisor, BUTT u OBS) o una sesión del emisor al aire
+      enVivo: Boolean(volumen?.locutor) || sesion?.estado === 'al_aire',
+      transmision: sesion ? { programa: sesion.programa, locutor: sesion.locutor, estado: sesion.estado, desde: sesion.desde } : null,
+      volumen,
+    };
+  });
+  return c.json({
+    radioEncendida: radioEnc,
+    totales: {
+      estaciones: estaciones.length,
+      alAire: estaciones.filter((x) => x.alAire).length,
+      enVivo: estaciones.filter((x) => x.enVivo).length,
+      oyentes: estaciones.reduce((n, x) => n + x.oyentes, 0),
+    },
+    estaciones,
+  });
 });
 
 radioRoutes.post('/estaciones', requirePermission(PERMISO), async (c) => {

@@ -154,6 +154,36 @@ def claves_estacion() =
   list.filter(fun (k) -> string.contains(prefix="#{station_slug}/", k), list.map(fst, listas_actuales()))
 end
 
+# Volumen parejo entre audios (como la normalización de AzuraCast). La radio-api mide cada audio una vez
+# (LUFS integrado, EBU R128) y lo anota en volumen.txt; aquí se lee cada 30 s y, al pedir un audio, se le
+# aplica la ganancia que lo lleva al objetivo. Un audio sin medir todavía suena como está.
+# Formato: "#objetivo<TAB>-16" y luego "ruta<TAB>lufs<TAB>tamaño<TAB>fecha".
+volumen_path = "#{config_dir}/volumen.txt"
+volumen_texto = ref("")
+volumen_objetivo = ref(-16.)
+volumen_pistas = ref([])
+def cargar_volumen() =
+  t = leer_archivo(volumen_path, "")
+  if t != "" and t != volumen_texto() then
+    volumen_texto := t
+    lineas = list.map(fun (l) -> string.split(separator="\t", l), list.filter(fun (l) -> l != "", string.split(separator="\n", t)))
+    list.iter(fun (c) -> if list.length(c) >= 2 and list.nth(c, 0) == "#objetivo" then
+      volumen_objetivo := float_of_string(default=-16., list.nth(c, 1)) end, lineas)
+    volumen_pistas := list.filter_map(fun (c) -> if list.length(c) >= 2 and list.nth(c, 0) != "#objetivo" then
+      (list.nth(c, 0), float_of_string(default=-70., list.nth(c, 1))) else null end, lineas)
+  end
+end
+cargar_volumen()
+thread.run.recurrent(delay=30., fun () -> begin cargar_volumen() 30. end)
+# Ganancia (dB) para un audio: la diferencia con el objetivo, entre -15 y +15 dB. null si no está medido.
+def ganancia_de(a) =
+  medido = list.assoc(default=-70., a, volumen_pistas())
+  if medido <= -70. then null else begin
+    g = volumen_objetivo() - medido
+    g > 15. ? 15. : (g < -15. ? -15. : g)
+  end end
+end
+
 # Emisión a Icecast con el bitrate elegido (Liquidsoap exige una constante).
 # fallible: si la fuente no tiene audio (emisora apagada), el mount se cierra en vez de transmitir silencio.
 def emitir(st, src) =
@@ -386,7 +416,10 @@ def autodj(st, vivo) =
       d = anuncio(a, c)
       ",title=\"#{sin_comillas(fst(d))}\",artist=\"#{sin_comillas(snd(d))}\""
     end end
-    request.create("annotate:luz_lista=\"#{nombre}\",luz_clave=\"#{c}\",luz_origen=\"#{origen}\",luz_pos=\"#{pos}\",luz_total=\"#{q.total()}\"#{extra}:#{a}")
+    # Volumen parejo: la ganancia de este audio (la aplica normalize_track_gain en crear_estacion)
+    g = ganancia_de(a)
+    volumen = g == null ? "" : ",liq_normalize_track_gain=\"#{null.get(g)} dB\""
+    request.create("annotate:luz_lista=\"#{nombre}\",luz_clave=\"#{c}\",luz_origen=\"#{origen}\",luz_pos=\"#{pos}\",luz_total=\"#{q.total()}\"#{extra}#{volumen}:#{a}")
   end
 
   # Siguiente lista de la rotación después de c (dando la vuelta). "" si ninguna puede sonar; c si es la única.
@@ -619,8 +652,12 @@ def crear_estacion(st) =
 
   # AutoDJ: se puede encender o apagar sin reiniciar (estado.txt, clave "slug.autodj").
   musica = autodj(st, vivo)
-  musica_gated = switch(track_sensitive=false, [((fun () -> estado_on("#{st.slug}.autodj")), musica)])
-  fuentes = [vivo, musica_gated, blank()]
+  # Cada audio del AutoDJ con su ganancia (volumen parejo entre canciones, prédicas y cuñas)
+  musica_gated = switch(track_sensitive=false, [((fun () -> estado_on("#{st.slug}.autodj")), normalize_track_gain(musica))])
+  # El locutor no es un archivo que se pueda medir antes: se nivela en el momento (control automático de
+  # ganancia, suave: sube despacio y no infla el silencio entre frases)
+  vivo_nivelado = normalize(target=-16., lufs=true, gain_min=-10., gain_max=10., threshold=-45., up=8., down=0.5, vivo)
+  fuentes = [vivo_nivelado, musica_gated, blank()]
 
   radio = fallback(id="#{st.slug}", track_sensitive=false, fuentes)
 
@@ -659,7 +696,20 @@ def crear_estacion(st) =
   # Puerto de control de esta emisora: interno (no se publica). Liquidsoap atiende solo /telnet, con clave.
   server.harbor(port=st.control_port)
   # Compuerta: la emisora solo suena si está encendida (estado.txt). Apagada, no hay fuente y el mount se cierra.
-  compuerta = switch(track_sensitive=false, [((fun () -> emisora_encendida(st.slug)), radio)])
+  # Limitador final: ningún pico pasa de -1.5 dB (no satura al subir audios bajos) y medidor de lo que sale al aire.
+  al_aire = lufs(window=3., limit(threshold=-1.5, radio))
+  # Lo que sale al aire, cada segundo: LUFS corto (3 s), momentáneo (0,4 s), promedio de la pista, hora y si
+  # hay un locutor conectado (1/0).
+  # Lo lee la radio-api para el panel (Resumen de emisión y Dashboard).
+  vol_path = "#{config_dir}/ahora/#{st.slug}.vol"
+  thread.run.recurrent(delay=1., fun () -> begin
+    locutor = vivo.is_ready() ? "1" : "0"
+    try
+      file.write(append=false, data="#{al_aire.lufs()}\t#{al_aire.lufs_momentary()}\t#{al_aire.lufs_integrated()}\t#{int_of_float(time())}\t#{locutor}\n", vol_path)
+    catch _ do () end
+    1.
+  end)
+  compuerta = switch(track_sensitive=false, [((fun () -> emisora_encendida(st.slug)), al_aire)])
   fmp4 = list.mem(st.slug, hls_fmp4_slugs)
   # HLS adaptable: dos calidades AAC (la de la estación y la baja para señal lenta).
   # El reproductor elige la que puede sostener; las listas maestras son live.m3u8 y las variantes alta.m3u8 y baja.m3u8.

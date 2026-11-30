@@ -21,6 +21,7 @@ import { borrarAudio, CALIDADES_MP3, convertirAMp3, espacioUsado, EXTENSIONES, g
 import { mkdir, readFile, statfs, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { ControlError, comandoEmisora } from './control.js';
+import { estadoVolumen, iniciarMedidorDeVolumen, volumenAlAire } from './volumen.js';
 import { escribirMetadatos, guardarPlaylists, leerListas, leerPistasDePlaylist, migrarListas, pistasFaltantes, playlistsSchema } from './playlists.js';
 
 /**
@@ -256,7 +257,7 @@ app.get('/v1/stations/:slug/ahora', async (c) => {
   try {
     const [titulo = '', artista = '', lista = '', inicio = '', archivo = '', pos = '', total = ''] = (await readFile(path.join(config.configDir, 'ahora', `${slug}.txt`), 'utf8')).split('\n');
     // Sin título ni artista (audios sin etiquetas) todavía se sabe qué lista suena
-    if (!titulo && !artista && !lista) return c.json({ ahora: null });
+    if (!titulo && !artista && !lista) return c.json({ ahora: null, volumen: await volumenAlAire(slug) });
     const segundos = Number(inicio);
     // Lo que viene lo escribe el AutoDJ (ahora/<slug>.cola): audio preparado, su lista, la lista que sigue y el programa en su horario
     const cola = await readFile(path.join(config.configDir, 'ahora', `${slug}.cola`), 'utf8').then((t) => t.split('\n'), () => null);
@@ -275,9 +276,10 @@ app.get('/v1/stations/:slug/ahora', async (c) => {
         siguiente: cola?.[0] ? { archivo: cola[0].split('/').pop() ?? '', lista: cola[1] ?? '' } : null,
         programa: cola?.[3] || null,
       },
+      volumen: await volumenAlAire(slug),
     });
   } catch {
-    return c.json({ ahora: null });
+    return c.json({ ahora: null, volumen: await volumenAlAire(slug) });
   }
 });
 
@@ -376,6 +378,21 @@ if (estacionesIniciales.length)
     await migrarListas(estacionesIniciales);
     await guardarEstaciones(estacionesIniciales);
   });
+
+// Volumen: sonoridad (LUFS) de los audios medidos y el progreso del medidor. ?carpeta= trae la de cada audio.
+app.get('/v1/volumen', async (c) => {
+  const carpeta = c.req.query('carpeta');
+  if (carpeta && !slugSchema.safeParse(carpeta).success) return c.json({ error: 'carpeta_invalida' }, 400);
+  return c.json(await estadoVolumen(carpeta || undefined));
+});
+
+// Volumen al aire de varias emisoras a la vez (para el dashboard del panel): ?slugs=a,b,c
+app.get('/v1/volumen/al-aire', async (c) => {
+  const slugs = (c.req.query('slugs') ?? '').split(',').filter((s) => slugSchema.safeParse(s).success).slice(0, 50);
+  return c.json(Object.fromEntries(await Promise.all(slugs.map(async (s) => [s, await volumenAlAire(s)] as const))));
+});
+
+iniciarMedidorDeVolumen();
 
 serve({ fetch: app.fetch, port: config.port }, (info) => {
   console.log(`radio-api en http://localhost:${info.port}`);
