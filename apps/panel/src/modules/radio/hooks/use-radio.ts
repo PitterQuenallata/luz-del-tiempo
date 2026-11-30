@@ -54,10 +54,10 @@ export const useProceso = (estacionId: string | null) =>
     refetchInterval: 10000,
   });
 
-export const useAhoraSuena = (estacionId: string | null) =>
+export const useAhoraSuena = (estacionId: string | null, intervaloMs = 5000) =>
   useQuery({
     queryKey: ['gestion', 'radio', 'ahora', estacionId ?? ''],
     queryFn: () => luzApi.getAhoraSuena(estacionId as string),
     enabled: Boolean(estacionId),
-    refetchInterval: 5000,
+    refetchInterval: intervaloMs,
   });

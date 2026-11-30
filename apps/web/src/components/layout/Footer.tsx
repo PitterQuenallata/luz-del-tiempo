@@ -25,6 +25,7 @@ export function Footer() {
         <Stagger className="flex flex-wrap items-start justify-between gap-8">
           <StaggerItem className="flex min-w-0 flex-[1_1_300px] flex-col gap-3">
             <Logo size="lg" />
+            <span className="text-sm italic text-oro-300">Una luz que ilumina tu camino.</span>
             <span className="text-xs">Ministerio Luz del Tiempo · Bolivia</span>
           </StaggerItem>
           <StaggerItem className="flex min-w-0 flex-[1_1_300px] flex-col gap-2">

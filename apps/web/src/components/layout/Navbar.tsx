@@ -39,7 +39,7 @@ export function Navbar() {
         className={`contenedor flex items-center justify-between gap-4 transition-[padding] duration-300 ${scrolled ? "py-1.5" : "py-2.5"}`}
       >
         <Link to="/" aria-label="Luz del Tiempo, inicio">
-          <Logo />
+          <Logo subtitulo />
         </Link>
 
         <ul className="hidden items-center xl:flex">

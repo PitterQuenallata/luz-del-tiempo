@@ -32,22 +32,23 @@ const SIZES = {
  * espaciado en dorado. El espaciado de abajo está calculado para que ocupe
  * el mismo ancho que LA LUZ.
  */
-export function Wordmark({ size = "md", className = "" }: { size?: keyof typeof SIZES; className?: string }) {
+export function Wordmark({ size = "md", className = "", subtitulo = false }: { size?: keyof typeof SIZES; className?: string; subtitulo?: boolean }) {
   const s = SIZES[size];
   return (
     <span className={`inline-flex flex-col leading-none ${s.gap} ${className}`}>
-      <span className={`titulo tracking-[0.04em] whitespace-nowrap uppercase ${s.top}`}>La Luz</span>
+      <span className={`titulo tracking-[0.04em] whitespace-nowrap uppercase ${s.top}`}>Luz</span>
       <span className={`font-semibold whitespace-nowrap text-oro-500 uppercase ${s.bottom}`}>Del Tiempo</span>
+      {subtitulo && <span className="mt-1 whitespace-nowrap text-[10px] italic normal-case tracking-normal text-niebla-300">Una luz que ilumina tu camino.</span>}
     </span>
   );
 }
 
-export function Logo({ size = "md" }: { size?: "md" | "lg" }) {
+export function Logo({ size = "md", subtitulo = false }: { size?: "md" | "lg"; subtitulo?: boolean }) {
   const big = size === "lg";
   return (
     <span className="flex items-center gap-2.5" role="img" aria-label="Luz del Tiempo">
       <LogoMark className={big ? "h-20 w-20" : "h-12 w-12"} sizes={big ? "80px" : "48px"} />
-      <Wordmark size={big ? "lg" : "md"} />
+      <Wordmark size={big ? "lg" : "md"} subtitulo={subtitulo} />
     </span>
   );
 }

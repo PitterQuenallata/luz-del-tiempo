@@ -624,7 +624,7 @@ export const luzApi = {
   moverPistas(emisoraId: string, input: PistasCarpetaInput) { return request<{ movidas: number }>(`/api/v1/radio/estaciones/${emisoraId}/pistas/carpeta`, { method: 'POST', body: json(input) }); },
   borrarPista(id: string) { return request(`/api/v1/radio/pistas/${id}`, { method: 'DELETE' }); },
   /** Lo que suena ahora en la estación (o null si no hay dato). */
-  async getAhoraSuena(estacionId: string): Promise<{ ahora: { titulo: string; artista: string; lista: string; inicio: number | null; siguienteLista?: string | null } | null }> {
+  async getAhoraSuena(estacionId: string): Promise<{ ahora: { titulo: string; artista: string; lista: string; inicio: number | null; archivo?: string; siguienteLista?: string | null } | null; recientes: { inicio: string; titulo: string; artista: string; lista: string; archivo: string }[] }> {
     return request(`/api/v1/radio/estaciones/${estacionId}/ahora`);
   },
   /** Sistema (superadmin): tareas de fondo y copias de seguridad */

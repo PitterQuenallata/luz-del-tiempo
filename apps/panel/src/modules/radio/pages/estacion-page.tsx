@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useParams } from '@tanstack/react-router';
 import { ArrowDown, ArrowUp, Blend, CalendarClock, Copy, GripVertical, Headphones, ListMusic, ListOrdered, Plus, Radio, Shuffle, SkipForward, X } from 'lucide-react';
@@ -21,7 +21,7 @@ import { useSession } from '../../auth/hooks/use-session';
 import { irA } from '../../gestion/lib/navegar';
 import { SelectField } from '../../usuarios/components/select-field';
 import { ErrorCampo, ModoEdicion } from '../../contenido/components/dialogo-contenido';
-import { useMutation } from '@tanstack/react-query';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useAhoraSuena, useLocutores, usePistas, usePlaylists, useProceso, useServicioRadio, useTransmision } from '../hooks/use-radio';
 import { CamposTransmision, DatoTransmision, copiarTexto, useFormularioTransmision } from '../components/transmision-dialog';
 import { LocutoresDialog } from '../components/locutores-dialog';
@@ -143,23 +143,60 @@ const Resumen: React.FC<{ estacion: ApiEmisora; cambiarPestana: (p: Pestana) => 
   const playlists = usePlaylists(estacion.id);
   const pistas = usePistas(estacion.id);
   const transmision = useTransmision(estacion.id, 5000);
-  const ahora = useAhoraSuena(estacion.id);
+  // Tras pedir un salto, la tarjeta espera el cambio y consulta cada segundo (hasta 20 s)
+  const [espera, setEspera] = useState<{ desde: string; tipo: 'cancion' | 'lista' } | null>(null);
+  const ahora = useAhoraSuena(estacion.id, espera ? 1000 : 5000);
   const proceso = useProceso(estacion.id).data?.proceso ?? null;
-  const recientes = useQuery({ queryKey: ['estacion', estacion.id, 'historial-reciente'], queryFn: () => luzApi.historialEstacion(estacion.id, 5), refetchInterval: 30000 }).data?.pistas ?? [];
+  const recientes = ahora.data?.recientes ?? [];
   const reiniciarServicio = useMutation({
     mutationFn: (servicio: 'icecast' | 'autodj') => luzApi.reiniciarServicio(estacion.id, servicio),
     onSuccess: () => pillToast.success('Servicio reiniciado', 'Solo esta estación; las demás siguen al aire.'),
     onError: () => pillToast.error('No se pudo reiniciar', 'La radio no responde o la emisora está apagada.'),
   });
-  const saltar = useMutacionGestion((id: string) => luzApi.saltarCancion(id), 'Siguiente canción', 'No se pudo cambiar la canción');
-  const saltarLista = useMutacionGestion((id: string) => luzApi.saltarLista(id), 'Siguiente lista de reproducción', 'No se pudo cambiar la lista');
+  const qc = useQueryClient();
+  const fallarSalto = (mensaje: string) => {
+    setEspera(null);
+    pillToast.error('No se pudo cambiar', mensaje);
+  };
+  const saltar = useMutation({
+    mutationFn: (id: string) => luzApi.saltarCancion(id),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['gestion', 'radio', 'ahora', estacion.id] }),
+    onError: () => fallarSalto('La radio no responde o la emisora está apagada.'),
+  });
+  const saltarLista = useMutation({
+    mutationFn: (id: string) => luzApi.saltarLista(id),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['gestion', 'radio', 'ahora', estacion.id] }),
+    onError: () => fallarSalto('La radio no responde o la emisora está apagada.'),
+  });
   const activas = (playlists.data ?? []).filter((p) => p.activa);
   const audiosActivos = activas.reduce((n, p) => n + p.trackIds.length, 0);
   const t = transmision.data?.transmision;
   const vivo = (transmision.data?.radio as { status?: EstadoVivo } | null)?.status;
   const sonando = ahora.data?.ahora ?? null;
+  const claveSonando = sonando ? `${sonando.archivo ?? sonando.titulo}|${sonando.inicio ?? ''}` : '';
   const autodjOn = t?.autodjEnabled ?? estacion.autodjEnabled;
   const enAire = Boolean(vivo?.online);
+  // Cuando cambia lo que suena, se cierra la espera y se avisa
+  useEffect(() => {
+    if (!espera || !sonando) return;
+    if (claveSonando !== espera.desde) {
+      pillToast.success('Suena ahora', sonando.titulo || 'Audio sin título');
+      setEspera(null);
+    }
+  }, [claveSonando, espera, sonando]);
+  useEffect(() => {
+    if (!espera) return;
+    const limite = setTimeout(() => {
+      setEspera(null);
+      pillToast.error('La radio no cambió de canción', 'Revisa que la emisora esté al aire.');
+    }, 20000);
+    return () => clearTimeout(limite);
+  }, [espera]);
+  const pedirSalto = (tipo: 'cancion' | 'lista') => {
+    setEspera({ desde: claveSonando, tipo });
+    if (tipo === 'cancion') saltar.mutate(estacion.id);
+    else saltarLista.mutate(estacion.id);
+  };
   const estadoAutodj = !t ? null
     : !autodjOn ? { texto: 'Apagado', variante: 'outline' as const }
     : enAire ? { texto: 'En ejecución', variante: 'success' as const }
@@ -177,57 +214,59 @@ const Resumen: React.FC<{ estacion: ApiEmisora; cambiarPestana: (p: Pestana) => 
       <div className="grid gap-6 lg:grid-cols-2">
         <Card className="border-border">
           <CardHeader className="flex-row flex-wrap items-center justify-between gap-3 space-y-0">
-            <CardTitle className="flex items-center gap-2 text-sm font-semibold"><Headphones className="h-4 w-4" /> Emitiendo</CardTitle>
-            <Badge variant={enAire ? 'success' : 'outline'} className="text-[10px]">{enAire ? `Al aire · ${vivo?.listeners ?? 0} oyente${vivo?.listeners === 1 ? '' : 's'}` : 'Fuera del aire'}</Badge>
+            <CardTitle className="flex items-center gap-2 text-sm font-semibold"><Headphones className="h-4 w-4" /> Al aire ahora</CardTitle>
+            <Badge variant={enAire ? 'success' : 'outline'} className="text-[10px]">{enAire ? `${vivo?.listeners ?? 0} oyente${vivo?.listeners === 1 ? '' : 's'}` : 'Fuera del aire'}</Badge>
           </CardHeader>
-          <CardContent className="space-y-4">
-            {proceso && (
-              <p className="text-xs text-muted-foreground">
-                Proceso: {proceso.estado === 'en_marcha'
-                  ? `en marcha${proceso.reinicios > 0 ? ` · ${proceso.reinicios} reinicio${proceso.reinicios === 1 ? '' : 's'} desde que arrancó` : ''}`
-                  : proceso.estado === 'fallo'
-                    ? 'falló al arrancar y dejó de reintentar: revisa los registros de la radio (Sistema → Registros)'
+          <CardContent className="space-y-5">
+            {!enAire && <p className="text-sm text-muted-foreground">La estación no está al aire.</p>}
+            {enAire && !sonando && <p className="text-sm text-muted-foreground">Al aire, sin información de la pista todavía.</p>}
+            {enAire && sonando && (
+              <div className="space-y-1">
+                <p className="text-xl font-semibold leading-tight">{sonando.titulo || 'Audio sin título'}</p>
+                {sonando.artista && <p className="text-sm text-muted-foreground">{sonando.artista}</p>}
+                <p className="text-xs text-muted-foreground">
+                  {sonando.lista ? `De la lista «${sonando.lista}»` : 'Locutor en vivo o programa'}
+                  {sonando.inicio ? ` · empezó ${tiempoDesde(sonando.inicio)}` : ''}
+                </p>
+              </div>
+            )}
+            {espera && (
+              <p className="rounded-lg bg-primary/10 px-3 py-2 text-xs text-primary">
+                {espera.tipo === 'cancion' ? 'Saltando la canción…' : 'Pasando a la siguiente lista…'} El cambio se oye en unos segundos.
+              </p>
+            )}
+            <div className="flex flex-wrap gap-2">
+              <Button type="button" variant="outline" size="sm" className="text-xs" disabled={!enAire || Boolean(espera)} onClick={() => pedirSalto('cancion')}>
+                <SkipForward className="mr-1 h-3.5 w-3.5" /> Saltar canción
+              </Button>
+              <Button type="button" variant="outline" size="sm" className="text-xs" disabled={!enAire || !sonando?.lista || Boolean(espera)} onClick={() => pedirSalto('lista')}>
+                <ListMusic className="mr-1 h-3.5 w-3.5" /> Pasar a la siguiente lista
+              </Button>
+            </div>
+            {sonando?.siguienteLista && <p className="text-xs text-muted-foreground">Después: lista «{sonando.siguienteLista}»</p>}
+            {recientes.length > 0 && (
+              <div className="space-y-1.5 border-t border-border pt-3">
+                <p className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground">Historial</p>
+                {recientes.map((r, i) => (
+                  <div key={`${r.inicio}-${i}`} className="flex items-baseline gap-2 text-xs">
+                    <span className="w-11 shrink-0 whitespace-nowrap font-mono text-muted-foreground">{new Date(r.inicio).toLocaleTimeString('es-BO', { timeZone: 'America/La_Paz', hour: '2-digit', minute: '2-digit', hour12: false })}</span>
+                    <span className="min-w-0 flex-1 truncate">
+                      {r.titulo}{r.artista && <span className="text-muted-foreground"> · {r.artista}</span>}
+                    </span>
+                    {i === 0 && enAire && <Badge variant="success" className="text-[10px]">Ahora</Badge>}
+                  </div>
+                ))}
+              </div>
+            )}
+            {proceso && proceso.estado !== 'en_marcha' && (
+              <p className="text-xs text-red-400">
+                Proceso: {proceso.estado === 'fallo'
+                  ? 'falló al arrancar y dejó de reintentar: revisa los registros de la radio (Sistema → Registros)'
                   : proceso.estado === 'reiniciando'
                     ? `reiniciando (último código de salida: ${proceso.ultimoCodigo ?? 'desconocido'})`
                     : 'sin proceso: la emisora está apagada o la radio no responde'}
               </p>
             )}
-            {recientes.length > 0 && (
-              <div className="space-y-1 border-t border-border pt-3">
-                <p className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground">Últimas canciones</p>
-                {recientes.map((r, i) => (
-                  <p key={`${r.inicio}-${i}`} className="truncate text-xs">
-                    <span className="font-mono text-muted-foreground">{new Date(r.inicio).toLocaleTimeString('es-BO', { timeZone: 'America/La_Paz', hour: '2-digit', minute: '2-digit' })}</span>{' '}
-                    {r.titulo || r.archivo || '—'}{r.artista ? <span className="text-muted-foreground"> · {r.artista}</span> : null}
-                  </p>
-                ))}
-              </div>
-            )}
-            {!enAire && <p className="text-sm text-muted-foreground">La estación no está al aire.</p>}
-            {enAire && !sonando && <p className="text-sm text-muted-foreground">Al aire, sin información de la pista todavía.</p>}
-            {enAire && sonando && (
-              <div className="space-y-1">
-                <p className="text-lg font-semibold">{sonando.titulo || 'Audio sin título'}</p>
-                {sonando.artista && <p className="text-sm text-muted-foreground">{sonando.artista}</p>}
-                <p className="text-xs text-muted-foreground">
-                  {sonando.lista ? `Lista: ${sonando.lista}` : 'Locutor en vivo o programa'}
-                  {sonando.inicio ? ` · empezó ${tiempoDesde(sonando.inicio)}` : ''}
-                </p>
-                <p className="text-xs text-muted-foreground">
-                  Siguiente lista: {sonando.siguienteLista ?? 'no hay otra lista en la rotación'}
-                </p>
-                <p className="text-xs text-muted-foreground">La siguiente canción se elige al terminar la actual.</p>
-              </div>
-            )}
-            <div className="flex flex-wrap gap-2">
-              <Button type="button" variant="outline" size="sm" className="text-xs" disabled={!enAire || saltar.isPending || saltarLista.isPending} onClick={() => saltar.mutate(estacion.id)}>
-                <SkipForward className="mr-1 h-3.5 w-3.5" /> Siguiente canción
-              </Button>
-              <Button type="button" variant="outline" size="sm" className="text-xs" disabled={!enAire || !sonando?.lista || saltar.isPending || saltarLista.isPending} onClick={() => saltarLista.mutate(estacion.id)}>
-                <ListMusic className="mr-1 h-3.5 w-3.5" /> Siguiente lista de reproducción
-              </Button>
-            </div>
-            <p className="text-[11px] text-muted-foreground">Se actualiza sola cada 5 segundos.</p>
           </CardContent>
         </Card>
 

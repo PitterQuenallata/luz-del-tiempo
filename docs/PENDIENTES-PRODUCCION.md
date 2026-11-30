@@ -35,6 +35,10 @@ Se cierra cuando haya acceso SSH al servidor. Lo demás de la radio está en `do
 - [ ] `GET /api/v1/roles/yo` no lo usa ninguna app (el panel usa `/api/v1/me`). Candidato a borrar; no se ha borrado.
 - Todo lo demás de la API tiene consumidor: el panel usa 125 de sus rutas, la web y la app móvil las rutas públicas, y el emisor sus rutas de sesión, emisoras, transmisiones y actualizaciones.
 
+## Radio: AutoDJ (motor) por revisar (pedido 2026-11-29)
+
+- [ ] «Saltar canción», «Siguiente lista» y la lista de reproducción en el motor del AutoDJ: revisar que el salto cambie a la siguiente pista y a la lista correcta, y que la lista programada y la rotación no se crucen tras un salto.
+
 ## Radio: pendientes de estabilidad (revisado el 2026-11-26)
 
 - [ ] Memoria: cada emisora cuesta 230–280 MB. Medido con 3 (585 MiB de 1,5 GiB). Medir con 6 y decidir el límite del contenedor o repartir en varios.

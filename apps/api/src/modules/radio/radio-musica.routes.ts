@@ -571,26 +571,46 @@ radioMusicaRoutes.get('/estaciones/:id/proceso', ACCESO, async (c) => {
   }
 });
 
-// Ahora suena en la estación (pista, artista, lista de origen). Si la radio no responde, no hay dato.
+// Ahora suena en la estación (pista, artista, lista de origen) y las últimas pistas, leídas en vivo de la radio.
+// Si la radio no responde, no hay dato.
 radioMusicaRoutes.get('/estaciones/:id/ahora', ACCESO, async (c) => {
   const acceso = await estacionParaRuta(c, c.req.param('id') as string);
   if (acceso instanceof Response) return acceso;
+  const e = acceso.estacion;
   try {
-    const r = await radioApi<{ ahora: { titulo: string; artista: string; lista: string; inicio: number | null; archivo?: string; siguienteLista?: string | null } | null }>(`/v1/stations/${acceso.estacion.slug}/ahora`);
-    const ahora = r.ahora;
-    if (!ahora) return c.json({ ahora: null });
+    const r = await radioApi<{ ahora: { titulo: string; artista: string; lista: string; inicio: number | null; archivo?: string; siguienteLista?: string | null } | null }>(`/v1/stations/${e.slug}/ahora`);
+    const h0 = await radioApi<{ pistas: { inicio: number; titulo: string; artista: string; lista: string; archivo: string }[] }>(`/v1/historial/${e.slug}?limite=8`).catch(() => ({ pistas: [] }));
+    // El historial trae la ruta completa del audio en la radio; en la base el archivo es solo su nombre
+    const h = { pistas: h0.pistas.map((f) => ({ ...f, archivo: f.archivo.split('/').pop() ?? f.archivo })) };
     // Los audios suelen no traer etiquetas: el título y artista son los de la base de datos (pista de la estación o de la emisora)
-    if (ahora.archivo && !ahora.titulo) {
-      const [pista] = await db
-        .select({ title: stationTracks.title, artist: stationTracks.artist })
-        .from(stationTracks)
-        .where(and(eq(stationTracks.storageKey, ahora.archivo), or(eq(stationTracks.stationId, acceso.estacion.id), eq(stationTracks.radioId, acceso.estacion.radioId))))
-        .limit(1);
-      if (pista) return c.json({ ahora: { ...ahora, titulo: pista.title, artista: pista.artist ?? '' } });
-    }
-    return c.json({ ahora });
+    const archivos = [...new Set([r.ahora?.archivo?.split('/').pop(), ...h.pistas.map((f) => f.archivo)].filter((a): a is string => Boolean(a)))];
+    const enBase = archivos.length
+      ? await db
+          .select({ storageKey: stationTracks.storageKey, title: stationTracks.title, artist: stationTracks.artist })
+          .from(stationTracks)
+          .where(and(inArray(stationTracks.storageKey, archivos), or(eq(stationTracks.stationId, e.id), eq(stationTracks.radioId, e.radioId))))
+      : [];
+    const datosDe = (archivo: string) => enBase.find((x) => x.storageKey === archivo);
+    const ahora = r.ahora;
+    const archivoAhora = ahora?.archivo?.split('/').pop();
+    const ahoraCompleto = ahora && (!ahora.titulo && !ahora.artista && !ahora.lista
+      ? null
+      : archivoAhora && !ahora.titulo && datosDe(archivoAhora)
+        ? { ...ahora, archivo: archivoAhora, titulo: datosDe(archivoAhora)!.title, artista: datosDe(archivoAhora)!.artist ?? '' }
+        : { ...ahora, archivo: archivoAhora });
+    const recientes = h.pistas.slice().reverse().map((f) => {
+      const base = datosDe(f.archivo);
+      return {
+        inicio: new Date(f.inicio * 1000).toISOString(),
+        titulo: f.titulo || base?.title || f.archivo.replace(/\.[^.]+$/, ''),
+        artista: f.artista || base?.artist || '',
+        lista: f.lista,
+        archivo: f.archivo,
+      };
+    });
+    return c.json({ ahora: ahoraCompleto ?? null, recientes });
   } catch {
-    return c.json({ ahora: null });
+    return c.json({ ahora: null, recientes: [] });
   }
 });
 
