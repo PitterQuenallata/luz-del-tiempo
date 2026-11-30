@@ -1,12 +1,12 @@
 import { Ionicons } from '@expo/vector-icons';
-import { setAudioModeAsync, useAudioPlayer, useAudioPlayerStatus } from 'expo-audio';
 import { LinearGradient } from 'expo-linear-gradient';
-import { useEffect, useState } from 'react';
-import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import { useEffect } from 'react';
+import { ActivityIndicator, Image, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Cuerpo, Etiqueta, Titulo } from '@/components/ui/Tipo';
 import { colores, fuentes } from '@/lib/theme';
-import { enlaceDe, type Calidad, type ScheduleItem, type Station } from '@/lib/types';
+import { useRadio } from '@/lib/radio';
+import { enlaceDe, type ScheduleItem, type Station } from '@/lib/types';
 
 type Props = {
   emisora: Station;
@@ -15,44 +15,36 @@ type Props = {
 };
 
 /**
- * Reproductor de la emisora elegida. Sin enlace de audio (streamUrl vacío) el botón
- * queda deshabilitado: la app no reproduce nada de prueba.
+ * Tarjeta de la emisora elegida. El audio es el reproductor global de la app (lib/radio): sigue sonando
+ * en otras pestañas, en segundo plano y con la pantalla bloqueada. Sin enlace de audio, el botón queda deshabilitado.
  */
-export function Reproductor({ emisora, programaActual, enVivo }: Props) {
-  const [calidad, setCalidad] = useState<Calidad>('auto');
-  const enlace = enlaceDe(emisora, calidad);
-  const conAudio = enlace.length > 0;
-  const reproductor = useAudioPlayer(conAudio ? { uri: enlace } : null);
-  const estado = useAudioPlayerStatus(reproductor);
+export function Reproductor({ emisora, programaActual, enVivo, escucharAlAbrir }: Props & { escucharAlAbrir?: boolean }) {
+  const radio = useRadio();
+  const { calidad } = radio;
+  const conAudio = enlaceDe(emisora, calidad).length > 0;
+  const esta = radio.emisora?.slug === emisora.slug;
+  const sonando = esta && radio.sonando;
+  const cargando = esta && radio.cargando;
 
+  // Lo que muestra la notificación del sistema: el programa del momento de la emisora que suena
   useEffect(() => {
-    setAudioModeAsync({ playsInSilentMode: true, shouldPlayInBackground: true }).catch(() => {});
-  }, []);
+    if (esta) radio.ponerInfo({ programa: programaActual?.programName ?? null, conductor: programaActual?.host ?? null });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [esta, programaActual?.programName, programaActual?.host]);
 
-  // En radio en vivo no hay pausa: al pausar, el audio quedaba atrás y al seguir sonaba viejo.
-  // «Parar» corta y, al volver a escuchar, se recarga el directo para entrar al tiempo real.
-  const [recargar, setRecargar] = useState(true);
-
-  const parar = () => {
-    reproductor.pause();
-    setRecargar(true);
-  };
-
-  const escuchar = () => {
-    if (recargar) {
-      reproductor.replace({ uri: enlace });
-      setRecargar(false);
-    }
-    reproductor.play();
-  };
+  // Desde un aviso de «en vivo»: empieza a sonar al abrir
+  useEffect(() => {
+    if (escucharAlAbrir && conAudio && !sonando) radio.escuchar(emisora);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [escucharAlAbrir, emisora.slug]);
 
   const alternar = () => {
     if (!conAudio) return;
-    if (estado.playing) parar();
-    else escuchar();
+    if (sonando || cargando) radio.detener();
+    else radio.escuchar(emisora);
   };
 
-  const etiquetaBoton = !conAudio ? 'Transmisión por confirmar' : estado.playing ? 'Parar' : 'Escuchar en vivo';
+  const etiquetaBoton = !conAudio ? 'Transmisión por confirmar' : cargando ? 'Conectando…' : sonando ? 'Detener' : 'Escuchar en vivo';
 
   return (
     <LinearGradient
@@ -93,7 +85,7 @@ export function Reproductor({ emisora, programaActual, enVivo }: Props) {
                 key={op.id}
                 accessibilityRole="radio"
                 accessibilityState={{ checked: elegida }}
-                onPress={() => setCalidad(op.id)}
+                onPress={() => radio.cambiarCalidad(op.id)}
                 style={[styles.calidad, elegida && styles.calidadElegida]}>
                 <Text style={[styles.calidadTexto, elegida && styles.calidadTextoElegido]}>{op.texto}</Text>
               </Pressable>
@@ -108,11 +100,11 @@ export function Reproductor({ emisora, programaActual, enVivo }: Props) {
         accessibilityRole="button"
         accessibilityLabel={etiquetaBoton}
         style={({ pressed }) => [styles.boton, !conAudio && styles.botonDeshabilitado, pressed && styles.botonPresionado]}>
-        <Ionicons
-          name={!conAudio ? 'time-outline' : estado.playing ? 'stop' : 'play'}
-          size={20}
-          color={conAudio ? colores.noche900 : colores.niebla100}
-        />
+        {cargando ? (
+          <ActivityIndicator color={colores.noche900} />
+        ) : (
+          <Ionicons name={!conAudio ? 'time-outline' : sonando ? 'stop' : 'play'} size={20} color={conAudio ? colores.noche900 : colores.niebla100} />
+        )}
         <Text style={[styles.botonTexto, !conAudio && styles.botonTextoDeshabilitado]}>{etiquetaBoton}</Text>
       </Pressable>
     </LinearGradient>

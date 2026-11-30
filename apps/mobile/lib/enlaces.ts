@@ -26,8 +26,9 @@ export function rutaEnApp(rutaWeb: string): string | null {
     case undefined:
     case 'radio':
       return '/';
+    // Un aviso de «en vivo» lleva a la emisora y empieza a sonar (el aviso dice «Toca para escuchar»)
     case 'emisora':
-      return slug ? `/?emisora=${encodeURIComponent(slug)}` : '/';
+      return slug ? `/?emisora=${encodeURIComponent(slug)}&escuchar=1` : '/';
     case 'programacion': {
       const dia = parametros.get('dia') ?? parametros.get('day');
       return dia ? `/programacion?dia=${dia}` : '/programacion';

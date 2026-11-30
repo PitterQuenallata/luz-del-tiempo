@@ -10,6 +10,7 @@ import { colores } from '@/lib/theme';
 import { ActualizacionApp } from '@/components/ActualizacionApp';
 import { registrarAvisosPush } from '@/lib/push';
 import { abrirEnlace } from '@/lib/enlaces';
+import { RadioProvider } from '@/lib/radio';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { CLAVE_BIENVENIDA } from '@/lib/bienvenida';
 
@@ -60,9 +61,12 @@ export default function RootLayout() {
       .catch(() => undefined);
   }, []);
 
-  // Avisos con la app cerrada: pide permiso y registra el teléfono (una vez; si falla, la app sigue igual)
+  // Avisos con la app cerrada: el permiso se pide en el último paso de la bienvenida (después de explicar para qué).
+  // Quien ya la vio solo vuelve a registrar el token (no pregunta de nuevo si no dio permiso; si falla, la app sigue igual).
   useEffect(() => {
-    registrarAvisosPush().catch(() => undefined);
+    AsyncStorage.getItem(CLAVE_BIENVENIDA)
+      .then((vista) => { if (vista) return registrarAvisosPush({ preguntar: false }); })
+      .catch(() => undefined);
   }, []);
 
   // Al tocar una notificación (con la app cerrada o en segundo plano): abre su sección, o el centro de avisos
@@ -83,6 +87,7 @@ export default function RootLayout() {
   return (
     <QueryClientProvider client={clienteConsultas}>
       <ThemeProvider value={tema}>
+        <RadioProvider>
         <ActualizacionApp />
         <Stack
           screenOptions={{
@@ -93,6 +98,7 @@ export default function RootLayout() {
           }}>
           <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
         </Stack>
+        </RadioProvider>
       </ThemeProvider>
     </QueryClientProvider>
   );

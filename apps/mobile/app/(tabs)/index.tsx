@@ -17,7 +17,7 @@ export default function RadioScreen() {
   const envivo = useQuery({ queryKey: ['live'], queryFn: api.live, refetchInterval: 60_000 });
 
   // ?emisora=slug: llega desde un aviso o un enlace de la web (/emisora/:slug)
-  const { emisora: emisoraParam } = useLocalSearchParams<{ emisora?: string }>();
+  const { emisora: emisoraParam, escuchar } = useLocalSearchParams<{ emisora?: string; escuchar?: string }>();
   const [elegida, setElegida] = useState<string | null>(emisoraParam ?? null);
   useEffect(() => {
     if (emisoraParam) setElegida(emisoraParam);
@@ -47,7 +47,7 @@ export default function RadioScreen() {
 
   return (
     <ScrollView contentContainerStyle={styles.contenido}>
-      <Reproductor emisora={emisora} programaActual={programaActual} enVivo={!!envivo.data?.isLive} />
+      <Reproductor emisora={emisora} programaActual={programaActual} enVivo={!!envivo.data?.isLive} escucharAlAbrir={escuchar === '1' && emisora.slug === emisoraParam} />
 
       <View style={styles.bloque}>
         <Titulo>Emisoras</Titulo>

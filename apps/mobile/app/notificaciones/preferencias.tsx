@@ -10,9 +10,11 @@ export default function Preferencias() {
   const avisos = useAvisos();
   const guardar = useGuardarTipos();
   const [elegidos, setElegidos] = useState<TipoAviso[] | null>(null);
-  const actuales = elegidos ?? avisos.data?.tipos ?? [];
+  const obligatorios = TIPOS.filter((t) => t.obligatorio).map((t) => t.valor);
+  const actuales = [...new Set([...(elegidos ?? avisos.data?.tipos ?? []), ...obligatorios])];
 
   const cambiar = (tipo: TipoAviso, activo: boolean) => {
+    if (obligatorios.includes(tipo)) return;
     const nuevos = activo ? [...actuales, tipo] : actuales.filter((t) => t !== tipo);
     setElegidos(nuevos);
     guardar.mutate(nuevos);
@@ -32,6 +34,8 @@ export default function Preferencias() {
             <Switch
               value={actuales.includes(t.valor)}
               onValueChange={(v) => cambiar(t.valor, v)}
+              disabled={t.obligatorio}
+              accessibilityHint={t.obligatorio ? 'Siempre activo' : undefined}
               trackColor={{ true: colores.oro500, false: colores.noche800 }}
             />
           </View>

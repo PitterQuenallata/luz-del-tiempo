@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { colores, fuentes } from '@/lib/theme';
+import { MiniReproductor } from './MiniReproductor';
 
 type Icono = React.ComponentProps<typeof Ionicons>['name'];
 
@@ -32,6 +33,14 @@ export function BarraNavegacion({ state, emitter, navigateToTab }: BottomTabBarP
 
   return (
     <View pointerEvents="box-none" style={[styles.contenedor, { bottom: Math.max(insets.bottom, 12) + 4 }]}>
+      {activa !== 'index' ? (
+        <MiniReproductor
+          onAbrir={() => {
+            const radio = state.routes.find((r) => r.name === 'index');
+            if (radio) navigateToTab(radio.key);
+          }}
+        />
+      ) : null}
       <View style={styles.barra}>
         {ITEMS.map((item) => {
           const ruta = state.routes.find((r) => r.name === item.nombre);

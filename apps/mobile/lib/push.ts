@@ -9,10 +9,10 @@ import { idDispositivo } from './notificaciones';
  * Pide permiso para avisos y manda el token de Firebase de este teléfono a la API.
  * Si la persona no da permiso, la app sigue funcionando: solo el centro de notificaciones.
  */
-export async function registrarAvisosPush(): Promise<void> {
+export async function registrarAvisosPush({ preguntar = true }: { preguntar?: boolean } = {}): Promise<void> {
   if (!Device.isDevice) return;
   let estado = (await Notifications.getPermissionsAsync()).status;
-  if (estado !== 'granted') estado = (await Notifications.requestPermissionsAsync()).status;
+  if (estado !== 'granted' && preguntar) estado = (await Notifications.requestPermissionsAsync()).status;
   if (estado !== 'granted') return;
 
   const token = await Notifications.getDevicePushTokenAsync();

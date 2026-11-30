@@ -3,10 +3,11 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { API_URL } from './api';
 
 export type TipoAviso = 'noticia' | 'agenda' | 'radio' | 'general';
-export const TIPOS: { valor: TipoAviso; texto: string; descripcion: string }[] = [
+// obligatorio: siempre llega (las transmisiones en vivo); no se puede apagar en la app ni en el servidor
+export const TIPOS: { valor: TipoAviso; texto: string; descripcion: string; obligatorio?: boolean }[] = [
+  { valor: 'radio', texto: 'Radio en vivo', descripcion: 'Cuando empieza una transmisión en vivo. Siempre activo.', obligatorio: true },
   { valor: 'noticia', texto: 'Noticias', descripcion: 'Cuando publiquemos una noticia nueva' },
   { valor: 'agenda', texto: 'Agenda', descripcion: 'Actividades y eventos nuevos' },
-  { valor: 'radio', texto: 'Radio en vivo', descripcion: 'Cuando empiece una transmisión' },
   { valor: 'general', texto: 'Avisos generales', descripcion: 'Mensajes del ministerio' },
 ];
 
