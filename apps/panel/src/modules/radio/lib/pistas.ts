@@ -3,6 +3,25 @@ import type { ApiPista } from '../../../shared/api/luz-api';
 // Lógica de metadatos de los audios. Un audio "sin datos" no muestra «Desconocido»:
 // muestra en rojo lo que falta y el nombre del archivo, y el resto se marca como opcional.
 
+/**
+ * Nombre con el que la radio guarda un archivo (igual que nombreSeguro en la radio-api): sin acentos ni
+ * caracteres raros. Con `aMp3`, un WAV/FLAC que se convertirá queda con extensión .mp3.
+ */
+export function nombreEnRadio(original: string, aMp3 = false): string {
+  const ext = (original.match(/\.[^.]+$/)?.[0] ?? '').toLowerCase();
+  const base = original
+    .slice(0, original.length - ext.length)
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-zA-Z0-9._ -]/g, '')
+    .trim()
+    .slice(0, 100) || 'audio';
+  return `${base}${aMp3 && /^\.(wav|flac)$/.test(ext) ? '.mp3' : ext}`;
+}
+
+/** Nombre sin extensión y en minúsculas: «Full Track.mp3» y «Full Track.wav» son el mismo audio en otro formato. */
+export const raizDeNombre = (nombre: string) => nombre.replace(/\.[^.]+$/, '').trim().toLowerCase();
+
 /** Nombre del archivo sin extensión (lo que queda cuando no hay etiquetas). */
 export const nombreDeArchivo = (p: Pick<ApiPista, 'storageKey'>) => p.storageKey.replace(/\.[^.]+$/, '');
 

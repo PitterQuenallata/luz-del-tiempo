@@ -13,7 +13,7 @@ import { SelectField } from '../../usuarios/components/select-field';
 import { useMutacionGestion } from '../../gestion/hooks/use-gestion';
 import { usePistas } from '../hooks/use-radio';
 import { PistaMetadatosDialog } from '../components/pista-metadatos-dialog';
-import { duracion, etiquetaCarpeta, faltantes, megas, nombreDeArchivo, tituloReal } from '../lib/pistas';
+import { duracion, etiquetaCarpeta, faltantes, megas, nombreDeArchivo, nombreEnRadio, raizDeNombre, tituloReal } from '../lib/pistas';
 
 // Biblioteca de audios de la EMISORA: subir, ponerlos en carpetas y completar sus datos.
 // La API sirve el archivo de la emisora a través de cualquiera de sus estaciones.
@@ -147,12 +147,61 @@ export const BibliotecaArchivos: React.FC<{ emisora: ApiEmisora; destino: Archiv
     abortRef.current?.abort();
   };
 
+  /**
+   * Repetidos: audios que ya están en Medios (mismo nombre, o el mismo audio en otro formato: «X.mp3» y «X.wav»)
+   * o que vienen dos veces en la misma subida. Devuelve los índices repetidos y con qué se repiten.
+   */
+  const buscarRepetidos = (archivos: Soltado[]) => {
+    const existentes = new Map(pistas.map((p) => [raizDeNombre(p.storageKey), p.storageKey]));
+    const enLote = new Map<string, string>();
+    const repetidos: { i: number; con: string }[] = [];
+    archivos.forEach((s, i) => {
+      const raiz = raizDeNombre(nombreEnRadio(s.file.name));
+      const ya = existentes.get(raiz) ?? enLote.get(raiz);
+      if (ya) repetidos.push({ i, con: ya });
+      else enLote.set(raiz, s.file.name);
+    });
+    return repetidos;
+  };
+
   const subir = async (archivos: Soltado[]) => {
     cancelarRef.current = false;
-    const validos = archivos.filter((s) => EXTENSIONES_AUDIO.test(s.file.name));
+    // «._archivo» y «.DS_Store» son archivos ocultos que crea macOS al copiar carpetas: no son audio, se ignoran en silencio
+    archivos = archivos.filter((s) => !s.file.name.startsWith('.'));
+    let validos = archivos.filter((s) => EXTENSIONES_AUDIO.test(s.file.name));
     const rechazados = archivos.length - validos.length;
     if (rechazados) pillToast.error(`${rechazados} archivo${rechazados === 1 ? '' : 's'} no son audio`, 'Se aceptan mp3, ogg, opus, m4a, aac, flac y wav.');
     if (!validos.length) return;
+    // Antes de subir: ¿hay repetidos? Por defecto se omiten; subirlos igual es una decisión aparte (quedan como «Nombre (2)»)
+    const repetidos = buscarRepetidos(validos);
+    if (repetidos.length) {
+      const lista = repetidos.slice(0, 4).map((r) => `«${validos[r.i].file.name}»`).join(', ') + (repetidos.length > 4 ? ` y ${repetidos.length - 4} más` : '');
+      const nuevos = validos.length - repetidos.length;
+      const omitir = await confirmar({
+        type: 'warning',
+        title: `${repetidos.length} audio${repetidos.length === 1 ? '' : 's'} ya ${repetidos.length === 1 ? 'está' : 'están'} en Medios`,
+        text: `${lista}${repetidos.length === 1 ? ' ya existe' : ' ya existen'} (mismo nombre o el mismo audio en otro formato). ${nuevos ? `Se subirán solo los ${nuevos} nuevos.` : 'No hay audios nuevos.'}`,
+        confirmText: nuevos ? 'Omitir repetidos' : 'No subir nada',
+        cancelText: 'Subir igual…',
+      });
+      if (omitir) {
+        const fuera = new Set(repetidos.map((r) => r.i));
+        validos = validos.filter((_, i) => !fuera.has(i));
+        if (!validos.length) {
+          pillToast.success('Nada que subir', 'Todos los audios ya estaban en Medios.');
+          return;
+        }
+      } else {
+        const igual = await confirmar({
+          type: 'warning',
+          title: '¿Subir también los repetidos?',
+          text: 'Se guardan con otro nombre («Nombre (2)») y quedan dos copias del mismo audio en Medios.',
+          confirmText: 'Subir igual con otro nombre',
+          cancelText: 'No subir nada',
+        });
+        if (!igual) return;
+      }
+    }
     const ids = validos.map((_, i) => `${Date.now()}-${i}`);
     setCola((c) => [...c, ...validos.map((s, i) => ({ id: ids[i], nombre: s.carpeta ? `${s.carpeta}/${s.file.name}` : s.file.name, estado: 'subiendo' as const }))]);
     let listos = 0;
