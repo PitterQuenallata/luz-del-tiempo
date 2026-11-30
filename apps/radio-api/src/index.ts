@@ -254,12 +254,28 @@ app.get('/v1/stations/:slug/ahora', async (c) => {
   const e = (await leerEstaciones()).find((s) => s.slug === slug);
   if (!e) return c.json({ error: 'no_existe' }, 404);
   try {
-    const [titulo = '', artista = '', lista = '', inicio = '', archivo = ''] = (await readFile(path.join(config.configDir, 'ahora', `${slug}.txt`), 'utf8')).split('\n');
+    const [titulo = '', artista = '', lista = '', inicio = '', archivo = '', pos = '', total = ''] = (await readFile(path.join(config.configDir, 'ahora', `${slug}.txt`), 'utf8')).split('\n');
     // Sin título ni artista (audios sin etiquetas) todavía se sabe qué lista suena
     if (!titulo && !artista && !lista) return c.json({ ahora: null });
     const segundos = Number(inicio);
-    const siguienteLista = await siguienteDeRotacion(e, lista);
-    return c.json({ ahora: { titulo, artista, lista, inicio: Number.isFinite(segundos) && segundos > 0 ? segundos : null, archivo: archivo.split('/').pop() ?? '', siguienteLista } });
+    // Lo que viene lo escribe el AutoDJ (ahora/<slug>.cola): audio preparado, su lista, la lista que sigue y el programa en su horario
+    const cola = await readFile(path.join(config.configDir, 'ahora', `${slug}.cola`), 'utf8').then((t) => t.split('\n'), () => null);
+    const siguienteLista = cola ? cola[2] || null : await siguienteDeRotacion(e, lista);
+    const n = (v: string) => (Number.isInteger(Number(v)) && Number(v) > 0 ? Number(v) : null);
+    return c.json({
+      ahora: {
+        titulo,
+        artista,
+        lista,
+        inicio: Number.isFinite(segundos) && segundos > 0 ? segundos : null,
+        archivo: archivo.split('/').pop() ?? '',
+        posicion: n(pos),
+        totalLista: n(total),
+        siguienteLista,
+        siguiente: cola?.[0] ? { archivo: cola[0].split('/').pop() ?? '', lista: cola[1] ?? '' } : null,
+        programa: cola?.[3] || null,
+      },
+    });
   } catch {
     return c.json({ ahora: null });
   }
@@ -271,8 +287,10 @@ async function comandoDeEmisora(c: Context, comando: string) {
   const e = (await leerEstaciones()).find((s) => s.slug === slug);
   if (!e) return c.json({ error: 'no_existe' }, 404);
   try {
-    await comandoEmisora(e.slug, e.control_port ?? 0, comando);
-    return c.json({ ok: true });
+    // El AutoDJ responde "ok", "en_vivo" (hay un locutor: no se toca nada) o "una_sola" (no hay otra lista que pueda sonar)
+    const respuesta = await comandoEmisora(e.slug, e.control_port ?? 0, comando);
+    const resultado = respuesta.split('\n')[0]?.trim() || 'ok';
+    return c.json({ ok: resultado === 'ok' || resultado === 'Listo', resultado });
   } catch (err) {
     // Sin proceso (emisora apagada o Liquidsoap caído): la radio no puede obedecer ahora
     if (err instanceof ControlError) return c.json({ error: 'radio_no_responde', motivo: err.motivo }, 503);

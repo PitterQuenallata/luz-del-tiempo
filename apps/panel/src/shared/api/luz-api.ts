@@ -25,6 +25,27 @@ const MENSAJES_ERROR: Record<string, string> = {
 const MENSAJE_SERVIDOR =
   'El servidor no respondió bien. Revisa que la base de datos (Docker) y la API (pnpm dev) estén activas.';
 
+/** Lo que suena en una estación y lo que viene (lo escribe el AutoDJ). */
+export interface ApiAhoraSuena {
+  titulo: string;
+  artista: string;
+  /** Lista de la que viene el audio ('' = locutor en vivo) */
+  lista: string;
+  inicio: number | null;
+  archivo?: string;
+  /** Posición del audio en la pasada de su lista y total de audios de la lista */
+  posicion?: number | null;
+  totalLista?: number | null;
+  /** Duración del audio en segundos (si se conoce) */
+  duracion?: number | null;
+  /** Audio que ya está preparado para sonar después */
+  siguiente?: { titulo: string; artista: string; lista: string } | null;
+  /** Lista que empieza con «Siguiente lista» (null si no hay otra) */
+  siguienteLista?: string | null;
+  /** Lista programada que está en su horario */
+  programa?: string | null;
+}
+
 export class ApiRequestError extends Error {
   public status: number;
 
@@ -624,7 +645,7 @@ export const luzApi = {
   moverPistas(emisoraId: string, input: PistasCarpetaInput) { return request<{ movidas: number }>(`/api/v1/radio/estaciones/${emisoraId}/pistas/carpeta`, { method: 'POST', body: json(input) }); },
   borrarPista(id: string) { return request(`/api/v1/radio/pistas/${id}`, { method: 'DELETE' }); },
   /** Lo que suena ahora en la estación (o null si no hay dato). */
-  async getAhoraSuena(estacionId: string): Promise<{ ahora: { titulo: string; artista: string; lista: string; inicio: number | null; archivo?: string; siguienteLista?: string | null } | null; recientes: { inicio: string; titulo: string; artista: string; lista: string; archivo: string }[] }> {
+  async getAhoraSuena(estacionId: string): Promise<{ ahora: ApiAhoraSuena | null; recientes: { inicio: string; titulo: string; artista: string; lista: string; archivo: string }[] }> {
     return request(`/api/v1/radio/estaciones/${estacionId}/ahora`);
   },
   /** Sistema (superadmin): tareas de fondo y copias de seguridad */

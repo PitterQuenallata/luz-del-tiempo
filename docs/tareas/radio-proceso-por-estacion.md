@@ -224,3 +224,29 @@ Pendiente (lo de producción está en `docs/PENDIENTES-PRODUCCION.md`):
 
 - Puerto de locutores único con reenvío (opción descartada).
 - Siguiente canción exacta en orden aleatorio (no se puede saber antes de terminar la actual).
+
+## Fase 9: AutoDJ con una sola cola, como AzuraCast (HECHA, sin subir a git, 2026-11-29)
+
+Problemas que había:
+- Listas programadas: `playlist(reload=5)` recargaba cada 5 s y volvía al primer audio (no respetaba el orden).
+- «Siguiente lista» saltaba audio por audio, uno por segundo, hasta que cambiaba la lista (se oían trocitos).
+- «Saltar» con locutor en vivo saltaba la fuente en vivo.
+- Cambiar «aleatorio» o el orden de las listas reiniciaba la emisora (iban en `stations.json`).
+- Al entrar un programa sin «interrumpir» sonaba antes un audio más de la rotación (el ya preparado).
+- Editar la lista que suena no se aplicaba hasta la vuelta siguiente.
+
+Cambios:
+- `radio.liq`: función `autodj`: un solo `request.dynamic` por emisora decide audio por audio (programa en su horario → rotación).
+  Dos colas (rotación y programa) con lo que falta y lo que sonó. Cada pedido lleva `luz_lista`, `luz_clave`, `luz_origen`, `luz_pos`, `luz_total`.
+- Todo en caliente: listas, orden y aleatorio en `listas.txt` (`slug/id;nombre;pistas;aleatorio`, el orden de las líneas es el de la rotación).
+  `stations.json → playlists` ya no se lee ni se compara: editar listas no reinicia nada.
+- Lista editada mientras suena: sigue después del audio que SUENA (el preparado vuelve a la cola y se rehace).
+- `saltar` y `siguiente_lista` responden `ok`, `en_vivo` o `una_sola`; con locutor no tocan nada. En un programa, «siguiente lista» lo termina.
+- Posición guardada en `ahora/<slug>.pos` al empezar cada audio: tras un reinicio retoma la lista donde iba.
+- `ahora/<slug>.cola`: audio preparado, su lista, la lista siguiente y el programa en su horario (para el panel).
+- Panel (Resumen → «Al aire ahora»): lista y «Audio N de M», avance del audio, «Después», botones con lo que harán.
+
+Verificado en Docker (2026-11-29): orden exacto en 8 saltos; siguiente lista (también desde el último audio); editar la lista
+que suena (siguiente = el esperado); programa con «interrumpir» entra en ~1 s; «siguiente lista» en un programa vuelve a la
+rotación donde iba; «solo una pista» suena una y vuelve la rotación; cambiar aleatorio: 0 reinicios. `musica` al aire durante
+todo: hueco máximo 0,15–0,18 s y 0 reinicios.

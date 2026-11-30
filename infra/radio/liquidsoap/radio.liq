@@ -8,14 +8,12 @@
 # Orden de prioridad de cada estación (de mayor a menor):
 #   1. Locutor en vivo (harbor). Si conecta, manda.
 #   2. Listas programadas cuando su horario está activo (programas.txt).
-#   3. Listas en la rotación, por turnos, en su orden, con el peso de cada una.
+#   3. Listas en la rotación, por turnos (cada una completa), en el orden de la emisora.
 #   4. Silencio (si no hay nada que sonar).
 #
-# Lo que cambia la estructura del motor (estaciones, mounts, pesos, orden aleatorio) sale de
-# /config/stations.json y reinicia Liquidsoap. Lo que cambia con frecuencia (encender, modo de cada
-# lista, horarios, opciones) sale de estado.txt y programas.txt y se lee cada 2 s, SIN reiniciar.
-# La lista de pistas de cada playlist está en /config/playlists/<estacion>/<id>.m3u
-# y Liquidsoap la recarga cada 5 s: subir o reordenar audios no corta la transmisión.
+# Solo lo de la emisora (mount, calidad, HLS, contraseña, puertos) sale de /config/stations.json y la reinicia.
+# Las listas (cuáles, su orden, aleatorio, audios), horarios y opciones salen de listas.txt, programas.txt,
+# estado.txt y cada /config/playlists/<estacion>/<id>.m3u, y se aplican en caliente SIN reiniciar (ver autodj).
 
 settings.log.stdout := true
 settings.log.file := false
@@ -53,12 +51,10 @@ config_vacia = {stations = [{
     icecast_port = 8000,
     control_port = 8004,
     autodj = false,
-    enabled = false,
-    playlists = [{
-      id = "",
-      shuffle = true
-    }]
+    enabled = false
   }]}
+# Las listas (stations.json → playlists) ya no se leen de aquí: van en listas.txt y se aplican en caliente.
+# Así, cambiar una lista no cuenta como cambio de la emisora y no la reinicia.
 def leer_configuracion() =
   json.parse(default = config_vacia, leer_archivo(config_path, '{"stations": []}'))
 end
@@ -130,15 +126,21 @@ end)
 def info_de(clave) = list.assoc(default=programa_vacio, clave, programas_actuales())
 end
 
-# Listas (nombre y número de audios), leídas cada 2 s. Van FUERA de stations.json: subir audios
-# o cambiar un nombre NO reinicia la emisora. Línea: "slug/id;nombre;pistas".
+# Listas de cada emisora, leídas cada 2 s. Van FUERA de stations.json: crear, ordenar o editar listas,
+# cambiar su modo aleatorio o subir audios NO reinicia la emisora (como el AutoDJ de AzuraCast).
+# Línea: "slug/id;nombre;pistas;aleatorio". El orden de las líneas de una emisora es el orden de su rotación.
 listas_path = "#{config_dir}/listas.txt"
 def leer_listas() =
   texto = leer_archivo(listas_path, "")
   lineas = list.filter(fun (l) -> l != "", string.split(separator="\n", texto))
   list.map(fun (l) -> begin
     c = string.split(separator=";", l)
-    (list.nth(c, 0), {nombre = list.nth(c, 1), pistas = int_of_string(list.nth(c, 2))})
+    n = list.length(c)
+    (list.nth(c, 0), {
+      nombre = n > 1 ? list.nth(c, 1) : "",
+      pistas = n > 2 ? int_of_string(list.nth(c, 2)) : 0,
+      aleatorio = n > 3 and list.nth(c, 3) == "1"
+    })
   end, lineas)
 end
 listas_actuales = ref(leer_listas())
@@ -146,7 +148,11 @@ thread.run.recurrent(delay=2., fun () -> begin
   listas_actuales := leer_listas()
   2.
 end)
-def info_lista(clave) = list.assoc(default={nombre = "", pistas = 0}, clave, listas_actuales()) end
+def info_lista(clave) = list.assoc(default={nombre = "", pistas = 0, aleatorio = false}, clave, listas_actuales()) end
+# Claves "slug/id" de las listas de ESTA emisora, en el orden de su rotación
+def claves_estacion() =
+  list.filter(fun (k) -> string.contains(prefix="#{station_slug}/", k), list.map(fst, listas_actuales()))
+end
 
 # Emisión a Icecast con el bitrate elegido (Liquidsoap exige una constante).
 # fallible: si la fuente no tiene audio (emisora apagada), el mount se cierra en vez de transmitir silencio.
@@ -228,118 +234,332 @@ def franja_actual(hs) =
   end
 end
 
-# La lista está programada y en su horario ahora.
-def programada_ahora(clave) =
-  i = info_de(clave)
-  i.modo == "programada" and list.length(list.filter(dentro_de, i.hs)) > 0
+# Ayudas de listas de texto
+def contiene(x, l) = list.exists(fun (y) -> y == x, l) end
+# Posición de x en l (0 = primera), o -1 si no está
+def posicion(x, l) =
+  r = ref(-1)
+  list.iter(fun (p) -> if r() < 0 and snd(p) == x then r := fst(p) end, list.indexed(l))
+  r()
+end
+# Elementos de l desde la posición i (incluida)
+def desde(i, l) = list.map(snd, list.filter(fun (p) -> fst(p) >= i, list.indexed(l))) end
+# Primeros n elementos
+def primeros(n, l) = list.map(snd, list.filter(fun (p) -> fst(p) < n, list.indexed(l))) end
+def ruta_m3u(clave) = "#{config_dir}/playlists/#{clave}.m3u" end
+def audios_de_texto(t) = list.filter(fun (l) -> string.match(pattern="^/", l), string.split(separator="\n", t)) end
+# Fecha local (para que una franja de los miércoles sea otra cada semana)
+def fecha_hoy() =
+  t = time.local()
+  "#{t.year}-#{t.year_day}"
 end
 
-# La lista programada entra a la hora y se le pide interrumpir lo que suena.
-def interrumpe_ahora(clave) =
-  i = info_de(clave)
-  programada_ahora(clave) and i.inter
-end
-
-# Fuente de una playlist: su .m3u, en orden o aleatoria.
-# Cada playlist se puede activar o pausar sin reiniciar: su clave en estado.txt es "slug/playlist".
-def fuente_playlist(st, p) =
-  pl = playlist(
-    id="#{st.slug}_#{p.id}",
-    mode=(p.shuffle ? "randomize" : "normal"),
-    # Se recarga cada 5 s: la radio-api reemplaza el .m3u con un renombrado, que "watch" no sigue
-    reload_mode="seconds",
-    reload=5,
-    "#{config_dir}/playlists/#{st.slug}/#{p.id}.m3u"
-  )
-  # Cada pista lleva el nombre de su lista (para «ahora suena» en el panel). Se lee en vivo de listas.txt.
-  pl = metadata.map(update=true, fun (_) -> [("luz_lista", info_lista("#{st.slug}/#{p.id}").nombre)], pl)
-  switch(track_sensitive=false, [((fun () -> estado_on("#{st.slug}/#{p.id}")), pl)])
-end
-
-# Rotación por turnos: cada lista suena COMPLETA (una pasada, en su orden o aleatoria) y después pasa la siguiente.
-# Antes era rotate(weights=…) con el número de audios fijado al arrancar, así que subir audios reiniciaba
-# la emisora. Ahora request.dynamic pide UN audio cada vez: cuando la cola del turno se vacía, carga la siguiente
-# lista (su .m3u se lee en ese momento). Subir audios o cambiar pistas en listas.txt no reinicia nada.
-# Una lista puede sonar si está activa, tiene audios y no está programada en ese momento.
-def rotacion(st) =
-  ps = st.playlists
-  n = list.length(ps)
-  turno = ref(-1)        # posición en st.playlists de la lista en turno
-  cola = ref([])         # audios que faltan en el turno actual
-  nombre_turno = ref("")
-  total_turno = ref(0)   # cuántos audios tiene el turno en curso (para la ventana de repetidas)
-  def clave_de(i) = "#{st.slug}/#{list.nth(ps, i).id}" end
-  def puede_sonar(i) =
-    c = clave_de(i)
-    info_lista(c).pistas > 0 and estado_on(c) and info_de(c).modo != "programada"
-  end
-  # Elige la lista siguiente a la última que sonó (dando la vuelta) y carga sus audios
-  def cargar_turno() =
-    base = turno() + 1
-    orden = list.map(fun (k) -> (if base + k >= n then base + k - n else base + k end), list.init(n, fun (k) -> k))
-    libres = list.filter(puede_sonar, orden)
-    if list.length(libres) > 0 then
-      i = list.nth(libres, 0)
-      p = list.nth(ps, i)
-      origen = "#{config_dir}/playlists/#{st.slug}/#{p.id}.m3u"
-      audios = list.filter(fun (l) -> string.match(pattern="^/", l), string.split(separator="\n", leer_archivo(origen, "")))
-      turno := i
-      cola := (p.shuffle ? list.shuffle(audios) : audios)
-      total_turno := list.length(audios)
-      nombre_turno := info_lista(clave_de(i)).nombre
-    end
-  end
-  # Un audio por vez. Si ninguna lista puede sonar, no devuelve nada y Liquidsoap vuelve a preguntar (retry_delay).
-  # Historial de los últimos audios de ESTA emisora. Antes de elegir, se prefiere un audio que no haya sonado
-  # hace poco (como AzuraCast con DuplicatePrevention): así una lista corta o barajada no repite seguido.
-  historial = ref([])
+# AUTODJ DE UNA EMISORA (como AzuraCast): UNA sola cola que decide audio por audio qué suena.
+# - Si hay una lista programada en su horario, suena esa (en su orden o barajada, y vuelve a empezar si
+#   el horario dura más que la lista). «Solo una pista» = un audio por horario.
+# - Si no, la rotación: cada lista suena COMPLETA en su turno y después pasa la siguiente, en el orden de la emisora.
+#   Las listas en orden suenan exactamente en su orden; las aleatorias se barajan en cada pasada, sin repetir
+#   lo que sonó hace poco.
+# - Todo se lee en vivo (listas.txt, programas.txt, estado.txt y cada .m3u): editar, ordenar, pausar o crear
+#   listas NO reinicia la emisora. Si se edita la lista que suena, la cola se actualiza y sigue desde el audio actual.
+# Devuelve la fuente y registra los comandos «saltar» y «siguiente_lista».
+def autodj(st, vivo) =
+  slug = st.slug
+  historial = ref([])       # últimos audios de la emisora (para no repetir al barajar)
   HISTORIAL_MAX = 10
-  # Ventana: cuántas de las últimas canciones evitar. Es el número de audios del turno menos uno,
-  # así una lista de 3 suena 1-2-3, 1-2-3… sin repetir seguido (con topes de HISTORIAL_MAX).
-  def recientes() =
-    v = total_turno() - 1
-    v = if v > HISTORIAL_MAX then HISTORIAL_MAX else v end
-    v = if v < 0 then 0 else v end
-    v = if v > list.length(historial()) then list.length(historial()) else v end
-    list.init(v, fun (i) -> list.nth(historial(), i))
+  # Barajar sin repetir: lo que sonó hace poco va al final de la pasada
+  def barajar(audios) =
+    h = historial()
+    list.append(list.shuffle(list.filter(fun (a) -> not contiene(a, h), audios)), list.shuffle(list.filter(fun (a) -> contiene(a, h), audios)))
   end
-  def ya_sono(x) = list.exists(fun (h) -> h == x, recientes()) end
-  def siguiente_audio() =
-    if list.is_empty(cola()) then cargar_turno() end
-    if list.is_empty(cola()) then
-      null()
-    else
-      nuevos = list.filter(fun (x) -> not ya_sono(x), cola())
-      a = if list.is_empty(nuevos) then list.hd(cola()) else list.hd(nuevos) end
-      cola := list.filter(fun (x) -> x != a, cola())
-      h = list.append([a], historial())
-      historial := if list.length(h) > HISTORIAL_MAX then list.init(HISTORIAL_MAX, fun (i) -> list.nth(h, i)) else h end
-      request.create(a)
-    end
-  end
-  if n == 0 then [] else
-    [metadata.map(update=true, fun (_) -> [("luz_lista", nombre_turno())],
-      request.dynamic(retry_delay=2., siguiente_audio))]
-  end
-end
 
-# Lista programada: solo suena en sus horarios. Con «solo una pista», suena una por horario:
-# espera a que termine la que suena y no vuelve a entrar en esa franja.
-def fuente_programada(st, p) =
-  clave = "#{st.slug}/#{p.id}"
-  pl = fuente_playlist(st, p)
-  sonada = ref(false)
-  ultima_franja = ref("")
-  pl.on_track(synchronous=false, fun (_) -> sonada := true)
-  switch(track_sensitive=true, [((fun () -> begin
-    i = info_de(clave)
-    franja = i.modo == "programada" ? franja_actual(i.hs) : ""
-    if franja != ultima_franja() then
-      ultima_franja := franja
-      sonada := false
+  # Una cola por origen (rotación y programa). faltan: lo que queda de la pasada; sonaron: lo que ya sonó
+  # en esta pasada (el más reciente primero); texto: el .m3u tal como se cargó (para notar ediciones).
+  def nueva_cola() =
+    clave = ref("")
+    faltan = ref([])
+    sonaron = ref([])
+    total = ref(0)
+    texto = ref("")
+    def cargar(c) =
+      t = leer_archivo(ruta_m3u(c), "")
+      audios = audios_de_texto(t)
+      clave := c
+      texto := t
+      total := list.length(audios)
+      sonaron := []
+      faltan := (info_lista(c).aleatorio ? barajar(audios) : audios)
     end
-    franja != "" and not (i.una and sonada())
-  end), pl)])
+    # La lista se editó (audios agregados, quitados o reordenados): se rehace lo que falta sin volver a empezar.
+    # En orden: sigue después del último audio que sonó. Aleatoria: lo que no sonó, barajado.
+    def rehacer(t) =
+      audios = audios_de_texto(t)
+      texto := t
+      total := list.length(audios)
+      pendientes = list.filter(fun (a) -> not contiene(a, sonaron()), audios)
+      if info_lista(clave()).aleatorio then
+        faltan := barajar(pendientes)
+      else
+        i = posicion(list.hd(default="", sonaron()), audios)
+        faltan := (i >= 0 ? list.filter(fun (a) -> not contiene(a, sonaron()), desde(i + 1, audios)) : pendientes)
+      end
+    end
+    def tomar() =
+      a = list.hd(default="", faltan())
+      if a != "" then
+        faltan := list.tl(faltan())
+        sonaron := list.cons(a, sonaron())
+        historial := primeros(HISTORIAL_MAX, list.cons(a, historial()))
+      end
+      a
+    end
+    # Un audio que se preparó pero no sonó vuelve al principio de lo que falta
+    def devolver(a) =
+      faltan := list.cons(a, faltan())
+      sonaron := list.filter(fun (x) -> x != a, sonaron())
+    end
+    def vaciar() = faltan := [] end
+    # Retomar después de un reinicio: carga la lista y sigue después del audio a
+    def retomar(c, a) =
+      cargar(c)
+      sonaron := [a]
+      rehacer(texto())
+    end
+    {clave = clave, faltan = faltan, total = total, texto = texto, cargar = cargar, rehacer = rehacer, tomar = tomar, devolver = devolver, vaciar = vaciar, retomar = retomar}
+  end
+  rot = nueva_cola()
+  prog = nueva_cola()
+  prog_franja = ref("")     # "clave|fecha|franja" del programa cargado en la cola prog
+  hechos = ref([])          # franjas terminadas: «solo una pista» ya sonó, o se pasó a la siguiente lista
+  # El audio que Liquidsoap ya tiene preparado (se pide uno por adelantado para que no haya silencio)
+  precargado = ref({archivo = "", origen = "", clave = ""})
+  def nada() = {archivo = "", origen = "", clave = ""} end
+
+  def puede_rotar(c) = info_lista(c).pistas > 0 and estado_on(c) and info_de(c).modo != "programada" end
+
+  # Pedido con los datos para el panel: lista, posición en la pasada y total (los lee on_track)
+  def pedido(q, a, origen) =
+    c = q.clave()
+    pos = q.total() - list.length(q.faltan())
+    nombre = string.replace(pattern="\"", fun (_) -> "'", info_lista(c).nombre)
+    precargado := {archivo = a, origen = origen, clave = c}
+    request.create("annotate:luz_lista=\"#{nombre}\",luz_clave=\"#{c}\",luz_origen=\"#{origen}\",luz_pos=\"#{pos}\",luz_total=\"#{q.total()}\":#{a}")
+  end
+
+  # Siguiente lista de la rotación después de c (dando la vuelta). "" si ninguna puede sonar; c si es la única.
+  def siguiente_de(c) =
+    claves = claves_estacion()
+    n = list.length(claves)
+    i = posicion(c, claves)
+    orden = list.init(n, fun (k) -> begin
+      j = i + 1 + k
+      list.nth(claves, j >= n ? j - n : j)
+    end)
+    list.hd(default="", list.filter(puede_rotar, orden))
+  end
+
+  # Programa que debe sonar ahora: (clave, "clave|fecha|franja") o ("", "")
+  def programa_ahora() =
+    candidatos = list.filter_map(fun (c) -> begin
+      i = info_de(c)
+      if i.modo == "programada" and estado_on(c) and info_lista(c).pistas > 0 then
+        f = franja_actual(i.hs)
+        k = "#{c}|#{fecha_hoy()}|#{f}"
+        if f != "" and not contiene(k, hechos()) then (c, k) else null end
+      else
+        null
+      end
+    end, claves_estacion())
+    list.hd(default=("", ""), candidatos)
+  end
+
+  def terminar_franja(k) = hechos := primeros(50, list.cons(k, hechos())) end
+
+  def siguiente_programa(p) =
+    c = fst(p)
+    k = snd(p)
+    if prog_franja() != k then
+      prog_franja := k
+      prog.cargar(c)
+    end
+    if list.is_empty(prog.faltan()) then prog.cargar(c) end
+    a = prog.tomar()
+    if a != "" and info_de(c).una then terminar_franja(k) end
+    a
+  end
+
+  def siguiente_rotacion() =
+    c = rot.clave()
+    # La lista en turno ya no puede sonar (pausada, programada, sin audios o borrada): pasa la siguiente
+    if c != "" and not puede_rotar(c) then rot.vaciar() end
+    if list.is_empty(rot.faltan()) then
+      s = siguiente_de(c)
+      if s != "" then rot.cargar(s) end
+    end
+    rot.tomar()
+  end
+
+  # Posición de la rotación guardada en disco al empezar cada audio: tras un reinicio sigue después del que
+  # sonaba (no vuelve a la primera lista). La escribe on_track con lo que SUENA, no con lo preparado.
+  pos_path = "#{config_dir}/ahora/#{slug}.pos"
+  def guardar_posicion(c, a) =
+    try
+      file.write(append=false, data="#{c}\n#{a}\n", pos_path)
+    catch _ do
+      ()
+    end
+  end
+
+  def siguiente_audio() =
+    p = programa_ahora()
+    a = fst(p) != "" ? siguiente_programa(p) : ""
+    if a != "" then
+      pedido(prog, a, snd(p))
+    else
+      b = siguiente_rotacion()
+      if b == "" then
+        precargado := nada()
+        null
+      else
+        pedido(rot, b, "rot")
+      end
+    end
+  end
+
+  rd = request.dynamic(id="#{slug}_autodj", retry_delay=2., siguiente_audio)
+
+  # Al arrancar: retomar la lista y el audio donde iba la rotación
+  begin
+    v = string.split(separator="\n", leer_archivo(pos_path, ""))
+    if list.length(v) >= 2 and puede_rotar(list.nth(v, 0)) then
+      rot.retomar(list.nth(v, 0), list.nth(v, 1))
+      log.important("AutoDJ: se retoma la lista #{list.nth(v, 0)} (quedan #{list.length(rot.faltan())} de #{rot.total()})")
+    end
+  end
+
+  # Descarta el audio preparado para que el siguiente se elija de nuevo. Con devolver=true vuelve a su cola
+  # (no se pierde: sonará cuando le toque). La cola del motor solo tiene el preparado, nunca el que suena.
+  # soltar: quita el preparado de la cola del motor (true si había uno). preparar: pide el siguiente ya.
+  def soltar(devolver) =
+    q = rd.queue()
+    if list.is_empty(q) then false else begin
+      p = precargado()
+      if devolver and p.archivo != "" then
+        cola = p.origen == "rot" ? rot : prog
+        if cola.clave() == p.clave then cola.devolver(p.archivo) end
+      end
+      rd.set_queue([])
+      list.iter(request.destroy, q)
+      precargado := nada()
+      true
+    end end
+  end
+  def preparar() = ignore(rd.fetch()) end
+  def repreparar(devolver) = if soltar(devolver) then preparar() end end
+
+  # Qué suena: lo actualiza on_track (luz_origen = "rot" o la franja del programa; luz_clave = su lista)
+  origen_sonando = ref("")
+  clave_sonando = ref("")
+  # Lista de la rotación que suena ahora (en su último audio, la cola ya puede tener cargada la siguiente)
+  def lista_rotacion_sonando() = (origen_sonando() == "rot" and clave_sonando() != "") ? clave_sonando() : (rot.clave()) end
+
+  # Cada segundo: entra o cambia un programa. El audio preparado era de la rotación: vuelve a su cola y el
+  # programa entra en el siguiente corte («esperar a que termine») o de inmediato si «interrumpe».
+  vigente = ref("")
+  thread.run.recurrent(delay=1., fun () -> begin
+    p = programa_ahora()
+    k = snd(p)
+    if k != vigente() then
+      vigente := k
+      if k != "" and precargado().origen != k then
+        log.important("AutoDJ: entra el programa #{fst(p)}")
+        repreparar(true)
+        if info_de(fst(p)).inter and not vivo.is_ready() and origen_sonando() != k then rd.skip() end
+      end
+    end
+    1.
+  end)
+
+  # Cada 2 s: listas editadas, pausadas o con otro modo se aplican a la cola sin cortar lo que suena.
+  thread.run.recurrent(delay=2., fun () -> begin
+    list.iter(fun (q) -> begin
+      c = q.clave()
+      if c != "" then
+        texto = leer_archivo(ruta_m3u(c), "")
+        # Vacío = lectura durante un reemplazo: no cuenta como edición
+        if texto != "" and texto != q.texto() then
+          # El preparado (si es de esta lista) vuelve a la cola: la lista nueva sigue después del audio que SUENA
+          solto = precargado().clave == c and soltar(true)
+          q.rehacer(texto)
+          log.important("AutoDJ: la lista #{c} se editó; quedan #{list.length(q.faltan())} de #{q.total()}")
+          if solto then preparar() end
+        end
+      end
+    end, [rot, prog])
+    # La lista en turno se pausó o pasó a programada: el audio preparado ya no le toca
+    p = precargado()
+    if p.origen == "rot" and p.clave != "" and not puede_rotar(p.clave) then
+      rot.vaciar()
+      repreparar(false)
+    end
+    2.
+  end)
+
+  # Saltar: pasa al audio preparado (el siguiente de la cola). Con locutor en vivo no se toca nada.
+  server.register(namespace=slug, usage="saltar", description="Saltar la pista que suena", "saltar", fun (_) -> begin
+    if vivo.is_ready() then "en_vivo" else begin
+      rd.skip()
+      "ok"
+    end end
+  end)
+  # Siguiente lista: termina la lista que suena y empieza la siguiente de la rotación desde su primer audio.
+  # Si suena un programa en su horario, se da por terminado y vuelve la rotación.
+  server.register(namespace=slug, usage="siguiente_lista", description="Pasar a la siguiente lista", "siguiente_lista", fun (_) -> begin
+    o = origen_sonando()
+    if vivo.is_ready() then "en_vivo"
+    elsif o != "" and o != "rot" then begin
+      terminar_franja(o)
+      repreparar(false)
+      rd.skip()
+      "ok"
+    end
+    else begin
+      c = lista_rotacion_sonando()
+      s = siguiente_de(c)
+      if s == "" or s == c then "una_sola" else begin
+        rot.cargar(s)
+        repreparar(false)
+        rd.skip()
+        "ok"
+      end end
+    end end
+  end)
+
+  # Lo que viene (para el panel): audio preparado, su lista y la lista que sigue en la rotación.
+  # Se escribe solo si cambia. Líneas: archivo, lista del archivo, siguiente lista, programa en su horario.
+  cola_path = "#{config_dir}/ahora/#{slug}.cola"
+  ultima_cola = ref("")
+  thread.run.recurrent(delay=2., fun () -> begin
+    p = precargado()
+    c = lista_rotacion_sonando()
+    s = siguiente_de(c)
+    siguiente_lista = (s != "" and s != c) ? info_lista(s).nombre : ""
+    c_prog = fst(programa_ahora())
+    nombre_prog = c_prog != "" ? info_lista(c_prog).nombre : ""
+    lista_preparado = info_lista(p.clave).nombre
+    datos = "#{p.archivo}\n#{lista_preparado}\n#{siguiente_lista}\n#{nombre_prog}\n"
+    if datos != ultima_cola() then
+      try
+        file.write(append=false, data=datos, cola_path)
+        ultima_cola := datos
+      catch _ do
+        ()
+      end
+    end
+    2.
+  end)
+
+  rd.{origen_sonando = origen_sonando, clave_sonando = clave_sonando, guardar_posicion = guardar_posicion}
 end
 
 def crear_estacion(st) =
@@ -353,79 +573,45 @@ def crear_estacion(st) =
     st.slug
   )
 
-  # Sin AutoDJ, la estación solo suena con el locutor o silencio.
   # AutoDJ: se puede encender o apagar sin reiniciar (estado.txt, clave "slug.autodj").
-  programadas = list.map(fun (p) -> fuente_programada(st, p), st.playlists)
-  automatico = list.append(programadas, rotacion(st))
-  musica = list.length(automatico) == 0 ? blank() : fallback(id="#{st.slug}_musica", track_sensitive=true, automatico)
+  musica = autodj(st, vivo)
   musica_gated = switch(track_sensitive=false, [((fun () -> estado_on("#{st.slug}.autodj")), musica)])
   fuentes = [vivo, musica_gated, blank()]
 
   radio = fallback(id="#{st.slug}", track_sensitive=false, fuentes)
 
-  # Interrumpir: al entrar a la hora de una lista con «interrumpe», se salta la pista que suena
-  # para que la lista entre de inmediato (el fallback cambia en el siguiente corte).
-  interrumpiendo = ref(false)
-  vigilante_horario = thread.run.recurrent(delay=1., fun () -> begin
-    ahora_interrumpe = list.exists(fun (p) -> interrumpe_ahora("#{st.slug}/#{p.id}"), st.playlists)
-    if ahora_interrumpe and not interrumpiendo() then
-      source.skip(radio)
-    end
-    interrumpiendo := ahora_interrumpe
-    1.
-  end)
-
   # Ahora suena: al cambiar de pista se escribe título, artista, lista y hora de inicio.
-  # La radio-api lo lee para el panel (ahora/<slug>.txt). Líneas: título, artista, lista, inicio (unix), archivo.
+  # La radio-api lo lee para el panel (ahora/<slug>.txt).
+  # Líneas: título, artista, lista, inicio (unix), archivo, posición en la lista, total de la lista.
   # El título de la base de datos se completa en la API cuando el archivo no trae etiquetas.
   ahora_path = "#{config_dir}/ahora/#{st.slug}.txt"
   historial_path = "#{config_dir}/historial/#{st.slug}.log"
-  lista_actual = ref("")
   radio.on_track(synchronous=false, fun (m) -> begin
     titulo = list.assoc(default="", "title", m)
     artista = list.assoc(default="", "artist", m)
     lista = list.assoc(default="", "luz_lista", m)
-    lista_actual := lista
+    pos = list.assoc(default="", "luz_pos", m)
+    total = list.assoc(default="", "luz_total", m)
+    origen = list.assoc(default="", "luz_origen", m)
+    musica.origen_sonando := origen
+    musica.clave_sonando := list.assoc(default="", "luz_clave", m)
     archivo = list.assoc(default="", "filename", m)
+    if origen == "rot" then musica.guardar_posicion(list.assoc(default="", "luz_clave", m), archivo) end
     inicio = int_of_float(time())
     try
-      file.write(append=false, data="#{titulo}\n#{artista}\n#{lista}\n#{inicio}\n#{archivo}\n", ahora_path)
+      file.write(append=false, data="#{titulo}\n#{artista}\n#{lista}\n#{inicio}\n#{archivo}\n#{pos}\n#{total}\n", ahora_path)
     catch err do
       log.important("No se pudo escribir ahora/#{st.slug}.txt: #{err}")
     end
-    # Historial de reproducción: una línea por pista que empieza (la radio-api la importa a la base)
-    try
+    # Historial de reproducción: una línea por pista que empieza (la radio-api la importa a la base).
+    # Sin archivo (silencio al arrancar, cambio de fuente) no se anota: dejaba filas vacías en el panel.
+    if archivo != "" then try
       file.write(append=true, data="#{inicio}\t#{titulo}\t#{artista}\t#{lista}\t#{archivo}\n", historial_path)
     catch err do
       log.important("No se pudo anotar el historial de #{st.slug}: #{err}")
-    end
+    end end
   end)
 
-  # Comandos en caliente (como AzuraCast): la radio-api manda «saltar» y «siguiente lista» al puerto de
-  # control de esta emisora (POST /telnet con la clave). Antes eran archivos que se leían cada 2 s.
-  server.register(namespace=st.slug, usage="saltar", description="Saltar la pista que suena", "saltar", fun (_) -> begin
-    source.skip(radio)
-    "Listo"
-  end)
-  # Siguiente lista: salta audios hasta que cambie la lista que suena (con tope de seguridad).
-  lista_a_saltar = ref("")
-  saltos_lista = ref(0)
-  server.register(namespace=st.slug, usage="siguiente_lista", description="Pasar a la siguiente lista", "siguiente_lista", fun (_) -> begin
-    lista_a_saltar := lista_actual()
-    saltos_lista := 0
-    "Listo"
-  end)
-  vigilante_saltar_lista = thread.run.recurrent(delay=1., fun () -> begin
-    if lista_a_saltar() != "" then
-      if lista_actual() == lista_a_saltar() and saltos_lista() < 60 then
-        saltos_lista := saltos_lista() + 1
-        source.skip(radio)
-      else
-        lista_a_saltar := ""
-      end
-    end
-    1.
-  end)
   # Puerto de control de esta emisora: interno (no se publica). Liquidsoap atiende solo /telnet, con clave.
   server.harbor(port=st.control_port)
   # Compuerta: la emisora solo suena si está encendida (estado.txt). Apagada, no hay fuente y el mount se cierra.

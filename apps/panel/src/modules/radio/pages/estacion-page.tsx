@@ -10,7 +10,8 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../..
 import { Button } from '../../../shared/components/ui/button';
 import { Badge } from '../../../shared/components/ui/badge';
 import { pillToast } from '../../../shared/components/ui/pill-toast';
-import { ApiEmisora, ApiTransmision, ApiPista, ApiPlaylist, luzApi } from '../../../shared/api/luz-api';
+import { ApiAhoraSuena, ApiEmisora, ApiTransmision, ApiPista, ApiPlaylist, luzApi } from '../../../shared/api/luz-api';
+import { Progress } from '../../../components/ui/progress';
 import { EstacionControles, EstadoVivo, estadoEstacion } from '../components/estacion-controles';
 import { ReproductorLista } from '../components/reproductor-lista';
 import { OrdenarPistasDialog } from '../components/ordenar-pistas-dialog';
@@ -139,6 +140,46 @@ const tiempoDesde = (unix: number | null) => {
   return m > 0 ? `hace ${m} min ${seg % 60} s` : `hace ${seg} s`;
 };
 
+const reloj = (seg: number) => `${Math.floor(seg / 60)}:${String(Math.floor(seg % 60)).padStart(2, '0')}`;
+
+// Lo que suena: título, lista con su posición y avance del audio (se mueve cada segundo)
+const SuenaAhora: React.FC<{ sonando: ApiAhoraSuena }> = ({ sonando }) => {
+  const [ahora, setAhora] = useState(() => Date.now());
+  useEffect(() => {
+    const t = setInterval(() => setAhora(Date.now()), 1000);
+    return () => clearInterval(t);
+  }, []);
+  const pasado = sonando.inicio ? Math.max(0, ahora / 1000 - sonando.inicio) : null;
+  const duracion = sonando.duracion ?? null;
+  const etiqueta = !sonando.lista ? 'En vivo' : sonando.programa && sonando.programa === sonando.lista ? 'Programa en su horario' : 'Suena ahora';
+  return (
+    <div className="space-y-3 rounded-xl border border-primary/30 bg-primary/5 p-4">
+      <p className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-wide text-primary">
+        <span className="relative flex h-2 w-2"><span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-primary opacity-60" /><span className="relative inline-flex h-2 w-2 rounded-full bg-primary" /></span>
+        {etiqueta}
+      </p>
+      <div className="space-y-0.5">
+        <p className="text-xl font-semibold leading-tight">{sonando.titulo || 'Audio sin título'}</p>
+        {sonando.artista && <p className="text-sm text-muted-foreground">{sonando.artista}</p>}
+      </div>
+      {sonando.lista && (
+        <div className="flex flex-wrap gap-1.5">
+          <Badge variant="outline" className="max-w-full truncate text-[11px]"><ListMusic className="mr-1 h-3 w-3" />{sonando.lista}</Badge>
+          {sonando.posicion && sonando.totalLista && <Badge variant="outline" className="text-[11px]">Audio {sonando.posicion} de {sonando.totalLista}</Badge>}
+        </div>
+      )}
+      {pasado !== null && (duracion ? (
+        <div className="space-y-1">
+          <Progress value={(pasado / duracion) * 100} className="h-1.5" />
+          <div className="flex justify-between font-mono text-[11px] text-muted-foreground"><span>{reloj(Math.min(pasado, duracion))}</span><span>{reloj(duracion)}</span></div>
+        </div>
+      ) : (
+        <p className="text-xs text-muted-foreground">Empezó {tiempoDesde(sonando.inicio)}</p>
+      ))}
+    </div>
+  );
+};
+
 const Resumen: React.FC<{ estacion: ApiEmisora; cambiarPestana: (p: Pestana) => void }> = ({ estacion, cambiarPestana }) => {
   const playlists = usePlaylists(estacion.id);
   const pistas = usePistas(estacion.id);
@@ -161,12 +202,12 @@ const Resumen: React.FC<{ estacion: ApiEmisora; cambiarPestana: (p: Pestana) => 
   const saltar = useMutation({
     mutationFn: (id: string) => luzApi.saltarCancion(id),
     onSuccess: () => qc.invalidateQueries({ queryKey: ['gestion', 'radio', 'ahora', estacion.id] }),
-    onError: () => fallarSalto('La radio no responde o la emisora está apagada.'),
+    onError: (err: Error) => fallarSalto(err.message || 'La radio no responde o la emisora está apagada.'),
   });
   const saltarLista = useMutation({
     mutationFn: (id: string) => luzApi.saltarLista(id),
     onSuccess: () => qc.invalidateQueries({ queryKey: ['gestion', 'radio', 'ahora', estacion.id] }),
-    onError: () => fallarSalto('La radio no responde o la emisora está apagada.'),
+    onError: (err: Error) => fallarSalto(err.message || 'La radio no responde o la emisora está apagada.'),
   });
   const activas = (playlists.data ?? []).filter((p) => p.activa);
   const audiosActivos = activas.reduce((n, p) => n + p.trackIds.length, 0);
@@ -217,33 +258,54 @@ const Resumen: React.FC<{ estacion: ApiEmisora; cambiarPestana: (p: Pestana) => 
             <CardTitle className="flex items-center gap-2 text-sm font-semibold"><Headphones className="h-4 w-4" /> Al aire ahora</CardTitle>
             <Badge variant={enAire ? 'success' : 'outline'} className="text-[10px]">{enAire ? `${vivo?.listeners ?? 0} oyente${vivo?.listeners === 1 ? '' : 's'}` : 'Fuera del aire'}</Badge>
           </CardHeader>
-          <CardContent className="space-y-5">
+          <CardContent className="space-y-4">
             {!enAire && <p className="text-sm text-muted-foreground">La estación no está al aire.</p>}
             {enAire && !sonando && <p className="text-sm text-muted-foreground">Al aire, sin información de la pista todavía.</p>}
-            {enAire && sonando && (
-              <div className="space-y-1">
-                <p className="text-xl font-semibold leading-tight">{sonando.titulo || 'Audio sin título'}</p>
-                {sonando.artista && <p className="text-sm text-muted-foreground">{sonando.artista}</p>}
-                <p className="text-xs text-muted-foreground">
-                  {sonando.lista ? `De la lista «${sonando.lista}»` : 'Locutor en vivo o programa'}
-                  {sonando.inicio ? ` · empezó ${tiempoDesde(sonando.inicio)}` : ''}
-                </p>
+            {enAire && sonando && <SuenaAhora sonando={sonando} />}
+
+            {enAire && sonando?.siguiente && (
+              <div className="flex items-start gap-3 rounded-lg border border-border px-3 py-2.5">
+                <span className="mt-0.5 shrink-0 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">Después</span>
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-sm font-medium">{sonando.siguiente.titulo}{sonando.siguiente.artista && <span className="font-normal text-muted-foreground"> · {sonando.siguiente.artista}</span>}</p>
+                  {sonando.siguiente.lista && sonando.siguiente.lista !== sonando.lista && (
+                    <p className="text-xs text-primary">Empieza la lista «{sonando.siguiente.lista}»</p>
+                  )}
+                </div>
               </div>
             )}
+
             {espera && (
               <p className="rounded-lg bg-primary/10 px-3 py-2 text-xs text-primary">
-                {espera.tipo === 'cancion' ? 'Saltando la canción…' : 'Pasando a la siguiente lista…'} El cambio se oye en unos segundos.
+                {espera.tipo === 'cancion' ? 'Saltando la canción…' : sonando?.programa ? 'Terminando el programa…' : 'Pasando a la siguiente lista…'} El cambio se oye en unos segundos.
               </p>
             )}
-            <div className="flex flex-wrap gap-2">
-              <Button type="button" variant="outline" size="sm" className="text-xs" disabled={!enAire || Boolean(espera)} onClick={() => pedirSalto('cancion')}>
-                <SkipForward className="mr-1 h-3.5 w-3.5" /> Saltar canción
+            <div className="grid gap-2 sm:grid-cols-2">
+              <Button type="button" variant="outline" className="h-auto items-start justify-start gap-3 whitespace-normal px-3 py-2.5 text-left" disabled={!enAire || !sonando?.lista || Boolean(espera)} onClick={() => pedirSalto('cancion')}>
+                <SkipForward className="mt-0.5 h-4 w-4 shrink-0" />
+                <span className="min-w-0">
+                  <span className="block text-sm font-semibold">Saltar canción</span>
+                  <span className="block text-xs font-normal text-muted-foreground">
+                    {sonando?.siguiente ? `Corta esta y suena «${sonando.siguiente.titulo}».` : 'Corta esta y suena la siguiente de la lista.'}
+                  </span>
+                </span>
               </Button>
-              <Button type="button" variant="outline" size="sm" className="text-xs" disabled={!enAire || !sonando?.lista || Boolean(espera)} onClick={() => pedirSalto('lista')}>
-                <ListMusic className="mr-1 h-3.5 w-3.5" /> Pasar a la siguiente lista
+              <Button type="button" variant="outline" className="h-auto items-start justify-start gap-3 whitespace-normal px-3 py-2.5 text-left" disabled={!enAire || !sonando?.lista || (!sonando?.programa && !sonando?.siguienteLista) || Boolean(espera)} onClick={() => pedirSalto('lista')}>
+                <ListMusic className="mt-0.5 h-4 w-4 shrink-0" />
+                <span className="min-w-0">
+                  <span className="block text-sm font-semibold">{sonando?.programa ? 'Terminar programa' : 'Siguiente lista'}</span>
+                  <span className="block text-xs font-normal text-muted-foreground">
+                    {sonando?.programa
+                      ? `Termina «${sonando.programa}» antes de su hora y vuelve la rotación.`
+                      : sonando?.siguienteLista
+                        ? `Deja «${sonando.lista}» y empieza «${sonando.siguienteLista}» desde su primer audio.`
+                        : 'No hay otra lista activa en la rotación.'}
+                  </span>
+                </span>
               </Button>
             </div>
-            {sonando?.siguienteLista && <p className="text-xs text-muted-foreground">Después: lista «{sonando.siguienteLista}»</p>}
+            {enAire && !sonando?.lista && sonando && <p className="text-xs text-muted-foreground">Con un locutor en vivo no se puede saltar: el AutoDJ espera a que termine.</p>}
+
             {recientes.length > 0 && (
               <div className="space-y-1.5 border-t border-border pt-3">
                 <p className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground">Historial</p>
@@ -253,6 +315,7 @@ const Resumen: React.FC<{ estacion: ApiEmisora; cambiarPestana: (p: Pestana) => 
                     <span className="min-w-0 flex-1 truncate">
                       {r.titulo}{r.artista && <span className="text-muted-foreground"> · {r.artista}</span>}
                     </span>
+                    {r.lista && <span className="hidden max-w-[35%] shrink-0 truncate text-muted-foreground sm:inline">{r.lista}</span>}
                     {i === 0 && enAire && <Badge variant="success" className="text-[10px]">Ahora</Badge>}
                   </div>
                 ))}

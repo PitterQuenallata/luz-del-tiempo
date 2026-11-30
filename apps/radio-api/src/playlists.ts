@@ -7,9 +7,10 @@ import { enCola, guardarEstado, guardarEstaciones, leerEstaciones, leerEstado, t
 /**
  * Playlists del AutoDJ.
  * - La lista de pistas (qué audios y en qué orden) va en un .m3u por playlist: Liquidsoap la recarga sola.
- * - stations.json solo lleva lo ESTRUCTURAL de cada lista (id y modo aleatorio): si cambia, la emisora se reinicia.
- * - Nombre y número de audios van en listas.txt, y los horarios y el modo en programas.txt: Liquidsoap los lee
- *   cada 2 s SIN reiniciar. Así subir audios no corta la emisora.
+ * - Nombre, número de audios, modo aleatorio y orden de la rotación van en listas.txt, y los horarios y el modo
+ *   en programas.txt: Liquidsoap los lee cada 2 s SIN reiniciar (como el AutoDJ de AzuraCast). Editar, ordenar o
+ *   crear listas no corta la emisora ni a las demás.
+ * - stations.json guarda las listas (id y aleatorio) solo como referencia: Liquidsoap ya no las lee de ahí.
  */
 
 export const MODOS = ['rotacion', 'secuencial', 'programada'] as const;
@@ -104,19 +105,22 @@ function metaDe(p: PlaylistEntrada): PlaylistMeta {
 }
 
 /** Lee listas.txt: clave "slug/id" → nombre y número de audios (lo que Liquidsoap lee en vivo). */
-export async function leerListas(): Promise<Map<string, { nombre: string; pistas: number }>> {
-  const mapa = new Map<string, { nombre: string; pistas: number }>();
+export async function leerListas(): Promise<Map<string, { nombre: string; pistas: number; aleatorio?: boolean }>> {
+  const mapa = new Map<string, { nombre: string; pistas: number; aleatorio?: boolean }>();
   try {
     for (const linea of (await readFile(path.join(config.configDir, 'listas.txt'), 'utf8')).split('\n')) {
-      const [clave, nombre, pistas] = linea.split(';');
-      if (clave) mapa.set(clave, { nombre: nombre ?? '', pistas: Number(pistas) || 0 });
+      const [clave, nombre, pistas, aleatorio] = linea.split(';');
+      if (clave) mapa.set(clave, { nombre: nombre ?? '', pistas: Number(pistas) || 0, aleatorio: aleatorio === undefined ? undefined : aleatorio === '1' });
     }
   } catch { /* sin listas.txt todavía: ninguna lista tiene audios */ }
   return mapa;
 }
 
-/** Reemplaza las líneas de esta estación en listas.txt (las de las demás se conservan). */
-export async function escribirListasDe(slug: string, filas: { id: string; name: string; pistas: number }[]) {
+/**
+ * Reemplaza las líneas de esta estación en listas.txt (las de las demás se conservan).
+ * Línea: "slug/id;nombre;pistas;aleatorio". El orden de las filas es el orden de la rotación.
+ */
+export async function escribirListasDe(slug: string, filas: { id: string; name: string; pistas: number; aleatorio: boolean }[]) {
   const ruta = path.join(config.configDir, 'listas.txt');
   let actuales = '';
   try {
@@ -124,10 +128,10 @@ export async function escribirListasDe(slug: string, filas: { id: string; name: 
   } catch {
     actuales = '';
   }
-  // El punto y coma separa campos: se cambia por coma en el nombre (y no puede haber saltos de línea)
-  const limpio = (s: string) => s.replace(/[;\r\n]/g, ' ');
+  // El punto y coma separa campos y la comilla cierra el dato en Liquidsoap: se cambian (y no puede haber saltos de línea)
+  const limpio = (s: string) => s.replace(/[;\r\n]/g, ' ').replace(/["\\]/g, "'");
   const otras = actuales.split('\n').filter((l) => l && !l.startsWith(`${slug}/`));
-  const nuevas = filas.map((f) => `${slug}/${f.id};${limpio(f.name)};${f.pistas}`);
+  const nuevas = filas.map((f) => `${slug}/${f.id};${limpio(f.name)};${f.pistas};${f.aleatorio ? 1 : 0}`);
   const texto = [...otras, ...nuevas].join('\n') + '\n';
   await mkdir(config.configDir, { recursive: true });
   const tmp = `${ruta}.tmp`;
@@ -140,12 +144,27 @@ export async function escribirListasDe(slug: string, filas: { id: string; name: 
  * Se llama una vez al arrancar, antes de dejar stations.json solo con lo estructural.
  */
 export async function migrarListas(estaciones: Estacion[]) {
+  const enListas = await leerListas();
   for (const e of estaciones) {
-    const antiguas = (e.playlists ?? []) as unknown as { id: string; name?: string; pistas?: number }[];
-    if (!antiguas.some((p) => typeof p.pistas === 'number')) continue;
+    const antiguas = (e.playlists ?? []) as unknown as { id: string; name?: string; pistas?: number; shuffle?: boolean }[];
+    if (antiguas.some((p) => typeof p.pistas === 'number')) {
+      await escribirListasDe(
+        e.slug,
+        antiguas.map((p) => ({ id: p.id, name: p.name ?? p.id, pistas: p.pistas ?? 0, aleatorio: p.shuffle ?? true })),
+      );
+      continue;
+    }
+    // Formato anterior de listas.txt (sin el campo aleatorio): se completa con stations.json, en el orden de la emisora
+    const claves = antiguas.map((p) => `${e.slug}/${p.id}`);
+    if (!claves.some((k) => enListas.has(k) && enListas.get(k)!.aleatorio === undefined)) continue;
     await escribirListasDe(
       e.slug,
-      antiguas.map((p) => ({ id: p.id, name: p.name ?? p.id, pistas: p.pistas ?? 0 })),
+      antiguas
+        .filter((p) => enListas.has(`${e.slug}/${p.id}`))
+        .map((p) => {
+          const l = enListas.get(`${e.slug}/${p.id}`)!;
+          return { id: p.id, name: l.nombre, pistas: l.pistas, aleatorio: l.aleatorio ?? p.shuffle ?? true };
+        }),
     );
   }
 }
@@ -229,10 +248,10 @@ export function guardarPlaylists(slug: string, entradas: PlaylistEntrada[]) {
     for (const p of entradas) estado[`${slug}/${p.id}`] = p.active;
     await guardarEstado(estado);
 
-    // Nombre y número de audios: en listas.txt, sin reiniciar nada
-    await escribirListasDe(slug, entradas.map((p) => ({ id: p.id, name: p.name, pistas: p.tracks.length })));
+    // Nombre, audios, aleatorio y orden de la rotación: en listas.txt, sin reiniciar nada (Liquidsoap lo lee en vivo)
+    await escribirListasDe(slug, entradas.map((p) => ({ id: p.id, name: p.name, pistas: p.tracks.length, aleatorio: p.shuffle })));
 
-    // Solo lo estructural (id y modo aleatorio) reinicia la emisora
+    // stations.json guarda las listas como referencia; Liquidsoap no las compara, así que no reinicia
     const metaNueva = entradas.map(metaDe);
     const metaAnterior = (estaciones[i].playlists ?? []).map(({ id, shuffle }) => ({ id, shuffle }));
     const cambioConfig = JSON.stringify(metaNueva) !== JSON.stringify(metaAnterior);
@@ -240,7 +259,7 @@ export function guardarPlaylists(slug: string, entradas: PlaylistEntrada[]) {
       estaciones[i] = { ...estaciones[i], playlists: metaNueva };
       await guardarEstaciones(estaciones);
     }
-    return { cambioConfig, playlists: metaNueva.length };
+    return { cambioConfig: false, playlists: metaNueva.length };
   });
 }
 

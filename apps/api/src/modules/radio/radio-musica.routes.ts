@@ -578,15 +578,15 @@ radioMusicaRoutes.get('/estaciones/:id/ahora', ACCESO, async (c) => {
   if (acceso instanceof Response) return acceso;
   const e = acceso.estacion;
   try {
-    const r = await radioApi<{ ahora: { titulo: string; artista: string; lista: string; inicio: number | null; archivo?: string; siguienteLista?: string | null } | null }>(`/v1/stations/${e.slug}/ahora`);
+    const r = await radioApi<{ ahora: { titulo: string; artista: string; lista: string; inicio: number | null; archivo?: string; posicion?: number | null; totalLista?: number | null; siguienteLista?: string | null; siguiente?: { archivo: string; lista: string } | null; programa?: string | null } | null }>(`/v1/stations/${e.slug}/ahora`);
     const h0 = await radioApi<{ pistas: { inicio: number; titulo: string; artista: string; lista: string; archivo: string }[] }>(`/v1/historial/${e.slug}?limite=8`).catch(() => ({ pistas: [] }));
     // El historial trae la ruta completa del audio en la radio; en la base el archivo es solo su nombre
     const h = { pistas: h0.pistas.map((f) => ({ ...f, archivo: f.archivo.split('/').pop() ?? f.archivo })) };
     // Los audios suelen no traer etiquetas: el título y artista son los de la base de datos (pista de la estación o de la emisora)
-    const archivos = [...new Set([r.ahora?.archivo?.split('/').pop(), ...h.pistas.map((f) => f.archivo)].filter((a): a is string => Boolean(a)))];
+    const archivos = [...new Set([r.ahora?.archivo?.split('/').pop(), r.ahora?.siguiente?.archivo, ...h.pistas.map((f) => f.archivo)].filter((a): a is string => Boolean(a)))];
     const enBase = archivos.length
       ? await db
-          .select({ storageKey: stationTracks.storageKey, title: stationTracks.title, artist: stationTracks.artist })
+          .select({ storageKey: stationTracks.storageKey, title: stationTracks.title, artist: stationTracks.artist, durationSec: stationTracks.durationSec })
           .from(stationTracks)
           .where(and(inArray(stationTracks.storageKey, archivos), or(eq(stationTracks.stationId, e.id), eq(stationTracks.radioId, e.radioId))))
       : [];
@@ -598,6 +598,12 @@ radioMusicaRoutes.get('/estaciones/:id/ahora', ACCESO, async (c) => {
       : archivoAhora && !ahora.titulo && datosDe(archivoAhora)
         ? { ...ahora, archivo: archivoAhora, titulo: datosDe(archivoAhora)!.title, artista: datosDe(archivoAhora)!.artist ?? '' }
         : { ...ahora, archivo: archivoAhora });
+    // Duración del audio que suena (para la barra de avance) y título del que viene después
+    const duracion = archivoAhora ? datosDe(archivoAhora)?.durationSec ?? null : null;
+    const sig = ahora?.siguiente;
+    const siguiente = sig?.archivo
+      ? { titulo: datosDe(sig.archivo)?.title || sig.archivo.replace(/\.[^.]+$/, ''), artista: datosDe(sig.archivo)?.artist ?? '', lista: sig.lista }
+      : null;
     const recientes = h.pistas.slice().reverse().map((f) => {
       const base = datosDe(f.archivo);
       return {
@@ -608,7 +614,7 @@ radioMusicaRoutes.get('/estaciones/:id/ahora', ACCESO, async (c) => {
         archivo: f.archivo,
       };
     });
-    return c.json({ ahora: ahoraCompleto ?? null, recientes });
+    return c.json({ ahora: ahoraCompleto ? { ...ahoraCompleto, duracion, siguiente } : null, recientes });
   } catch {
     return c.json({ ahora: null, recientes: [] });
   }
@@ -651,26 +657,34 @@ radioMusicaRoutes.post('/estaciones/:id/saltar', ACCESO, async (c) => {
   if (acceso instanceof Response) return acceso;
   const e = acceso.estacion;
   if (!e.mountPoint || !(await radioEncendida()) || !e.encendida) return c.json({ error: 'no_esta_al_aire' }, 409);
+  let resultado = 'ok';
   try {
-    await radioApi(`/v1/stations/${e.slug}/saltar`, { method: 'POST' });
+    resultado = (await radioApi<{ resultado?: string }>(`/v1/stations/${e.slug}/saltar`, { method: 'POST' }))?.resultado ?? 'ok';
   } catch {
     return c.json({ error: 'radio_no_disponible' }, 503);
   }
+  // en_vivo: hay un locutor al aire; una_sola: no hay otra lista que pueda sonar. En esos casos no cambió nada
+  if (resultado === 'en_vivo') return c.json({ error: resultado, message: 'Hay un locutor en vivo: el AutoDJ no se toca mientras transmite.' }, 409);
+  if (resultado === 'una_sola') return c.json({ error: resultado, message: 'No hay otra lista que pueda sonar: activa otra lista en la rotación.' }, 409);
   await registrarAuditoria({ userId: acceso.user.id, accion: 'estacion.saltar', entidad: 'estacion', entidadId: e.id, detalle: e.name });
   return c.json({ ok: true });
 });
 
-// Siguiente lista de reproducción: suena la siguiente de la rotación (Liquidsoap salta hasta cambiar)
+// Siguiente lista de reproducción: el AutoDJ termina la lista que suena y empieza la siguiente desde su primer audio
 radioMusicaRoutes.post('/estaciones/:id/saltar-lista', ACCESO, async (c) => {
   const acceso = await estacionParaRuta(c, c.req.param('id') as string);
   if (acceso instanceof Response) return acceso;
   const e = acceso.estacion;
   if (!e.mountPoint || !(await radioEncendida()) || !e.encendida) return c.json({ error: 'no_esta_al_aire' }, 409);
+  let resultado = 'ok';
   try {
-    await radioApi(`/v1/stations/${e.slug}/saltar-lista`, { method: 'POST' });
+    resultado = (await radioApi<{ resultado?: string }>(`/v1/stations/${e.slug}/saltar-lista`, { method: 'POST' }))?.resultado ?? 'ok';
   } catch {
     return c.json({ error: 'radio_no_disponible' }, 503);
   }
+  // en_vivo: hay un locutor al aire; una_sola: no hay otra lista que pueda sonar. En esos casos no cambió nada
+  if (resultado === 'en_vivo') return c.json({ error: resultado, message: 'Hay un locutor en vivo: el AutoDJ no se toca mientras transmite.' }, 409);
+  if (resultado === 'una_sola') return c.json({ error: resultado, message: 'No hay otra lista que pueda sonar: activa otra lista en la rotación.' }, 409);
   await registrarAuditoria({ userId: acceso.user.id, accion: 'estacion.saltar_lista', entidad: 'estacion', entidadId: e.id, detalle: e.name });
   return c.json({ ok: true });
 });
