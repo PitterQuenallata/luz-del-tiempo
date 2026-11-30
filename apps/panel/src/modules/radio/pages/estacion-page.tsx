@@ -17,6 +17,7 @@ import { ReproductorLista } from '../components/reproductor-lista';
 import { OrdenarPistasDialog } from '../components/ordenar-pistas-dialog';
 import { DIAS, ProgramarListaDialog } from '../components/programar-lista-dialog';
 import { Sheet } from '../../../shared/components/ui/sheet';
+import { Pestanas } from '../../../shared/components/ui/pestanas';
 import { useEstaciones, useMutacionGestion, useProgramas } from '../../gestion/hooks/use-gestion';
 import { useSession } from '../../auth/hooks/use-session';
 import { irA } from '../../gestion/lib/navegar';
@@ -92,22 +93,11 @@ export const EstacionPage: React.FC = () => {
         <EstadoRadio emisora={estacion} />
       </header>
 
-      <nav className="flex gap-1 overflow-x-auto border-b border-border" aria-label="Secciones de la estación">
-        {PESTANAS.filter((p) => p.id !== 'programacion' || estacion.tieneProgramacion).map((p) => (
-          <button
-            key={p.id}
-            type="button"
-            onClick={() => setPestana(p.id)}
-            aria-current={pestana === p.id ? 'page' : undefined}
-            className={cn(
-              '-mb-px whitespace-nowrap border-b-2 px-4 py-2.5 text-sm cursor-pointer transition-colors',
-              pestana === p.id ? 'border-primary font-semibold text-primary' : 'border-transparent text-muted-foreground hover:text-foreground',
-            )}
-          >
-            {p.titulo}
-          </button>
-        ))}
-      </nav>
+      <Pestanas
+        valor={pestana}
+        items={PESTANAS.filter((p) => p.id !== 'programacion' || estacion.tieneProgramacion).map((p) => ({ id: p.id, label: p.titulo }))}
+        alCambiar={setPestana}
+      />
 
       {pestana === 'resumen' && <Resumen estacion={estacion} cambiarPestana={setPestana} />}
       {pestana === 'autodj' && <AutoDj estacion={estacion} />}
@@ -189,11 +179,6 @@ const Resumen: React.FC<{ estacion: ApiEmisora; cambiarPestana: (p: Pestana) => 
   const ahora = useAhoraSuena(estacion.id, espera ? 1000 : 5000);
   const proceso = useProceso(estacion.id).data?.proceso ?? null;
   const recientes = ahora.data?.recientes ?? [];
-  const reiniciarServicio = useMutation({
-    mutationFn: (servicio: 'icecast' | 'autodj') => luzApi.reiniciarServicio(estacion.id, servicio),
-    onSuccess: () => pillToast.success('Servicio reiniciado', 'Solo esta estación; las demás siguen al aire.'),
-    onError: () => pillToast.error('No se pudo reiniciar', 'La radio no responde o la emisora está apagada.'),
-  });
   const qc = useQueryClient();
   const fallarSalto = (mensaje: string) => {
     setEspera(null);
@@ -347,27 +332,85 @@ const Resumen: React.FC<{ estacion: ApiEmisora; cambiarPestana: (p: Pestana) => 
           </CardContent>
         </Card>
 
-        <Card className="border-border">
-          <CardHeader className="flex-row flex-wrap items-center justify-between gap-3 space-y-0">
-            <div>
-              <CardTitle className="text-sm font-semibold">Servicio de AutoDJ</CardTitle>
-              <CardDescription className="text-xs">Música automática cuando no hay programa ni locutor.</CardDescription>
-            </div>
-            {estadoAutodj && <Badge variant={estadoAutodj.variante} className="text-[10px]">{estadoAutodj.texto}</Badge>}
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <p className="text-sm">
-              {activas.length > 0
-                ? `Reproduce ${activas.length} lista${activas.length === 1 ? '' : 's'} con ${audiosActivos} audio${audiosActivos === 1 ? '' : 's'}, de arriba abajo.`
-                : 'No tiene listas vinculadas todavía.'}
-            </p>
-            <div className="flex flex-wrap gap-2">
-              <Button type="button" variant="outline" size="sm" className="text-xs" onClick={() => irA(`/archivos?emisora=${estacion.radioId}`)}>Archivos de música</Button>
-              <Button type="button" variant="outline" size="sm" className="text-xs" onClick={() => cambiarPestana('autodj')}>Listas de reproducción</Button>
-            </div>
-            <p className="text-[11px] text-muted-foreground">Para encender o apagar el AutoDJ, ve a Transmisión.</p>
-          </CardContent>
-        </Card>
+        <div className="space-y-6">
+          <Card className="border-border">
+            <CardHeader className="flex-row flex-wrap items-center justify-between gap-3 space-y-0">
+              <CardTitle className="text-sm font-semibold">Transmisión</CardTitle>
+              <Badge variant={t?.encendida ? (enAire ? 'success' : 'warning') : 'outline'} className="text-[10px]">
+                {t?.encendida ? (enAire ? 'Al aire' : 'Sin señal') : 'Apagada'}
+              </Badge>
+            </CardHeader>
+            <CardContent className="space-y-3 text-xs">
+              <dl className="space-y-1.5">
+                <div className="flex justify-between gap-3"><dt className="text-muted-foreground">Punto de montaje</dt><dd className="truncate font-mono">{t?.mountPoint ?? '—'}</dd></div>
+                <div className="flex justify-between gap-3"><dt className="text-muted-foreground">Calidad</dt><dd>{t ? `${t.bitrateKbps} kbps` : '—'}</dd></div>
+                <div className="flex justify-between gap-3"><dt className="text-muted-foreground">Límite de oyentes</dt><dd>{t ? (t.maxListeners === 0 ? 'Sin límite' : t.maxListeners) : '—'}</dd></div>
+              </dl>
+              {enlaceOyentes && (
+                <button
+                  type="button"
+                  onClick={() => copiarTexto(enlaceOyentes, 'Enlace para oyentes')}
+                  className="flex w-full items-center justify-between gap-2 rounded-lg border border-border px-3 py-2 text-left cursor-pointer transition-colors hover:bg-secondary/50"
+                >
+                  <span className="min-w-0 truncate font-mono text-[11px]">{enlaceOyentes}</span>
+                  <Copy className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
+                </button>
+              )}
+              <Button type="button" variant="outline" size="sm" className="w-full text-xs" onClick={() => cambiarPestana('transmision')}>Abrir transmisión</Button>
+            </CardContent>
+          </Card>
+
+          {estacion.tieneProgramacion && (
+            <Card className="border-border">
+              <CardHeader className="flex-row flex-wrap items-center justify-between gap-3 space-y-0">
+                <CardTitle className="flex items-center gap-2 text-sm font-semibold"><CalendarClock className="h-4 w-4" /> Programación de hoy</CardTitle>
+                {programaActual && <Badge variant={programaActual.isLive ? 'success' : 'outline'} className="text-[10px]">{programaActual.isLive ? 'En vivo' : 'Automático'}</Badge>}
+              </CardHeader>
+              <CardContent className="space-y-3 text-xs">
+                {franjasHoy.length === 0 && <p className="text-muted-foreground">Hoy no hay programas en el horario.</p>}
+                {programaActual && (
+                  <div className="rounded-lg border border-primary/30 bg-primary/5 px-3 py-2.5">
+                    <p className="text-[10px] font-semibold uppercase tracking-wide text-primary">Ahora</p>
+                    <p className="mt-0.5 truncate text-sm font-semibold">{programaActual.nombre}</p>
+                    <p className="font-mono text-[11px] text-muted-foreground">{programaActual.startTime.slice(0, 5)} – {programaActual.endTime.slice(0, 5)}</p>
+                  </div>
+                )}
+                {programaProximo && (
+                  <div className="flex items-baseline justify-between gap-3">
+                    <span className="text-muted-foreground">Después</span>
+                    <span className="min-w-0 truncate text-right"><span className="font-medium">{programaProximo.nombre}</span> <span className="font-mono text-[11px] text-muted-foreground">· {programaProximo.startTime.slice(0, 5)}</span></span>
+                  </div>
+                )}
+                {franjasHoy.length > 0 && !programaActual && !programaProximo && (
+                  <p className="text-muted-foreground">Los programas de hoy ya terminaron.</p>
+                )}
+                <Button type="button" variant="outline" size="sm" className="w-full text-xs" onClick={() => cambiarPestana('programacion')}>Ver programación</Button>
+              </CardContent>
+            </Card>
+          )}
+
+          <Card className="border-border">
+            <CardHeader className="flex-row flex-wrap items-center justify-between gap-3 space-y-0">
+              <div>
+                <CardTitle className="text-sm font-semibold">Servicio de AutoDJ</CardTitle>
+                <CardDescription className="text-xs">Música automática cuando no hay programa ni locutor.</CardDescription>
+              </div>
+              {estadoAutodj && <Badge variant={estadoAutodj.variante} className="text-[10px]">{estadoAutodj.texto}</Badge>}
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <p className="text-sm">
+                {activas.length > 0
+                  ? `Reproduce ${activas.length} lista${activas.length === 1 ? '' : 's'} con ${audiosActivos} audio${audiosActivos === 1 ? '' : 's'}, de arriba abajo.`
+                  : 'No tiene listas vinculadas todavía.'}
+              </p>
+              <div className="flex flex-wrap gap-2">
+                <Button type="button" variant="outline" size="sm" className="text-xs" onClick={() => irA(`/archivos?emisora=${estacion.radioId}`)}>Archivos de música</Button>
+                <Button type="button" variant="outline" size="sm" className="text-xs" onClick={() => cambiarPestana('autodj')}>Listas de reproducción</Button>
+              </div>
+              <p className="text-[11px] text-muted-foreground">Para encender o apagar el AutoDJ, ve a Transmisión.</p>
+            </CardContent>
+          </Card>
+        </div>
       </div>
     </div>
   );
@@ -514,6 +557,21 @@ const AutoDj: React.FC<{ estacion: ApiEmisora }> = ({ estacion }) => {
               </SortableContext>
             </DndContext>
           )}
+          {disponibles.length > 0 && (
+            <div className="flex flex-wrap items-end gap-2 border-t border-border/60 pt-4">
+              <div className="min-w-[240px] flex-1">
+                <label htmlFor="vincular-lista" className="mb-1.5 block text-xs font-medium">Vincular una lista de la emisora</label>
+                <SelectField id="vincular-lista" value={elegida} onChange={(e) => setElegida(e.target.value)}>
+                  <option value="">Elige una lista…</option>
+                  {disponibles.map((p) => <option key={p.id} value={p.id}>{p.name} ({p.trackIds.length} audios)</option>)}
+                </SelectField>
+                <p className="mt-1 text-[11px] text-muted-foreground">Se agrega al final del orden y puede sonar en todas las estaciones de la emisora.</p>
+              </div>
+              <Button type="button" size="sm" className="text-xs" disabled={!elegida || cambiarUso.isPending} onClick={vincular}>
+                Vincular
+              </Button>
+            </div>
+          )}
         </CardContent>
       </Card>
 
@@ -544,27 +602,6 @@ const AutoDj: React.FC<{ estacion: ApiEmisora }> = ({ estacion }) => {
           </ul>
         </CardContent>
       </Card>
-
-      {disponibles.length > 0 && (
-        <Card className="border-border">
-          <CardHeader>
-            <CardTitle className="text-sm font-semibold">Vincular una lista de la emisora</CardTitle>
-            <CardDescription className="text-xs">Se agrega al final del orden. Las listas de la emisora pueden sonar en todas sus estaciones.</CardDescription>
-          </CardHeader>
-          <CardContent className="flex flex-wrap items-end gap-2">
-            <div className="min-w-[240px] flex-1">
-              <label htmlFor="vincular-lista" className="mb-1.5 block text-xs font-medium">Lista</label>
-              <SelectField id="vincular-lista" value={elegida} onChange={(e) => setElegida(e.target.value)}>
-                <option value="">Elige una lista…</option>
-                {disponibles.map((p) => <option key={p.id} value={p.id}>{p.name} ({p.trackIds.length} audios)</option>)}
-              </SelectField>
-            </div>
-            <Button type="button" size="sm" className="text-xs" disabled={!elegida || cambiarUso.isPending} onClick={vincular}>
-              Vincular
-            </Button>
-          </CardContent>
-        </Card>
-      )}
 
       <Sheet isOpen={escuchando !== null} onClose={() => setEscuchando(null)} title={escuchando?.name ?? ''} description="Escuchar la lista desde este equipo. No cambia lo que suena en la radio." detent="md">
         {escuchando && <ReproductorLista trackIds={escuchando.trackIds} pistas={todasPistas} />}
@@ -706,12 +743,6 @@ const TransmisionContenido: React.FC<{ estacion: ApiEmisora; admin: boolean; edi
 
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
         <div className="space-y-6">
-        <Seccion titulo="Servicios de esta estación" descripcion="Reinicia solo esta estación: las demás no se cortan.">
-            <div className="flex flex-wrap gap-2">
-              <Button type="button" variant="outline" size="sm" className="text-xs" onClick={() => reiniciarServicio.mutate('icecast')} disabled={reiniciarServicio.isPending}>Reiniciar Icecast (oyentes)</Button>
-              <Button type="button" variant="outline" size="sm" className="text-xs" onClick={() => reiniciarServicio.mutate('autodj')} disabled={reiniciarServicio.isPending}>Reiniciar AutoDJ</Button>
-            </div>
-          </Seccion>
           {editaTransmision ? (
             <Seccion titulo="Configuración de transmisión" descripcion="Lo que guardas aquí lo usan el locutor y la radio.">
               <form onSubmit={form.enviar} className="space-y-6" noValidate>
@@ -729,6 +760,12 @@ const TransmisionContenido: React.FC<{ estacion: ApiEmisora; admin: boolean; edi
               <p className="text-xs text-muted-foreground">Punto de transmisión: <span className="font-mono text-foreground">{t.mountPoint ?? 'sin punto'}</span> · Calidad: {t.bitrateKbps} kbps · AutoDJ: {t.autodjEnabled ? 'encendido' : 'apagado'}</p>
             </Seccion>
           )}
+          <Seccion titulo="Servicios de esta estación" descripcion="Mantenimiento: reinicia solo esta estación, las demás no se cortan.">
+            <div className="flex flex-wrap gap-2">
+              <Button type="button" variant="outline" size="sm" className="text-xs" onClick={() => reiniciarServicio.mutate('icecast')} disabled={reiniciarServicio.isPending}>Reiniciar Icecast (oyentes)</Button>
+              <Button type="button" variant="outline" size="sm" className="text-xs" onClick={() => reiniciarServicio.mutate('autodj')} disabled={reiniciarServicio.isPending}>Reiniciar AutoDJ</Button>
+            </div>
+          </Seccion>
         </div>
 
         <aside className="space-y-6">
