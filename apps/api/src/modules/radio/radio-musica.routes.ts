@@ -54,7 +54,8 @@ function vistaTransmision(e: Estacion) {
     bitrateKbps: e.bitrateKbps,
     calidadBajaKbps: e.calidadBajaKbps,
     autodjEnabled: e.autodjEnabled,
-    // Límite real: el del servidor (Icecast), compartido por todas las estaciones
+    // Oyentes a la vez de esta estación: lo aplica el Icecast de la estación (mount con max-listeners)
+    maxListeners: e.maxListeners,
     limiteServidorOyentes: Number(process.env.ICECAST_MAX_CLIENTS ?? 500),
     streamName: e.streamName ?? '',
     streamNameEfectivo: nombreSalida(e),

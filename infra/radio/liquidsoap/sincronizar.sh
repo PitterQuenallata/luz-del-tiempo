@@ -8,6 +8,7 @@
 
 CONFIG_DIR="${CONFIG_DIR:-/config}"
 LISTA="$CONFIG_DIR/emisoras.txt"
+OYENTES="$CONFIG_DIR/oyentes.txt"   # "slug máximo mount" por emisora (lo escribe la radio-api)
 CONF="/tmp/radio-conf"
 RUN="/tmp/radio-run"
 STATUS="${STATUS_DIR:-/procesos}"
@@ -124,7 +125,24 @@ while :; do
   # 2. Escribir la conf de cada emisora encendida (si cambia, supervisord la reinicia)
   while read -r slug puerto; do
     mkdir -p "$RUN/icecast-$slug" "$RUN/cache/$slug" "$LOG/icecast-$slug"
-    ICECAST_SOURCE_PASSWORD="$(clave_fuente "$slug")" ICE_PORT="$puerto" ICE_LOGDIR="$LOG/icecast-$slug" envsubst < "$PLANTILLA" > "$RUN/icecast-$slug/icecast.xml"
+    # Oyentes de la emisora (por defecto 100), con ICECAST_MAX_CLIENTS como tope de seguridad
+    max=$(awk -v s="$slug" '$1==s && $2 ~ /^[0-9]+$/ {print $2}' "$OYENTES" 2>/dev/null)
+    max=${max:-100}
+    mount=$(awk -v s="$slug" '$1==s && $3 ~ /^\/[a-z0-9-]+$/ {print $3}' "$OYENTES" 2>/dev/null)
+    mount=${mount:-/$slug}
+    tope=${ICECAST_MAX_CLIENTS:-500}
+    [ "$max" -gt "$tope" ] && max=$tope
+    [ "$max" -lt 1 ] && max=1
+    xml="$RUN/icecast-$slug/icecast.xml"
+    ICECAST_SOURCE_PASSWORD="$(clave_fuente "$slug")" ICE_PORT="$puerto" ICE_LOGDIR="$LOG/icecast-$slug" \
+      ICE_MAX_OYENTES="$max" ICE_MOUNT="$mount" ICE_CLIENTES="$((max + 10))" envsubst < "$PLANTILLA" > "$xml.nuevo"
+    if [ -f "$xml" ] && ! cmp -s "$xml.nuevo" "$xml"; then
+      mv "$xml.nuevo" "$xml"
+      # Icecast relee su configuración con SIGHUP: los oyentes conectados y la fuente siguen
+      ctl signal HUP "$slug:icecast-$slug" >/dev/null 2>&1 && log "emisora $slug: máximo de $max oyentes (Icecast recargado, sin cortar)"
+    else
+      mv "$xml.nuevo" "$xml"
+    fi
     escribir_conf "$slug" "$puerto" > "$RUN/$slug.conf.nuevo"
     if [ ! -f "$CONF/$slug.conf" ] || ! cmp -s "$RUN/$slug.conf.nuevo" "$CONF/$slug.conf"; then
       mv "$RUN/$slug.conf.nuevo" "$CONF/$slug.conf"

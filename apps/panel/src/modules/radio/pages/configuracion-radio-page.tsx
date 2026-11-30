@@ -50,7 +50,7 @@ export const ConfiguracionRadioPage: React.FC = () => {
               <Badge variant={servicio.data.radioApi === 'ok' ? 'success' : 'destructive'}>Control de la radio: {servicio.data.radioApi === 'ok' ? 'conectado' : 'sin conexión'}</Badge>
               <Badge variant={servicio.data.icecastOnline ? 'success' : 'destructive'}>Transmisión (Icecast): {servicio.data.icecastOnline ? 'en línea' : 'apagada'}</Badge>
               <Badge variant="outline">Emisoras en la radio: {servicio.data.emisorasEnRadio}</Badge>
-              {servicio.data.limiteOyentes !== undefined && <Badge variant="outline">Oyentes máximos del servidor: {servicio.data.limiteOyentes}</Badge>}
+              {servicio.data.limiteOyentes !== undefined && <Badge variant="outline">Tope de oyentes por estación: {servicio.data.limiteOyentes}</Badge>}
             </>
           )}
           {servicio.isError && <span className="text-red-400">No se pudo consultar el servicio.</span>}
@@ -149,7 +149,7 @@ const AjustesServidor: React.FC = () => (
     <CardHeader>
       <CardTitle className="text-sm font-semibold flex items-center gap-2"><ShieldCheck className="h-4 w-4" /> Servidor (solo superadmin)</CardTitle>
       <CardDescription className="text-xs">
-        El límite de oyentes es del servidor completo (ICECAST_MAX_CLIENTS en la configuración de Docker). El espacio para audios se fija por emisora arriba.
+        El límite de oyentes se fija en cada estación (Transmisión → Máximo de oyentes). ICECAST_MAX_CLIENTS solo queda como tope de seguridad. El espacio para audios se fija por emisora arriba.
       </CardDescription>
     </CardHeader>
     <CardContent className="text-xs text-muted-foreground space-y-1.5">

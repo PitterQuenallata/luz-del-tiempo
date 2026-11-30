@@ -131,7 +131,12 @@ export const EmisorasPage: React.FC = () => {
                       </thead>
                       <tbody>
                         {suyas.map((e) => (
-                          <tr key={e.id} className="border-b border-border/40">
+                          <tr
+                            key={e.id}
+                            // Toda la fila abre la estación; los botones e interruptores de la fila hacen lo suyo
+                            onClick={(ev) => { if (!(ev.target as HTMLElement).closest('button, a, input, label, [role="switch"]')) irA(`/estacion/${e.id}`); }}
+                            className="cursor-pointer border-b border-border/40 transition-colors hover:bg-secondary/40"
+                          >
                             <td className="px-4 py-2.5">
                               <div className="flex items-center gap-3">
                                 {e.imageUrl ? (

@@ -123,6 +123,11 @@ export async function guardarEstaciones(estaciones: Estacion[]): Promise<void> {
   // Formato: "slug puerto_icecast". El puerto va aquí para que el supervisor sepa en qué puerto levantar el Icecast
   await writeFile(tmpEmisoras, estaciones.filter((e) => e.enabled && Number.isInteger(e.icecast_port)).map((e) => `${e.slug} ${e.icecast_port}`).join('\n') + '\n');
   await rename(tmpEmisoras, archivoEmisoras());
+  // Oyentes a la vez de cada emisora ("slug máximo mount"): sincronizar.sh lo pone en su Icecast y lo recarga sin cortar.
+  // El mount va con nombre: Icecast no reaplica un <mount type="default"> a una fuente ya conectada.
+  const archivoOyentes = path.join(config.configDir, 'oyentes.txt');
+  await writeFile(`${archivoOyentes}.tmp`, estaciones.filter((e) => !esArchivo(e.slug)).map((e) => `${e.slug} ${e.max_listeners ?? 100} ${e.mount || `/${e.slug}`}`).join('\n') + '\n');
+  await rename(`${archivoOyentes}.tmp`, archivoOyentes);
 }
 
 // Serializa los cambios para que dos peticiones simultáneas no se pisen.

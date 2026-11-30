@@ -4,7 +4,8 @@
   <hostname>${ICECAST_HOSTNAME}</hostname>
 
   <limits>
-    <clients>${ICECAST_MAX_CLIENTS}</clients>
+    <!-- Oyentes de la emisora + margen para la fuente y las consultas de estado -->
+    <clients>${ICE_CLIENTES}</clients>
     <sources>2</sources>
     <queue-size>524288</queue-size>
     <client-timeout>30</client-timeout>
@@ -19,6 +20,12 @@
     <admin-user>admin</admin-user>
     <admin-password>${ICECAST_ADMIN_PASSWORD}</admin-password>
   </authentication>
+
+  <!-- Límite de oyentes de la emisora (Transmisión → Máximo de oyentes). Se recarga con SIGHUP, sin cortar. -->
+  <mount type="normal">
+    <mount-name>${ICE_MOUNT}</mount-name>
+    <max-listeners>${ICE_MAX_OYENTES}</max-listeners>
+  </mount>
 
   <listen-socket>
     <port>${ICE_PORT}</port>

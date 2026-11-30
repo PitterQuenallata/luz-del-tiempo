@@ -684,7 +684,7 @@ const TransmisionContenido: React.FC<{ estacion: ApiEmisora; admin: boolean; edi
     <div className="space-y-6">
       <Seccion titulo="Control" descripcion="Encender o apagar la estación, escucharla y copiar el enlace para los oyentes.">
         <EstacionControles emisora={estacion} transmision={t} />
-        <p className="text-xs text-muted-foreground">Límite de esta estación: <span className="font-medium text-foreground">{t.limiteServidorOyentes}</span> oyentes a la vez. Cada estación tiene su propio servidor de audio.</p>
+        <p className="text-xs text-muted-foreground">Límite de esta estación: <span className="font-medium text-foreground">{t.maxListeners}</span> oyentes a la vez (se cambia abajo, en «Máximo de oyentes»). Cada estación tiene su propio servidor de audio.</p>
         {servicio.data && !servicio.data.encendida && (
           <p className="text-xs text-amber-500">La radio completa está apagada: ninguna estación suena hasta volver a encenderla.</p>
         )}

@@ -37,6 +37,7 @@ export function useFormularioTransmision(emisora: ApiEmisora, transmision: ApiTr
   const [calidadBaja, setCalidadBaja] = useState(transmision.calidadBajaKbps ?? 24);
   const [autodj, setAutodj] = useState(transmision.autodjEnabled);
   const [nombreSalida, setNombreSalida] = useState(transmision.streamName ?? '');
+  const [maxOyentes, setMaxOyentes] = useState(String(transmision.maxListeners ?? 100));
   const [error, setError] = useState<string | null>(null);
   // La contraseña nueva se muestra una sola vez, después de guardar
   const [recien, setRecien] = useState<{ clave: string | null; mount: string } | null>(null);
@@ -56,6 +57,7 @@ export function useFormularioTransmision(emisora: ApiEmisora, transmision: ApiTr
       calidadBaja: Number(calidadBaja),
       autodjEnabled: autodj,
       streamName: nombreSalida.trim(),
+      maxListeners: Number(maxOyentes),
     });
     if (!parsed.success) {
       setError(parsed.error.issues[0]?.message ?? 'Revisa los datos.');
@@ -75,7 +77,7 @@ export function useFormularioTransmision(emisora: ApiEmisora, transmision: ApiTr
   const puedeEnviar = mount.trim().length > 1 && (Boolean(transmision.livePasswordConfigurada) || clave.length >= 8);
 
   return {
-    campos: { mount, setMount, clave, setClave, bitrate, setBitrate, calidadBaja, setCalidadBaja, autodj, setAutodj, nombreSalida, setNombreSalida },
+    campos: { mount, setMount, clave, setClave, bitrate, setBitrate, calidadBaja, setCalidadBaja, autodj, setAutodj, nombreSalida, setNombreSalida, maxOyentes, setMaxOyentes },
     enviar,
     error,
     recien,
@@ -113,7 +115,7 @@ export const CamposTransmision: React.FC<{
   transmision: ApiTransmision;
   f: ReturnType<typeof useFormularioTransmision>['campos'];
 }> = ({ emisora, transmision, f }) => {
-  const limiteOyentes = transmision.limiteServidorOyentes ?? 500;
+  const oyentes = Number(f.maxOyentes) || 0;
   return (
   <div className="space-y-6">
     <div className="grid gap-5 sm:grid-cols-2">
@@ -142,7 +144,7 @@ export const CamposTransmision: React.FC<{
         <SelectField id="tr-bitrate" value={f.bitrate} onChange={(e) => f.setBitrate(Number(e.target.value))}>
           {BITRATES.map((b) => <option key={b} value={b}>{b} kbps{b === 128 ? ' (recomendada)' : ''}</option>)}
         </SelectField>
-        <CalidadResumen kbps={f.bitrate} oyentes={limiteOyentes} />
+        <CalidadResumen kbps={f.bitrate} oyentes={oyentes} />
       </div>
       <div>
         <EtiquetaCampo htmlFor="tr-baja">Calidad para señal lenta</EtiquetaCampo>
@@ -151,6 +153,13 @@ export const CamposTransmision: React.FC<{
         </SelectField>
         <p className="mt-1.5 text-[11px] text-muted-foreground">
           Quien escucha con datos móviles o señal débil recibe esta calidad sola. Con 24 kbps se gasta unos 11 MB por hora de audio. Para voz, 32 o 48 se oyen mejor.
+        </p>
+      </div>
+      <div>
+        <EtiquetaCampo htmlFor="tr-oyentes">Máximo de oyentes a la vez</EtiquetaCampo>
+        <Input id="tr-oyentes" type="number" inputMode="numeric" min={1} max={2000} value={f.maxOyentes} onChange={(e) => f.setMaxOyentes(e.target.value)} className="text-xs" />
+        <p className="mt-1.5 text-[11px] text-muted-foreground">
+          Cuando se llena, los nuevos oyentes del stream MP3 no pueden entrar hasta que alguien salga. Cambiarlo no corta a nadie.
         </p>
       </div>
     </div>
