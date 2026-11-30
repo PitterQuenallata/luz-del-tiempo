@@ -1,9 +1,10 @@
 import { Hono } from 'hono';
-import { and, desc, eq, gt, inArray } from 'drizzle-orm';
+import { and, count, desc, eq, gt, inArray, isNotNull } from 'drizzle-orm';
 import { loadCurrentUser, requirePermission } from '../../lib/authz.js';
 import { registrarAuditoria } from '../../lib/audit.js';
 import { db } from '../../db/index.js';
 import { dispositivosNotificaciones, lecturasNotificaciones, notificaciones } from '../../db/schema.js';
+import { enviarPush, pushConfigurado } from './push.js';
 
 /**
  * Centro de notificaciones (fase 1): la app las lee y marca como leídas o vacía su lista.
@@ -123,7 +124,23 @@ notificacionesAdminRoutes.use('*', requirePermission('contenido:editar'));
 
 notificacionesAdminRoutes.get('/', async (c) => {
   const filas = await db.select().from(notificaciones).orderBy(desc(notificaciones.creadaAt)).limit(200);
-  return c.json({ notificaciones: filas });
+  // Cuántos teléfonos leyeron cada aviso
+  const lecturas = filas.length
+    ? await db
+        .select({ id: lecturasNotificaciones.notificacionId, n: count() })
+        .from(lecturasNotificaciones)
+        .where(inArray(lecturasNotificaciones.notificacionId, filas.map((f) => f.id)))
+        .groupBy(lecturasNotificaciones.notificacionId)
+    : [];
+  const leidas = new Map(lecturas.map((l) => [l.id, Number(l.n)]));
+  // A quién llega: teléfonos con la app y cuántos eligieron cada tipo (y cuántos dieron permiso para avisos con la app cerrada)
+  const dispositivos = await db.select({ tipos: dispositivosNotificaciones.tipos }).from(dispositivosNotificaciones);
+  const [{ conPush }] = await db.select({ conPush: count() }).from(dispositivosNotificaciones).where(isNotNull(dispositivosNotificaciones.tokenPush));
+  const porTipo = Object.fromEntries(TIPOS.map((t) => [t, dispositivos.filter((d) => d.tipos.includes(t)).length]));
+  return c.json({
+    notificaciones: filas.map((f) => ({ ...f, lecturas: leidas.get(f.id) ?? 0 })),
+    resumen: { dispositivos: dispositivos.length, conPush: Number(conPush), pushActivo: pushConfigurado(), porTipo },
+  });
 });
 
 notificacionesAdminRoutes.post('/', async (c) => {
@@ -143,6 +160,8 @@ notificacionesAdminRoutes.post('/', async (c) => {
     .values({ titulo, texto, tipo: cuerpo.tipo as Tipo, enlace })
     .returning();
   await registrarAuditoria({ userId: caller?.id ?? null, accion: 'notificacion.publicar', entidad: 'notificacion', entidadId: fila!.id, detalle: titulo });
+  // También a los teléfonos con la app cerrada (antes solo los avisos automáticos lo hacían). Si falla, el aviso igual queda.
+  enviarPush({ tipo: fila!.tipo, titulo, texto, enlace }).catch((err) => console.error('[push]', err instanceof Error ? err.message : err));
   return c.json({ notificacion: fila }, 201);
 });
 

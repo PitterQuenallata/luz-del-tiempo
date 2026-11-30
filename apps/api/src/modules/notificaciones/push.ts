@@ -27,6 +27,9 @@ function firebase(): App | null {
   }
 }
 
+/** Si el envío con la app cerrada está activo (hay clave de Firebase en el servidor). */
+export const pushConfigurado = () => firebase() !== null;
+
 const TOKENS_MUERTOS = new Set(['messaging/registration-token-not-registered', 'messaging/invalid-registration-token']);
 
 /** Manda el aviso a los teléfonos que dieron permiso y eligieron ese tipo. */

@@ -46,6 +46,12 @@ export interface ApiAhoraSuena {
   programa?: string | null;
 }
 
+/** Avisos de la app (panel): lista con lecturas y a cuántos teléfonos llega cada tipo */
+export interface ApiNotificaciones {
+  notificaciones: { id: string; titulo: string; texto: string; tipo: string; enlace: string; creadaAt: string; lecturas: number }[];
+  resumen: { dispositivos: number; conPush: number; pushActivo: boolean; porTipo: Record<string, number> };
+}
+
 export class ApiRequestError extends Error {
   public status: number;
 
@@ -664,7 +670,7 @@ export const luzApi = {
     return request(`/api/v1/radio/estaciones/${estacionId}/ahora`);
   },
   /** Sistema (superadmin): tareas de fondo y copias de seguridad */
-  notificaciones() { return request<{ notificaciones: { id: string; titulo: string; texto: string; tipo: string; enlace: string; creadaAt: string }[] }>('/api/v1/notificaciones'); },
+  notificaciones() { return request<ApiNotificaciones>('/api/v1/notificaciones'); },
   publicarNotificacion(input: { titulo: string; texto: string; tipo: string; enlace: string }) { return request<{ notificacion: { id: string } }>('/api/v1/notificaciones', { method: 'POST', body: json(input) }); },
   borrarNotificacion(id: string) { return request<{ ok: boolean }>(`/api/v1/notificaciones/${id}`, { method: 'DELETE' }); },
   ajustesSistema() { return request<{ ajustes: { respaldoActivo: boolean; respaldoHora: string; respaldoDiasRetencion: number; muestrasDiasRetencion: number; copiaExternaDestino: string; appVersionMinima: string; appVersionUltima: string; appUrlActualizacion: string; appMensajeActualizacion: string } }>('/api/v1/sistema/ajustes'); },
