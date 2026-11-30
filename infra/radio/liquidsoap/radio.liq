@@ -281,6 +281,7 @@ def autodj(st, vivo) =
     sonaron = ref([])
     total = ref(0)
     texto = ref("")
+    aleatorio = ref(false)   # modo con el que se armó la pasada (si cambia en el panel, se rehace en caliente)
     def cargar(c) =
       t = leer_archivo(ruta_m3u(c), "")
       audios = audios_de_texto(t)
@@ -288,7 +289,8 @@ def autodj(st, vivo) =
       texto := t
       total := list.length(audios)
       sonaron := []
-      faltan := (info_lista(c).aleatorio ? barajar(audios) : audios)
+      aleatorio := info_lista(c).aleatorio
+      faltan := (aleatorio() ? barajar(audios) : audios)
     end
     # La lista se editó (audios agregados, quitados o reordenados): se rehace lo que falta sin volver a empezar.
     # En orden: sigue después del último audio que sonó. Aleatoria: lo que no sonó, barajado.
@@ -297,7 +299,8 @@ def autodj(st, vivo) =
       texto := t
       total := list.length(audios)
       pendientes = list.filter(fun (a) -> not contiene(a, sonaron()), audios)
-      if info_lista(clave()).aleatorio then
+      aleatorio := info_lista(clave()).aleatorio
+      if aleatorio() then
         faltan := barajar(pendientes)
       else
         i = posicion(list.hd(default="", sonaron()), audios)
@@ -325,7 +328,7 @@ def autodj(st, vivo) =
       sonaron := [a]
       rehacer(texto())
     end
-    {clave = clave, faltan = faltan, total = total, texto = texto, cargar = cargar, rehacer = rehacer, tomar = tomar, devolver = devolver, vaciar = vaciar, retomar = retomar}
+    {clave = clave, faltan = faltan, total = total, texto = texto, aleatorio = aleatorio, cargar = cargar, rehacer = rehacer, tomar = tomar, devolver = devolver, vaciar = vaciar, retomar = retomar}
   end
   rot = nueva_cola()
   prog = nueva_cola()
@@ -487,11 +490,12 @@ def autodj(st, vivo) =
       if c != "" then
         texto = leer_archivo(ruta_m3u(c), "")
         # Vacío = lectura durante un reemplazo: no cuenta como edición
-        if texto != "" and texto != q.texto() then
+        # Editada (otros audios u orden) o con otro modo (Secuencial ↔ Aleatorio): se rehace lo que falta
+        if texto != "" and (texto != q.texto() or info_lista(c).aleatorio != q.aleatorio()) then
           # El preparado (si es de esta lista) vuelve a la cola: la lista nueva sigue después del audio que SUENA
           solto = precargado().clave == c and soltar(true)
           q.rehacer(texto)
-          log.important("AutoDJ: la lista #{c} se editó; quedan #{list.length(q.faltan())} de #{q.total()}")
+          log.important("AutoDJ: la lista #{c} cambió; quedan #{list.length(q.faltan())} de #{q.total()}")
           if solto then preparar() end
         end
       end
