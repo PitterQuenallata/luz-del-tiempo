@@ -48,18 +48,17 @@ export type ArchivoDestino = 'estacion' | 'emisora';
 interface EnCola {
   id: string;
   nombre: string;
-  estado: 'subiendo' | 'listo' | 'error';
+  estado: 'subiendo' | 'listo' | 'error' | 'cancelado';
   detalle?: string;
   pista?: ApiPista;
   titulo?: string;
   artista?: string;
   album?: string;
 }
-/** Hay algo que guardar: el usuario cambió un dato, o el título salió del nombre del archivo y hay que confirmarlo */
-const editado = (x: EnCola) =>
+/** El usuario cambió título, artista o álbum en la tabla */
+const cambiado = (x: EnCola) =>
   Boolean(x.pista) &&
-  (x.pista!.tituloProvisional ||
-    (x.titulo ?? '') !== x.pista!.title ||
+  ((x.titulo ?? '') !== x.pista!.title ||
     (x.artista ?? '') !== (x.pista!.artist ?? '') ||
     (x.album ?? '') !== (x.pista!.album ?? ''));
 
@@ -140,7 +139,16 @@ export const BibliotecaArchivos: React.FC<{ emisora: ApiEmisora; destino: Archiv
   const enCarpetaActual = (archivos: Soltado[]): Soltado[] =>
     vista === TODAS || vista === SIN ? archivos : archivos.map((s) => (s.carpeta ? s : { ...s, carpeta: vista }));
 
+  // Cancelar: corta el audio que se está subiendo y no sube los que faltan (los ya subidos quedan)
+  const cancelarRef = useRef(false);
+  const abortRef = useRef<AbortController | null>(null);
+  const cancelarSubida = () => {
+    cancelarRef.current = true;
+    abortRef.current?.abort();
+  };
+
   const subir = async (archivos: Soltado[]) => {
+    cancelarRef.current = false;
     const validos = archivos.filter((s) => EXTENSIONES_AUDIO.test(s.file.name));
     const rechazados = archivos.length - validos.length;
     if (rechazados) pillToast.error(`${rechazados} archivo${rechazados === 1 ? '' : 's'} no son audio`, 'Se aceptan mp3, ogg, opus, m4a, aac, flac y wav.');
@@ -150,8 +158,13 @@ export const BibliotecaArchivos: React.FC<{ emisora: ApiEmisora; destino: Archiv
     let listos = 0;
     const idsPorCarpeta = new Map<string, string[]>();
     for (let i = 0; i < validos.length; i++) {
+      if (cancelarRef.current) {
+        setCola((c) => c.map((x) => (x.id === ids[i] ? { ...x, estado: 'cancelado' } : x)));
+        continue;
+      }
       try {
-        const subida = (await luzApi.subirPista(emisora.id, validos[i].file, destino, CONVERTIBLE.test(validos[i].file.name) && mp3AlSubir ? mp3AlSubir : undefined)) as { pista: ApiPista; aviso?: string | null };
+        abortRef.current = new AbortController();
+        const subida = (await luzApi.subirPista(emisora.id, validos[i].file, destino, CONVERTIBLE.test(validos[i].file.name) && mp3AlSubir ? mp3AlSubir : undefined, abortRef.current.signal)) as { pista: ApiPista; aviso?: string | null };
         if (subida.aviso) pillToast.error(validos[i].file.name, subida.aviso);
         listos++;
         if (validos[i].carpeta) idsPorCarpeta.set(validos[i].carpeta, [...(idsPorCarpeta.get(validos[i].carpeta) ?? []), subida.pista.id]);
@@ -159,21 +172,40 @@ export const BibliotecaArchivos: React.FC<{ emisora: ApiEmisora; destino: Archiv
         const p = subida.pista;
         setCola((c) => c.map((x) => (x.id === ids[i] ? { ...x, estado: 'listo', pista: p, titulo: p.title, artista: p.artist ?? '', album: p.album ?? '' } : x)));
       } catch (err) {
-        setCola((c) => c.map((x) => (x.id === ids[i] ? { ...x, estado: 'error', detalle: err instanceof Error ? err.message : 'Inténtalo de nuevo.' } : x)));
+        const cancelado = cancelarRef.current;
+        setCola((c) => c.map((x) => (x.id === ids[i] ? (cancelado ? { ...x, estado: 'cancelado' } : { ...x, estado: 'error', detalle: err instanceof Error ? err.message : 'Inténtalo de nuevo.' }) : x)));
       }
     }
+    abortRef.current = null;
     // Carpetas soltadas: se crean (si no existen) y los audios que llegaron pasan a ellas
     for (const [nombre, idsCarpeta] of idsPorCarpeta) {
       await luzApi.crearCarpeta(emisora.id, { nombre, destino }).catch(() => undefined);
       await luzApi.moverPistas(emisora.id, { ids: idsCarpeta, folder: nombre }).catch(() => undefined);
     }
-    if (listos) pillToast.success(listos === 1 ? 'Audio subido: revisa sus datos y guarda' : `${listos} audios subidos: revisa sus datos y guarda`, idsPorCarpeta.size ? `Carpetas: ${[...idsPorCarpeta.keys()].join(', ')}` : undefined);
+    if (listos) pillToast.success(listos === 1 ? 'Audio subido' : `${listos} audios subidos`, idsPorCarpeta.size ? `Carpetas: ${[...idsPorCarpeta.keys()].join(', ')}` : undefined);
     qc.invalidateQueries({ queryKey: ['gestion', 'radio', 'pistas', emisora.id] });
   };
 
   // ---- Revisión de la subida: corregir datos y guardar ----
   const subidos = cola.filter((x) => x.estado === 'listo' && x.pista);
   const subiendo = cola.some((x) => x.estado === 'subiendo');
+  const hechos = cola.filter((x) => x.estado !== 'subiendo').length;
+  // Hay algo que guardar: un dato cambiado, o títulos sacados del nombre del archivo por confirmar
+  const porGuardar = subidos.filter((x) => cambiado(x) || x.pista!.tituloProvisional);
+
+  // Borrar un audio recién subido (se elimina de la radio y de Medios)
+  const borrarDeSubida = async (x: EnCola) => {
+    const ok = await confirmar({ type: 'danger', title: `¿Borrar «${x.nombre}»?`, text: 'Se elimina de la radio. No se puede deshacer.', confirmText: 'Borrar' });
+    if (!ok || !x.pista) return;
+    try {
+      await luzApi.borrarPista(x.pista.id);
+      setCola((c) => c.filter((y) => y.id !== x.id));
+      qc.invalidateQueries({ queryKey: ['gestion'] });
+      pillToast.success('Audio borrado');
+    } catch (err) {
+      pillToast.error('No se pudo borrar', err instanceof Error ? err.message : 'Inténtalo de nuevo.');
+    }
+  };
   const sinTituloEnCola = subidos.filter((x) => !(x.titulo ?? '').trim()).length;
   const delNombreEnCola = subidos.filter((x) => x.pista!.tituloProvisional && (x.titulo ?? '').trim()).length;
   const [guardando, setGuardando] = useState(false);
@@ -181,7 +213,7 @@ export const BibliotecaArchivos: React.FC<{ emisora: ApiEmisora; destino: Archiv
     setCola((c) => c.map((x) => (x.id === id ? { ...x, [campo]: valor } : x)));
 
   const guardarSubida = async () => {
-    const aGuardar = subidos.filter(editado);
+    const aGuardar = porGuardar;
     const ok = await confirmar({
       type: 'info',
       title: aGuardar.length ? `¿Guardar los datos de ${aGuardar.length} audio${aGuardar.length === 1 ? '' : 's'}?` : '¿Terminar la subida?',
@@ -221,7 +253,7 @@ export const BibliotecaArchivos: React.FC<{ emisora: ApiEmisora; destino: Archiv
   };
 
   const cerrarSubida = async () => {
-    if (subidos.some(editado)) {
+    if (subidos.some(cambiado)) {
       const ok = await confirmar({ type: 'warning', title: '¿Cerrar sin guardar?', text: 'Los audios ya están subidos, pero se pierden los datos que escribiste.', confirmText: 'Cerrar sin guardar', cancelText: 'Volver' });
       if (!ok) return;
     }
@@ -359,11 +391,11 @@ export const BibliotecaArchivos: React.FC<{ emisora: ApiEmisora; destino: Archiv
         {sinAudios ? (
           <div className="text-center">
             <p className="font-semibold">Todavía no hay audios en {emisora.name}</p>
-            <p className="mt-1 text-xs text-muted-foreground">Arrastra aquí la música o una carpeta entera, o haz clic para elegirla. Se aceptan mp3, ogg, opus, m4a, aac, flac y wav.</p>
+            <p className="mt-1 text-xs text-muted-foreground">Arrastra aquí la música o una carpeta entera, o haz clic para elegirla. <strong className="text-foreground">Se suben al instante.</strong> Se aceptan mp3, ogg, opus, m4a, aac, flac y wav.</p>
             <p className="mt-1 text-xs text-muted-foreground">Si ya están en la radio, puedes traerlos con «Importar de la radio».</p>
           </div>
         ) : (
-          <p className="text-xs text-muted-foreground">Arrastra audios o una carpeta aquí, o haz clic para subir más</p>
+          <p className="text-xs text-muted-foreground">Arrastra audios o una carpeta aquí, o haz clic. <strong className="text-foreground">Se suben al instante.</strong></p>
         )}
         <input ref={entrada} type="file" multiple accept="audio/*,.mp3,.ogg,.opus,.m4a,.aac,.flac,.wav" className="hidden"
           onClick={(e) => e.stopPropagation()}
@@ -391,18 +423,28 @@ export const BibliotecaArchivos: React.FC<{ emisora: ApiEmisora; destino: Archiv
           <CardHeader className="flex-row flex-wrap items-start justify-between gap-3 space-y-0">
             <div>
               <CardTitle className="text-sm font-semibold">
-                {subiendo ? 'Subiendo audios…' : 'Revisa los datos y guarda'}
+                {subiendo ? `Subiendo ${hechos + 1} de ${cola.length}…` : `${subidos.length} audio${subidos.length === 1 ? '' : 's'} subido${subidos.length === 1 ? '' : 's'}`}
               </CardTitle>
               <CardDescription className="mt-1 text-xs">
-                Los audios ya están en la radio. Corrige el título y el artista (es lo que ve el oyente) y pulsa <strong className="text-foreground">Guardar datos</strong>.
+                {subiendo
+                  ? 'Cada audio queda en la radio apenas termina de subir (✓). No cierres esta página.'
+                  : 'Ya están en la radio. Si quieres, corrige el título o el artista y pulsa «Guardar cambios».'}
               </CardDescription>
             </div>
             <div className="flex gap-2">
-              <Button type="button" variant="outline" size="sm" className="text-xs" disabled={subiendo || guardando} onClick={cerrarSubida}>Cerrar</Button>
-              <Button type="button" size="sm" className="text-xs" disabled={subiendo || guardando || !subidos.length} onClick={guardarSubida}>
-                {guardando ? <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" /> : <Save className="mr-1 h-3.5 w-3.5" />}
-                Guardar datos
-              </Button>
+              {subiendo ? (
+                <Button type="button" variant="outline" size="sm" className="text-xs" onClick={cancelarSubida}>
+                  <XCircle className="mr-1 h-3.5 w-3.5" /> Cancelar subida
+                </Button>
+              ) : (
+                <>
+                  <Button type="button" variant="outline" size="sm" className="text-xs" disabled={guardando} onClick={cerrarSubida}>Cerrar</Button>
+                  <Button type="button" size="sm" className="text-xs" disabled={guardando || !porGuardar.length} onClick={guardarSubida}>
+                    {guardando ? <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" /> : <Save className="mr-1 h-3.5 w-3.5" />}
+                    Guardar cambios
+                  </Button>
+                </>
+              )}
             </div>
           </CardHeader>
           <CardContent className="p-0">
@@ -415,6 +457,7 @@ export const BibliotecaArchivos: React.FC<{ emisora: ApiEmisora; destino: Archiv
                     <th className="px-3 py-2 font-medium">Título <span className="text-red-400">*</span></th>
                     <th className="px-3 py-2 font-medium">Artista</th>
                     <th className="px-3 py-2 font-medium">Álbum</th>
+                    <th className="w-10 px-3 py-2"><span className="sr-only">Borrar</span></th>
                   </tr>
                 </thead>
                 <tbody>
@@ -427,10 +470,10 @@ export const BibliotecaArchivos: React.FC<{ emisora: ApiEmisora; destino: Archiv
                           {x.estado === 'subiendo' && <Loader2 className="h-3.5 w-3.5 animate-spin text-muted-foreground" />}
                           {x.estado === 'listo' && <CheckCircle2 className="h-3.5 w-3.5 text-emerald-500" />}
                           {x.estado === 'error' && <XCircle className="h-3.5 w-3.5 text-red-400" />}
+                          {x.estado === 'cancelado' && <XCircle className="h-3.5 w-3.5 text-muted-foreground" />}
                         </td>
                         <td className="max-w-[220px] px-3 py-2">
                           <p className="truncate font-mono text-[11px]">{x.nombre}</p>
-                          {x.estado === 'subiendo' && <p className="text-muted-foreground">Subiendo…</p>}
                           {x.estado === 'error' && <p className="text-red-400">{x.detalle}</p>}
                         </td>
                         {x.estado === 'listo' ? (
@@ -452,9 +495,16 @@ export const BibliotecaArchivos: React.FC<{ emisora: ApiEmisora; destino: Archiv
                             <td className="px-3 py-2">
                               <Input value={x.album ?? ''} onChange={(e) => cambiarCampo(x.id, 'album', e.target.value)} placeholder="Opcional" maxLength={120} aria-label={`Álbum de ${x.nombre}`} className="h-8 text-xs" />
                             </td>
+                            <td className="px-3 py-2">
+                              <Button type="button" variant="ghost" size="sm" aria-label={`Borrar ${x.nombre}`} title="Borrar este audio" disabled={guardando} onClick={() => borrarDeSubida(x)}>
+                                <Trash2 className="h-3.5 w-3.5 text-red-400" />
+                              </Button>
+                            </td>
                           </>
                         ) : (
-                          <td colSpan={3} className="px-3 py-2 text-muted-foreground">{x.estado === 'subiendo' ? 'Los datos se podrán editar al terminar de subir.' : 'No se subió: vuelve a intentarlo.'}</td>
+                          <td colSpan={4} className="px-3 py-2 text-muted-foreground">
+                            {x.estado === 'subiendo' ? (hechos === cola.indexOf(x) ? 'Subiendo…' : 'En espera') : x.estado === 'cancelado' ? 'Cancelado: no se subió.' : 'No se subió: vuelve a intentarlo.'}
+                          </td>
                         )}
                       </tr>
                     );

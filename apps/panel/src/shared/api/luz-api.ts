@@ -631,10 +631,10 @@ export const luzApi = {
     return request<{ importadas: number; total: number }>(`/api/v1/radio/estaciones/${emisoraId}/pistas/importar?destino=${destino}`, { method: 'POST' });
   },
   /** Sube un audio. Con `mp3`, un WAV/FLAC se convierte a MP3 de esa calidad en la radio. */
-  async subirPista(emisoraId: string, archivo: File, destino: ArchivoDestino = 'estacion', mp3?: number) {
+  async subirPista(emisoraId: string, archivo: File, destino: ArchivoDestino = 'estacion', mp3?: number, signal?: AbortSignal) {
     const cuerpo = new FormData();
     cuerpo.append('file', archivo);
-    const res = await fetch(`${API_URL}/api/v1/radio/estaciones/${emisoraId}/pistas?destino=${destino}${mp3 ? `&mp3=${mp3}` : ''}`, { method: 'POST', body: cuerpo, credentials: 'include' });
+    const res = await fetch(`${API_URL}/api/v1/radio/estaciones/${emisoraId}/pistas?destino=${destino}${mp3 ? `&mp3=${mp3}` : ''}`, { method: 'POST', body: cuerpo, credentials: 'include', signal });
     const data = await res.json().catch(() => null);
     if (!res.ok) throw new ApiRequestError(data?.message ?? MENSAJES_ERROR[data?.error] ?? `Error ${res.status}`, res.status);
     return data;
