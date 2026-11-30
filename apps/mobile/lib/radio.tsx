@@ -1,4 +1,6 @@
+import Constants, { ExecutionEnvironment } from 'expo-constants';
 import { setAudioModeAsync, useAudioPlayer, useAudioPlayerStatus } from 'expo-audio';
+import { Platform } from 'react-native';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 
 import { enlaceDe, type Calidad, type Station } from '@/lib/types';
@@ -29,6 +31,10 @@ type Radio = {
 };
 
 const Contexto = createContext<Radio | null>(null);
+
+// Los controles del sistema necesitan el servicio de audio que agrega el build de la app (APK / dev build).
+// Expo Go no lo trae (falla con «service binding failed») y la web no los tiene: ahí la radio suena sin ellos.
+const conControlesDelSistema = Platform.OS !== 'web' && Constants.executionEnvironment !== ExecutionEnvironment.StoreClient;
 
 export function RadioProvider({ children }: { children: ReactNode }) {
   const reproductor = useAudioPlayer(null);
@@ -63,7 +69,7 @@ export function RadioProvider({ children }: { children: ReactNode }) {
       reproductor.play();
       setEmisora(e);
       setActiva(true);
-      try {
+      if (conControlesDelSistema) try {
         // Notificación multimedia y pantalla de bloqueo. En Android esto mantiene el servicio en primer plano:
         // es lo que evita que el sistema corte la radio al bloquear el teléfono.
         reproductor.setActiveForLockScreen(true, metadatos(e, info), { showSeekForward: false, showSeekBackward: false });
