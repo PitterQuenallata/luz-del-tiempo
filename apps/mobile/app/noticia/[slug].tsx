@@ -1,15 +1,14 @@
 import { useQuery } from '@tanstack/react-query';
 import { Stack, useLocalSearchParams } from 'expo-router';
-import { Image, ScrollView, Share, StyleSheet, Text, Pressable, View } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import { Image, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { alturaBarra } from '@/components/BarraNavegacion';
+import { BotonCompartir } from '@/components/Compartir';
 import { EstadoLista } from '@/components/EstadoLista';
 import { Cuerpo, Etiqueta, Titulo } from '@/components/ui/Tipo';
 import { api } from '@/lib/api';
 import { colores, fuentes, radios } from '@/lib/theme';
 
-const WEB = (process.env.EXPO_PUBLIC_WEB_URL ?? 'https://luzdeltiempo.blakor.tech').replace(/\/$/, '');
 const minutosLectura = (parrafos: string[]) => Math.max(1, Math.round(parrafos.join(' ').split(/\s+/).length / 200));
 
 /** Una noticia completa (igual que /noticias/:slug en la web), con botón para compartir. */
@@ -33,17 +32,13 @@ export default function NoticiaScreen() {
     );
   }
 
-  const compartir = () => Share.share({ message: `${n.title}\n${WEB}/noticias/${n.slug}` }).catch(() => undefined);
-
   return (
     <ScrollView contentContainerStyle={styles.pantalla}>
       <Stack.Screen
         options={{
           title: 'Noticias',
           headerRight: () => (
-            <Pressable onPress={compartir} hitSlop={10} accessibilityLabel="Compartir noticia">
-              <Ionicons name="share-outline" size={22} color={colores.niebla100} />
-            </Pressable>
+            <BotonCompartir contenido={{ tipo: 'noticia', titulo: n.title, detalle: n.excerpt, ruta: `/noticias/${n.slug}`, imagen: n.coverUrl }} />
           ),
         }}
       />

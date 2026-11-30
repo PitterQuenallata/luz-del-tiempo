@@ -1,23 +1,27 @@
+import { Ionicons } from '@expo/vector-icons';
 import { useQuery } from '@tanstack/react-query';
 import { router, useLocalSearchParams } from 'expo-router';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type ComponentRef } from 'react';
 import { ActivityIndicator, Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { EstadoLista } from '@/components/EstadoLista';
 import { Reproductor } from '@/components/Reproductor';
 import { Cuerpo, Etiqueta, Titulo } from '@/components/ui/Tipo';
 import { api } from '@/lib/api';
+import { useRadio } from '@/lib/radio';
 import { colores, fuentes, radios } from '@/lib/theme';
 import { alturaBarra } from '@/components/BarraNavegacion';
 
 /** Radio: la emisora que suena, las emisoras y la programación de hoy. */
 export default function RadioScreen() {
+  const radio = useRadio();
   const emisoras = useQuery({ queryKey: ['stations'], queryFn: api.stations });
   const programacion = useQuery({ queryKey: ['schedule'], queryFn: api.schedule, refetchInterval: 60_000 });
   const envivo = useQuery({ queryKey: ['live'], queryFn: api.live, refetchInterval: 60_000 });
 
   // ?emisora=slug: llega desde un aviso o un enlace de la web (/emisora/:slug)
   const { emisora: emisoraParam, escuchar } = useLocalSearchParams<{ emisora?: string; escuchar?: string }>();
+  const desplazar = useRef<ComponentRef<typeof ScrollView>>(null);
   const [elegida, setElegida] = useState<string | null>(emisoraParam ?? null);
   useEffect(() => {
     if (emisoraParam) setElegida(emisoraParam);
@@ -46,31 +50,57 @@ export default function RadioScreen() {
   }
 
   return (
-    <ScrollView contentContainerStyle={styles.contenido}>
+    <ScrollView ref={desplazar} contentContainerStyle={styles.contenido}>
       <Reproductor emisora={emisora} programaActual={programaActual} enVivo={!!envivo.data?.isLive} escucharAlAbrir={escuchar === '1' && emisora.slug === emisoraParam} />
 
-      <View style={styles.bloque}>
-        <Titulo>Emisoras</Titulo>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.fila}>
-          {lista.map((s) => {
-            const activa = s.slug === emisora.slug;
-            return (
-              <Pressable
-                key={s.slug}
-                onPress={() => setElegida(s.slug)}
-                accessibilityRole="button"
-                accessibilityLabel={`Escuchar ${s.name}`}
-                accessibilityState={{ selected: activa }}
-                style={[styles.emisora, activa && styles.emisoraActiva]}>
-                {s.imageUrl ? <Image source={{ uri: s.imageUrl }} style={styles.emisoraImagen} /> : null}
-                <Text style={styles.emisoraNombre} numberOfLines={2}>
-                  {s.name}
-                </Text>
-              </Pressable>
-            );
-          })}
-        </ScrollView>
-      </View>
+      {lista.length > 1 ? (
+        <View style={styles.bloque}>
+          <View>
+            <Etiqueta>Escucha también</Etiqueta>
+            <Titulo>Nuestras emisoras</Titulo>
+          </View>
+          <View style={styles.rejilla}>
+            {lista.map((s) => {
+              const activa = s.slug === emisora.slug;
+              const suena = radio.sonando && radio.emisora?.slug === s.slug;
+              return (
+                <Pressable
+                  key={s.slug}
+                  onPress={() => {
+                    setElegida(s.slug);
+                    desplazar.current?.scrollTo({ y: 0, animated: true });
+                  }}
+                  accessibilityRole="button"
+                  accessibilityLabel={`Elegir ${s.name}`}
+                  accessibilityState={{ selected: activa }}
+                  style={({ pressed }) => [styles.emisora, activa && styles.emisoraActiva, pressed && styles.emisoraPresionada]}>
+                  <View style={styles.emisoraImagenCaja}>
+                    {s.imageUrl ? (
+                      <Image source={{ uri: s.imageUrl }} style={styles.emisoraImagen} />
+                    ) : (
+                      <Image source={require('../../assets/images/logo-marca.png')} style={styles.emisoraLogo} />
+                    )}
+                    {suena ? (
+                      <View style={styles.sonandoMarca}>
+                        <Ionicons name="volume-high" size={12} color={colores.noche900} />
+                        <Text style={styles.sonandoTexto}>Sonando</Text>
+                      </View>
+                    ) : null}
+                  </View>
+                  <View style={styles.emisoraTextos}>
+                    <Text style={styles.emisoraNombre} numberOfLines={1}>
+                      {s.name}
+                    </Text>
+                    <Text style={styles.emisoraGenero} numberOfLines={1}>
+                      {s.isMain ? 'Señal principal' : s.genre || 'Radio'}
+                    </Text>
+                  </View>
+                </Pressable>
+              );
+            })}
+          </View>
+        </View>
+      ) : null}
 
       <View style={styles.bloque}>
         <View style={styles.cabecera}>
@@ -104,9 +134,10 @@ const styles = StyleSheet.create({
   bloque: { gap: 12 },
   cabecera: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: 12 },
   verSemana: { color: colores.oro400, fontFamily: fuentes.cuerpoMedio, fontSize: 14 },
-  fila: { gap: 10 },
+  rejilla: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
   emisora: {
-    width: 150,
+    width: '47.5%',
+    flexGrow: 1,
     borderRadius: radios.tarjeta,
     borderWidth: 1,
     borderColor: colores.bordeSuave,
@@ -114,8 +145,26 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   emisoraActiva: { borderColor: colores.oro500, borderWidth: 2 },
-  emisoraImagen: { width: '100%', height: 90 },
-  emisoraNombre: { color: colores.niebla100, fontFamily: fuentes.cuerpoFuerte, fontSize: 14, padding: 10 },
+  emisoraPresionada: { transform: [{ scale: 0.97 }] },
+  emisoraImagenCaja: { height: 96, backgroundColor: colores.noche900, alignItems: 'center', justifyContent: 'center' },
+  emisoraImagen: { width: '100%', height: '100%' },
+  emisoraLogo: { width: 44, height: 44, borderRadius: 10 },
+  sonandoMarca: {
+    position: 'absolute',
+    left: 8,
+    bottom: 8,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    backgroundColor: colores.oro500,
+    borderRadius: 999,
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+  },
+  sonandoTexto: { color: colores.noche900, fontFamily: fuentes.cuerpoFuerte, fontSize: 11 },
+  emisoraTextos: { padding: 10, gap: 2 },
+  emisoraNombre: { color: colores.niebla100, fontFamily: fuentes.cuerpoFuerte, fontSize: 14 },
+  emisoraGenero: { color: colores.niebla400, fontFamily: fuentes.cuerpo, fontSize: 12 },
   programa: {
     flexDirection: 'row',
     alignItems: 'center',

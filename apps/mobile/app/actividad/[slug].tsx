@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { Image, Linking, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { alturaBarra } from '@/components/BarraNavegacion';
+import { BotonCompartir } from '@/components/Compartir';
 import { EstadoLista } from '@/components/EstadoLista';
 import { Tarjeta } from '@/components/ui/Tarjeta';
 import { Cuerpo, Etiqueta, Titulo } from '@/components/ui/Tipo';
@@ -42,7 +43,22 @@ export default function ActividadScreen() {
 
   return (
     <ScrollView contentContainerStyle={styles.pantalla}>
-      <Stack.Screen options={{ title: "Agenda" }} />
+      <Stack.Screen
+        options={{
+          title: 'Agenda',
+          headerRight: () => (
+            <BotonCompartir
+              contenido={{
+                tipo: 'actividad',
+                titulo: a.title,
+                detalle: [fecha(primera?.startsAt ?? null), a.isVirtual ? 'Virtual' : a.lugar].filter(Boolean).join(' · '),
+                ruta: `/agenda/${a.slug}`,
+                imagen: a.coverUrl,
+              }}
+            />
+          ),
+        }}
+      />
 
       {a.coverUrl ? <Image source={{ uri: a.coverUrl }} style={styles.portada} /> : null}
       <Etiqueta>{a.kindLabel}{a.areas.length ? ` · ${a.areas.map((x) => x.name).join(', ')}` : ''}</Etiqueta>
