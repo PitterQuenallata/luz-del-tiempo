@@ -18,6 +18,7 @@ import { duracion, etiquetaCarpeta, faltantes, megas, nombreDeArchivo, tituloRea
 // La API sirve el archivo de la emisora a través de cualquiera de sus estaciones.
 
 const TODAS = '__todas__';
+const SIN = '';
 const EXTENSIONES_AUDIO = /\.(mp3|ogg|opus|m4a|aac|flac|wav)$/i;
 export type ArchivoDestino = 'estacion' | 'emisora';
 
@@ -66,7 +67,8 @@ export const BibliotecaArchivos: React.FC<{ emisora: ApiEmisora; destino: Archiv
   const cuota = destino === 'emisora' ? datos.data?.espacioEmisoraCuotaBytes ?? 0 : datos.data?.espacioCuotaBytes ?? 0;
   // Carpetas del archivo que se ve: incluye las vacías, que la API guarda aparte
   const carpetas = (destino === 'emisora' ? datos.data?.carpetasEmisora : datos.data?.carpetasEstacion) ?? [];
-  const [carpeta, setCarpeta] = useState(TODAS);
+  // Vista del explorador: TODAS (raíz), SIN (sin carpeta) o el nombre de una carpeta
+  const [vista, setVista] = useState<string>(TODAS);
   const [soloFaltan, setSoloFaltan] = useState(false);
   const [busqueda, setBusqueda] = useState('');
   const [seleccion, setSeleccion] = useState<Set<string>>(new Set());
@@ -74,19 +76,26 @@ export const BibliotecaArchivos: React.FC<{ emisora: ApiEmisora; destino: Archiv
   const [abierta, setAbierta] = useState<ApiPista | null>(null);
   const [cola, setCola] = useState<EnCola[]>([]);
   const [arrastrando, setArrastrando] = useState(false);
+  const [nuevaCarpeta, setNuevaCarpeta] = useState('');
   const entrada = useRef<HTMLInputElement>(null);
 
   const visibles = useMemo(() => {
     const q = busqueda.trim().toLowerCase();
     return pistas.filter((p) =>
-      (carpeta === TODAS || p.folder === carpeta) &&
+      (vista === TODAS || p.folder === vista || (vista === SIN && !p.folder)) &&
       (!soloFaltan || faltantes(p).obligatorios.length > 0) &&
       (!q || `${tituloReal(p) ?? ''} ${p.artist ?? ''} ${p.storageKey}`.toLowerCase().includes(q)),
     );
-  }, [pistas, carpeta, soloFaltan, busqueda]);
+  }, [pistas, vista, soloFaltan, busqueda]);
 
   const sinDatos = pistas.filter((p) => faltantes(p).obligatorios.length > 0).length;
   const porcentaje = cuota ? Math.min(100, Math.round((usado / cuota) * 100)) : 0;
+  const cuentaDe = (nombre: string) => pistas.filter((p) => p.folder === nombre).length;
+  const etiquetaVista = vista === TODAS ? 'Todas' : vista === SIN ? 'Sin carpeta' : vista;
+
+  // Dentro de una carpeta, los audios que se suben sin carpeta propia entran en esa carpeta
+  const enCarpetaActual = (archivos: Soltado[]): Soltado[] =>
+    vista === TODAS || vista === SIN ? archivos : archivos.map((s) => (s.carpeta ? s : { ...s, carpeta: vista }));
 
   const subir = async (archivos: Soltado[]) => {
     const validos = archivos.filter((s) => EXTENSIONES_AUDIO.test(s.file.name));
@@ -117,17 +126,12 @@ export const BibliotecaArchivos: React.FC<{ emisora: ApiEmisora; destino: Archiv
   };
 
   const importar = useMutacionGestion(() => luzApi.importarPistas(emisora.id, destino), 'Audios importados', 'No se pudieron importar los audios');
-  const releer = useMutacionGestion(
-    () => luzApi.releerEtiquetas(emisora.id, destino),
-    'Etiquetas leídas',
-    'No se pudieron leer las etiquetas',
-  );
+  const releer = useMutacionGestion(() => luzApi.releerEtiquetas(emisora.id, destino), 'Etiquetas leídas', 'No se pudieron leer las etiquetas');
   const mover = useMutacionGestion(
     (input: { ids: string[]; folder: string }) => luzApi.moverPistas(emisora.id, input),
     'Audios movidos',
     'No se pudieron mover los audios',
   );
-
   const crearCarpeta = useMutacionGestion(
     (nombre: string) => luzApi.crearCarpeta(emisora.id, { nombre, destino }),
     'Carpeta creada',
@@ -139,20 +143,19 @@ export const BibliotecaArchivos: React.FC<{ emisora: ApiEmisora; destino: Archiv
     'No se pudo quitar la carpeta',
   );
 
-  const [nuevaCarpeta, setNuevaCarpeta] = useState('');
   const crear = () => {
     const nombre = nuevaCarpeta.trim();
     if (!nombre) return;
     crearCarpeta.mutate(nombre, {
       onSuccess: () => {
         setNuevaCarpeta('');
-        setCarpeta(nombre);
+        setVista(nombre);
       },
     });
   };
 
   const quitar = async (nombre: string) => {
-    const cuenta = pistas.filter((p) => p.folder === nombre).length;
+    const cuenta = cuentaDe(nombre);
     const ok = await confirmar({
       title: `¿Quitar la carpeta «${nombre}»?`,
       text: cuenta ? `Sus ${cuenta} audio${cuenta === 1 ? '' : 's'} pasan a «Sin carpeta». Los audios no se borran.` : 'La carpeta está vacía.',
@@ -160,7 +163,7 @@ export const BibliotecaArchivos: React.FC<{ emisora: ApiEmisora; destino: Archiv
       confirmText: 'Quitar',
     });
     if (!ok) return;
-    if (carpeta === nombre) setCarpeta(TODAS);
+    if (vista === nombre) setVista(TODAS);
     quitarCarpeta.mutate(nombre);
   };
 
@@ -180,11 +183,12 @@ export const BibliotecaArchivos: React.FC<{ emisora: ApiEmisora; destino: Archiv
   const sinAudios = datos.data && pistas.length === 0;
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-4">
       <p className="text-xs text-muted-foreground">
         {destino === 'emisora' ? 'Archivo de la emisora: lo usan todas sus estaciones en sus listas.' : `Archivo de ${emisora.name}: solo lo usa esta estación.`}
       </p>
-      {/* Subida: zona para soltar archivos. Con biblioteca vacía es el estado vacío principal. */}
+
+      {/* Subida: zona para soltar archivos o carpetas. Con biblioteca vacía es el estado vacío principal. */}
       <div
         role="button"
         tabIndex={0}
@@ -192,26 +196,26 @@ export const BibliotecaArchivos: React.FC<{ emisora: ApiEmisora; destino: Archiv
         onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') entrada.current?.click(); }}
         onDragOver={(e) => { e.preventDefault(); setArrastrando(true); }}
         onDragLeave={() => setArrastrando(false)}
-        onDrop={(e) => { e.preventDefault(); setArrastrando(false); void archivosDeSoltado(e.dataTransfer).then(subir); }}
+        onDrop={(e) => { e.preventDefault(); setArrastrando(false); void archivosDeSoltado(e.dataTransfer).then((s) => subir(enCarpetaActual(s))); }}
         className={cn(
-          'rounded-2xl border-2 border-dashed text-center cursor-pointer transition-colors',
-          sinAudios ? 'p-10' : 'p-5',
+          'flex flex-wrap items-center justify-center gap-3 rounded-2xl border-2 border-dashed text-center cursor-pointer transition-colors',
+          sinAudios ? 'p-10 flex-col' : 'px-5 py-3',
           arrastrando ? 'border-primary bg-primary/10' : 'border-border hover:border-primary/60 hover:bg-secondary/30',
         )}
       >
-        <Upload className={cn('mx-auto text-primary', sinAudios ? 'h-10 w-10' : 'h-6 w-6')} />
+        <Upload className={cn('text-primary', sinAudios ? 'h-10 w-10' : 'h-5 w-5')} />
         {sinAudios ? (
-          <>
-            <p className="mt-3 font-semibold">Todavía no hay audios en {emisora.name}</p>
-            <p className="mt-1 text-xs text-muted-foreground">Arrastra aquí la música o haz clic para elegirla. Se aceptan mp3, ogg, opus, m4a, aac, flac y wav.</p>
+          <div className="text-center">
+            <p className="font-semibold">Todavía no hay audios en {emisora.name}</p>
+            <p className="mt-1 text-xs text-muted-foreground">Arrastra aquí la música o una carpeta entera, o haz clic para elegirla. Se aceptan mp3, ogg, opus, m4a, aac, flac y wav.</p>
             <p className="mt-1 text-xs text-muted-foreground">Si ya están en la radio, puedes traerlos con «Importar de la radio».</p>
-          </>
+          </div>
         ) : (
-          <p className="mt-1 text-xs text-muted-foreground">Arrastra audios aquí o haz clic para subir más</p>
+          <p className="text-xs text-muted-foreground">Arrastra audios o una carpeta aquí, o haz clic para subir más</p>
         )}
         <input ref={entrada} type="file" multiple accept="audio/*,.mp3,.ogg,.opus,.m4a,.aac,.flac,.wav" className="hidden"
           onClick={(e) => e.stopPropagation()}
-          onChange={(e) => { subir(Array.from(e.target.files ?? []).map((file) => ({ file, carpeta: '' }))); e.target.value = ''; }} />
+          onChange={(e) => { subir(enCarpetaActual(Array.from(e.target.files ?? []).map((file) => ({ file, carpeta: '' })))); e.target.value = ''; }} />
       </div>
 
       {sinAudios && (
@@ -266,89 +270,107 @@ export const BibliotecaArchivos: React.FC<{ emisora: ApiEmisora; destino: Archiv
       )}
 
       {!sinAudios && (
-        <div className="grid gap-5 lg:grid-cols-[220px_1fr]">
-          {/* Carpetas */}
-          <Card className="border-border h-fit">
-            <CardHeader className="pb-2"><CardTitle className="text-xs font-semibold flex items-center gap-1.5"><FolderOpen className="h-3.5 w-3.5" /> Carpetas</CardTitle></CardHeader>
-            <CardContent className="p-2">
-              <ul className="space-y-0.5 text-xs">
-                <FilaCarpeta activa={carpeta === TODAS} nombre="Todas" cuenta={pistas.length} onClick={() => setCarpeta(TODAS)} />
-                <FilaCarpeta activa={carpeta === ''} nombre="Sin carpeta" cuenta={pistas.filter((p) => !p.folder).length} onClick={() => setCarpeta('')} />
-                {carpetas.map((c) => (
-                  <FilaCarpeta key={c} activa={carpeta === c} nombre={c} cuenta={pistas.filter((p) => p.folder === c).length} onClick={() => setCarpeta(c)} onQuitar={() => quitar(c)} />
-                ))}
-              </ul>
-              <form className="mt-3 flex gap-1.5 px-1" onSubmit={(e) => { e.preventDefault(); crear(); }}>
-                <Input value={nuevaCarpeta} onChange={(e) => setNuevaCarpeta(e.target.value)} placeholder="Nueva carpeta" aria-label="Nombre de la nueva carpeta" className="text-xs h-8" />
-                <Button type="submit" size="sm" variant="outline" className="h-8 px-2 text-xs" disabled={!nuevaCarpeta.trim() || crearCarpeta.isPending} aria-label="Crear carpeta">
-                  <Plus className="h-3.5 w-3.5" />
-                </Button>
-              </form>
-            </CardContent>
-          </Card>
+        <div className="grid h-[calc(100vh-17rem)] min-h-[520px] overflow-hidden rounded-2xl border border-border bg-card lg:grid-cols-[230px_1fr]">
+          {/* Barra lateral: carpetas */}
+          <aside className="flex min-h-0 flex-col border-b border-border lg:border-b-0 lg:border-r">
+            <p className="flex items-center gap-1.5 px-4 pt-4 pb-2 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+              <FolderOpen className="h-3.5 w-3.5" /> Carpetas
+            </p>
+            <ul className="min-h-0 flex-1 space-y-0.5 overflow-y-auto px-2 text-xs">
+              <FilaCarpeta activa={vista === TODAS} nombre="Todas" cuenta={pistas.length} onClick={() => setVista(TODAS)} />
+              <FilaCarpeta activa={vista === SIN} nombre="Sin carpeta" cuenta={pistas.filter((p) => !p.folder).length} onClick={() => setVista(SIN)} />
+              {carpetas.map((c) => (
+                <FilaCarpeta key={c} activa={vista === c} nombre={c} cuenta={cuentaDe(c)} onClick={() => setVista(c)} onQuitar={() => quitar(c)} />
+              ))}
+            </ul>
+            <form className="flex gap-1.5 border-t border-border p-3" onSubmit={(e) => { e.preventDefault(); crear(); }}>
+              <Input value={nuevaCarpeta} onChange={(e) => setNuevaCarpeta(e.target.value)} placeholder="Nueva carpeta" aria-label="Nombre de la nueva carpeta" className="h-8 text-xs" />
+              <Button type="submit" size="sm" variant="outline" className="h-8 px-2 text-xs" disabled={!nuevaCarpeta.trim() || crearCarpeta.isPending} aria-label="Crear carpeta">
+                <Plus className="h-3.5 w-3.5" />
+              </Button>
+            </form>
+          </aside>
 
-          <Card className="border-border min-w-0">
-            <CardHeader className="space-y-3">
-              <div className="flex flex-wrap items-center gap-3">
-                <Input placeholder="Buscar por título, artista o archivo…" value={busqueda} onChange={(e) => setBusqueda(e.target.value)} className="text-xs flex-1 min-w-[200px]" />
-                <div role="group" aria-label="Filtro" className="inline-flex items-center gap-1 p-1 rounded-xl bg-secondary/50 border border-border">
+          {/* Zona principal: migas, filtros, carpetas como iconos y audios */}
+          <section className="flex min-h-0 min-w-0 flex-col">
+            <div className="flex flex-wrap items-center gap-3 border-b border-border px-4 py-3">
+              {vista !== TODAS && (
+                <Button type="button" variant="outline" size="sm" className="h-8 text-xs" onClick={() => setVista(TODAS)} aria-label="Volver a Todas">
+                  ← Todas
+                </Button>
+              )}
+              <p className="text-sm font-semibold">
+                {vista === TODAS ? 'Todas' : <><span className="font-normal text-muted-foreground">Todas / </span>{etiquetaVista}</>}
+                <span className="ml-2 text-xs font-normal text-muted-foreground">{visibles.length} audio{visibles.length === 1 ? '' : 's'}</span>
+              </p>
+              <div className="ml-auto flex flex-wrap items-center gap-2">
+                <Input placeholder="Buscar…" value={busqueda} onChange={(e) => setBusqueda(e.target.value)} className="h-8 w-52 text-xs" />
+                <div role="group" aria-label="Filtro" className="inline-flex items-center gap-1 rounded-xl border border-border bg-secondary/50 p-1">
                   {([[false, 'Todos'], [true, 'Faltan datos']] as const).map(([valor, label]) => (
                     <button key={label} type="button" aria-pressed={soloFaltan === valor} onClick={() => setSoloFaltan(valor)}
-                      className={cn('px-3 py-1 rounded-lg text-xs font-medium cursor-pointer transition-colors', soloFaltan === valor ? 'bg-card text-foreground shadow-xs font-semibold' : 'text-muted-foreground hover:text-foreground')}>
+                      className={cn('cursor-pointer rounded-lg px-2.5 py-1 text-xs font-medium transition-colors', soloFaltan === valor ? 'bg-card font-semibold text-foreground shadow-xs' : 'text-muted-foreground hover:text-foreground')}>
                       {label}
                     </button>
                   ))}
                 </div>
               </div>
-              {seleccion.size > 0 && (
-                <div className="flex flex-wrap items-center gap-2 rounded-xl border border-primary/30 bg-primary/5 px-3 py-2 text-xs">
-                  <span className="font-semibold">{seleccion.size} seleccionado{seleccion.size === 1 ? '' : 's'}</span>
-                  <Input list="archivos-carpetas" value={carpetaDestino} onChange={(e) => setCarpetaDestino(e.target.value)} placeholder="Carpeta de destino" className="text-xs w-56" />
-                  <datalist id="archivos-carpetas">{carpetas.map((c) => <option key={c} value={c} />)}</datalist>
-                  <Button type="button" size="sm" className="text-xs" disabled={mover.isPending} onClick={moverSeleccion}>Mover</Button>
-                  <button type="button" className="text-muted-foreground hover:text-foreground cursor-pointer" onClick={() => setSeleccion(new Set())}>Quitar selección</button>
+            </div>
+
+            {seleccion.size > 0 && (
+              <div className="flex flex-wrap items-center gap-2 border-b border-primary/30 bg-primary/5 px-4 py-2 text-xs">
+                <span className="font-semibold">{seleccion.size} seleccionado{seleccion.size === 1 ? '' : 's'}</span>
+                <Input list="archivos-carpetas" value={carpetaDestino} onChange={(e) => setCarpetaDestino(e.target.value)} placeholder="Mover a carpeta…" className="h-8 w-56 text-xs" />
+                <datalist id="archivos-carpetas">{carpetas.map((c) => <option key={c} value={c} />)}</datalist>
+                <Button type="button" size="sm" className="h-8 text-xs" disabled={mover.isPending} onClick={moverSeleccion}>Mover</Button>
+                <button type="button" className="cursor-pointer text-muted-foreground hover:text-foreground" onClick={() => setSeleccion(new Set())}>Quitar selección</button>
+              </div>
+            )}
+
+            <div className="min-h-0 flex-1 overflow-y-auto">
+              {vista === TODAS && (
+                <div className="grid grid-cols-[repeat(auto-fill,minmax(150px,1fr))] gap-3 p-4">
+                  {carpetas.map((c) => (
+                    <TarjetaCarpeta key={c} nombre={c} cuenta={cuentaDe(c)} onAbrir={() => setVista(c)} onQuitar={() => quitar(c)} />
+                  ))}
+                  <TarjetaCarpeta nombre="Sin carpeta" cuenta={pistas.filter((p) => !p.folder).length} onAbrir={() => setVista(SIN)} />
                 </div>
               )}
-            </CardHeader>
-            <CardContent className="p-0 overflow-x-auto">
-              <table className="w-full text-xs">
-                <thead>
+
+              <div className="overflow-x-auto">
+              <table className="w-full min-w-[640px] text-xs">
+                <thead className="sticky top-0 bg-card">
                   <tr className="border-y border-border/60 bg-secondary/30 text-left">
                     <th className="w-10 px-3 py-2"><span className="sr-only">Seleccionar</span></th>
                     <th className="px-3 py-2 font-medium">Audio</th>
                     <th className="px-3 py-2 font-medium">Artista</th>
-                    <th className="px-3 py-2 font-medium">Álbum</th>
-                    <th className="px-3 py-2 font-medium">Año</th>
-                    <th className="px-3 py-2 font-medium">Género</th>
+                    <th className="hidden px-3 py-2 font-medium 2xl:table-cell">Álbum</th>
                     <th className="px-3 py-2 font-medium">Duración</th>
-                    <th className="px-3 py-2 font-medium">Carpeta</th>
+                    {vista === TODAS && <th className="px-3 py-2 font-medium">Carpeta</th>}
                     <th className="px-3 py-2 font-medium">Datos</th>
                   </tr>
                 </thead>
                 <tbody>
                   {visibles.length === 0 && (
-                    <tr><td colSpan={9} className="px-4 py-8 text-center text-muted-foreground">
-                      {soloFaltan ? 'Todos los audios de esta vista tienen sus datos. ¡Bien!' : 'No hay audios con estos filtros.'}
+                    <tr><td colSpan={7} className="px-4 py-8 text-center text-muted-foreground">
+                      {soloFaltan ? 'Todos los audios de esta vista tienen sus datos. ¡Bien!' : vista === TODAS ? 'Todavía no hay audios.' : 'Esta carpeta no tiene audios. Arrastra audios aquí o muévelos desde Todas.'}
                     </td></tr>
                   )}
                   {visibles.map((p) => {
                     const f = faltantes(p);
                     const titulo = tituloReal(p);
                     return (
-                      <tr key={p.id} onClick={() => setAbierta(p)} className="border-b border-border/40 cursor-pointer hover:bg-muted/40">
+                      <tr key={p.id} onClick={() => setAbierta(p)} className="cursor-pointer border-b border-border/40 hover:bg-muted/40">
                         <td className="px-3 py-2.5" onClick={(e) => e.stopPropagation()}>
-                          <input type="checkbox" aria-label={`Seleccionar ${titulo ?? nombreDeArchivo(p)}`} checked={seleccion.has(p.id)} onChange={() => alternar(p.id)} className="accent-primary cursor-pointer" />
+                          <input type="checkbox" aria-label={`Seleccionar ${titulo ?? nombreDeArchivo(p)}`} checked={seleccion.has(p.id)} onChange={() => alternar(p.id)} className="cursor-pointer accent-primary" />
                         </td>
-                        <td className="px-3 py-2.5 max-w-[260px]">
-                          {titulo ? <p className="font-semibold truncate">{titulo}</p> : <p className="font-semibold text-red-400 truncate">Sin título · {nombreDeArchivo(p)}</p>}
-                          <p className="text-[11px] text-muted-foreground font-mono truncate">{p.storageKey}</p>
+                        <td className="max-w-[300px] px-3 py-2.5">
+                          {titulo ? <p className="truncate font-semibold">{titulo}</p> : <p className="truncate font-semibold text-red-400">Sin título · {nombreDeArchivo(p)}</p>}
+                          <p className="truncate font-mono text-[11px] text-muted-foreground">{p.storageKey}</p>
                         </td>
-                        <td className={cn('px-3 py-2.5', !p.artist && 'text-red-400 font-medium')}>{p.artist || 'Falta artista'}</td>
-                        <td className={cn('px-3 py-2.5', !p.album && 'text-muted-foreground')}>{p.album || '—'}</td>
-                        <td className={cn('px-3 py-2.5', !p.year && 'text-muted-foreground')}>{p.year || '—'}</td>
-                        <td className={cn('px-3 py-2.5', !p.genre && 'text-muted-foreground')}>{p.genre || '—'}</td>
+                        <td className={cn('px-3 py-2.5', !p.artist && 'font-medium text-red-400')}>{p.artist || 'Falta artista'}</td>
+                        <td className={cn('hidden px-3 py-2.5 2xl:table-cell', !p.album && 'text-muted-foreground')}>{p.album || '—'}</td>
                         <td className="px-3 py-2.5 font-mono text-muted-foreground">{duracion(p.durationSec)}</td>
-                        <td className="px-3 py-2.5 text-muted-foreground">{etiquetaCarpeta(p.folder)}</td>
+                        {vista === TODAS && <td className="px-3 py-2.5 text-muted-foreground">{etiquetaCarpeta(p.folder)}</td>}
                         <td className="px-3 py-2.5">
                           {f.obligatorios.length > 0
                             ? <Badge variant="destructive" className="text-[10px]">Falta {f.obligatorios.join(' y ')}</Badge>
@@ -360,8 +382,9 @@ export const BibliotecaArchivos: React.FC<{ emisora: ApiEmisora; destino: Archiv
                   })}
                 </tbody>
               </table>
-            </CardContent>
-          </Card>
+              </div>
+            </div>
+          </section>
         </div>
       )}
 
@@ -372,15 +395,30 @@ export const BibliotecaArchivos: React.FC<{ emisora: ApiEmisora; destino: Archiv
 
 const FilaCarpeta: React.FC<{ activa: boolean; nombre: string; cuenta: number; onClick: () => void; onQuitar?: () => void }> = ({ activa, nombre, cuenta, onClick, onQuitar }) => (
   <li className="group flex items-center gap-1">
-    <button type="button" onClick={onClick} className={cn('flex min-w-0 flex-1 items-center justify-between gap-2 rounded-lg px-2.5 py-1.5 text-left cursor-pointer transition-colors', activa ? 'bg-primary/10 text-primary font-semibold' : 'hover:bg-secondary/50')}>
+    <button type="button" onClick={onClick} className={cn('flex min-w-0 flex-1 cursor-pointer items-center justify-between gap-2 rounded-lg px-2.5 py-1.5 text-left transition-colors', activa ? 'bg-primary/10 font-semibold text-primary' : 'hover:bg-secondary/50')}>
       <span className="truncate">{nombre}</span>
       <span className="text-[11px] text-muted-foreground">{cuenta}</span>
     </button>
     {onQuitar && (
-      <button type="button" onClick={onQuitar} aria-label={`Quitar carpeta ${nombre}`} className="rounded-md p-1 text-muted-foreground opacity-0 transition-opacity hover:text-red-400 group-hover:opacity-100 focus:opacity-100 cursor-pointer">
+      <button type="button" onClick={onQuitar} aria-label={`Quitar carpeta ${nombre}`} className="cursor-pointer rounded-md p-1 text-muted-foreground opacity-0 transition-opacity hover:text-red-400 focus:opacity-100 group-hover:opacity-100">
         <Trash2 className="h-3 w-3" />
       </button>
     )}
   </li>
 );
 
+// Carpeta como icono: se abre con un clic (como en el Finder, con doble clic también)
+const TarjetaCarpeta: React.FC<{ nombre: string; cuenta: number; onAbrir: () => void; onQuitar?: () => void }> = ({ nombre, cuenta, onAbrir, onQuitar }) => (
+  <div className="group relative">
+    <button type="button" onClick={onAbrir} onDoubleClick={onAbrir} className="flex w-full cursor-pointer flex-col items-center gap-2 rounded-xl border border-transparent p-4 text-center transition-colors hover:border-border hover:bg-secondary/40">
+      <FolderOpen className="h-12 w-12 text-primary" strokeWidth={1.5} />
+      <span className="w-full truncate text-xs font-semibold">{nombre}</span>
+      <span className="text-[11px] text-muted-foreground">{cuenta} audio{cuenta === 1 ? '' : 's'}</span>
+    </button>
+    {onQuitar && (
+      <button type="button" onClick={onQuitar} aria-label={`Quitar carpeta ${nombre}`} className="absolute right-1 top-1 cursor-pointer rounded-md p-1 text-muted-foreground opacity-0 transition-opacity hover:text-red-400 focus:opacity-100 group-hover:opacity-100">
+        <Trash2 className="h-3.5 w-3.5" />
+      </button>
+    )}
+  </div>
+);
