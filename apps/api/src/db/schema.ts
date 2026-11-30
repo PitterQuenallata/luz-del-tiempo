@@ -711,11 +711,33 @@ export const pagos = pgTable(
     monto: integer('monto').notNull(), // en centavos de la moneda indicada
     moneda: text('moneda', { enum: ['BOB', 'USD'] }).notNull().default('BOB'),
     medio: text('medio', { enum: ['efectivo', 'qr', 'transferencia', 'paypal', 'remesa', 'otro'] }).notNull().default('efectivo'),
+    // Motivo: donación, inscripción a una actividad con costo, u otro. Los pagos viejos quedan en «otro».
+    tipo: text('tipo', { enum: ['donacion', 'inscripcion', 'otro'] }).notNull().default('otro'),
+    // Solo en inscripciones: la actividad (con costo) y, si se sabe, el inscrito.
+    activityId: uuid('activity_id').references(() => activities.id, { onDelete: 'set null' }),
+    registrationId: uuid('registration_id').references(() => registrations.id, { onDelete: 'set null' }),
     nota: text('nota'),
-    registradoPor: uuid('registrado_por').references(() => users.id, { onDelete: 'set null' }),
+    registradoPor: text('registrado_por').references(() => users.id, { onDelete: 'set null' }),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [index('pagos_fecha_idx').on(t.fecha)],
+);
+
+// Carpetas del panel de cada archivo (estación o emisora). Existen aunque estén vacías.
+// Los audios guardan el nombre en station_tracks.folder; al quitar una carpeta sus audios pasan a «Sin carpeta».
+export const archivoCarpetas = pgTable(
+  'archivo_carpetas',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    stationId: uuid('station_id').references(() => stations.id, { onDelete: 'cascade' }),
+    radioId: uuid('radio_id').references(() => radios.id, { onDelete: 'cascade' }),
+    name: text('name').notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex('archivo_carpetas_estacion_idx').on(t.stationId, t.name),
+    uniqueIndex('archivo_carpetas_emisora_idx').on(t.radioId, t.name),
+  ],
 );
 
 // Ajustes del sistema (una sola fila): copias de seguridad y limpieza. Los lee el programador cada minuto.

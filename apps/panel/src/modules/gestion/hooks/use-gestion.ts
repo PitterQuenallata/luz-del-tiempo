@@ -35,6 +35,7 @@ export const useProgramas = (emisoraId: string | null) =>
   });
 export const useDonaciones = () => useListaGestion('donaciones', () => luzApi.getDonaciones());
 export const usePagos = () => useListaGestion('pagos', async () => (await luzApi.listPagos()).pagos);
+export const usePagosOpciones = () => useListaGestion('pagos-opciones', async () => (await luzApi.listPagosOpciones()).actividades);
 
 // Agenda: ficha completa, sedes e inscritos
 export const useActividad = (id: string | null) =>

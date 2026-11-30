@@ -1,0 +1,1 @@
+ALTER TABLE "activities" ADD COLUMN "price_amount_usd" integer;

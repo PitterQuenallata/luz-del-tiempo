@@ -1,6 +1,6 @@
 import React, { useMemo, useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { CheckCircle2, FolderOpen, Loader2, Pencil, Trash2, Upload, XCircle } from 'lucide-react';
+import { CheckCircle2, FolderOpen, Loader2, Pencil, Plus, Trash2, Upload, XCircle } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '../../../shared/components/ui/card';
 import { Button } from '../../../shared/components/ui/button';
 import { Badge } from '../../../shared/components/ui/badge';
@@ -31,7 +31,8 @@ export const BibliotecaArchivos: React.FC<{ emisora: ApiEmisora; destino: Archiv
   const pistas = useMemo(() => (destino === 'emisora' ? datos.data?.archivoEmisora ?? [] : datos.data?.pistas ?? []), [datos.data, destino]);
   const usado = destino === 'emisora' ? datos.data?.espacioEmisoraUsadoBytes ?? 0 : datos.data?.espacioUsadoBytes ?? 0;
   const cuota = destino === 'emisora' ? datos.data?.espacioEmisoraCuotaBytes ?? 0 : datos.data?.espacioCuotaBytes ?? 0;
-  const carpetas = useMemo(() => [...new Set(pistas.map((p) => p.folder).filter(Boolean))].sort(), [pistas]);
+  // Carpetas del archivo que se ve: incluye las vacías, que la API guarda aparte
+  const carpetas = (destino === 'emisora' ? datos.data?.carpetasEmisora : datos.data?.carpetasEstacion) ?? [];
   const [carpeta, setCarpeta] = useState(TODAS);
   const [soloFaltan, setSoloFaltan] = useState(false);
   const [busqueda, setBusqueda] = useState('');
@@ -86,6 +87,42 @@ export const BibliotecaArchivos: React.FC<{ emisora: ApiEmisora; destino: Archiv
     'Audios movidos',
     'No se pudieron mover los audios',
   );
+
+  const crearCarpeta = useMutacionGestion(
+    (nombre: string) => luzApi.crearCarpeta(emisora.id, { nombre, destino }),
+    'Carpeta creada',
+    'No se pudo crear la carpeta',
+  );
+  const quitarCarpeta = useMutacionGestion(
+    (nombre: string) => luzApi.quitarCarpeta(emisora.id, nombre, destino),
+    'Carpeta quitada',
+    'No se pudo quitar la carpeta',
+  );
+
+  const [nuevaCarpeta, setNuevaCarpeta] = useState('');
+  const crear = () => {
+    const nombre = nuevaCarpeta.trim();
+    if (!nombre) return;
+    crearCarpeta.mutate(nombre, {
+      onSuccess: () => {
+        setNuevaCarpeta('');
+        setCarpeta(nombre);
+      },
+    });
+  };
+
+  const quitar = async (nombre: string) => {
+    const cuenta = pistas.filter((p) => p.folder === nombre).length;
+    const ok = await confirmar({
+      title: `¿Quitar la carpeta «${nombre}»?`,
+      text: cuenta ? `Sus ${cuenta} audio${cuenta === 1 ? '' : 's'} pasan a «Sin carpeta». Los audios no se borran.` : 'La carpeta está vacía.',
+      type: 'danger',
+      confirmText: 'Quitar',
+    });
+    if (!ok) return;
+    if (carpeta === nombre) setCarpeta(TODAS);
+    quitarCarpeta.mutate(nombre);
+  };
 
   const alternar = (id: string) => {
     const nuevo = new Set(seleccion);
@@ -198,10 +235,15 @@ export const BibliotecaArchivos: React.FC<{ emisora: ApiEmisora; destino: Archiv
                 <FilaCarpeta activa={carpeta === TODAS} nombre="Todas" cuenta={pistas.length} onClick={() => setCarpeta(TODAS)} />
                 <FilaCarpeta activa={carpeta === ''} nombre="Sin carpeta" cuenta={pistas.filter((p) => !p.folder).length} onClick={() => setCarpeta('')} />
                 {carpetas.map((c) => (
-                  <FilaCarpeta key={c} activa={carpeta === c} nombre={c} cuenta={pistas.filter((p) => p.folder === c).length} onClick={() => setCarpeta(c)} />
+                  <FilaCarpeta key={c} activa={carpeta === c} nombre={c} cuenta={pistas.filter((p) => p.folder === c).length} onClick={() => setCarpeta(c)} onQuitar={() => quitar(c)} />
                 ))}
               </ul>
-              <p className="px-2 pt-3 text-[11px] text-muted-foreground">Para crear una carpeta, mueve audios a un nombre nuevo.</p>
+              <form className="mt-3 flex gap-1.5 px-1" onSubmit={(e) => { e.preventDefault(); crear(); }}>
+                <Input value={nuevaCarpeta} onChange={(e) => setNuevaCarpeta(e.target.value)} placeholder="Nueva carpeta" aria-label="Nombre de la nueva carpeta" className="text-xs h-8" />
+                <Button type="submit" size="sm" variant="outline" className="h-8 px-2 text-xs" disabled={!nuevaCarpeta.trim() || crearCarpeta.isPending} aria-label="Crear carpeta">
+                  <Plus className="h-3.5 w-3.5" />
+                </Button>
+              </form>
             </CardContent>
           </Card>
 
@@ -288,12 +330,17 @@ export const BibliotecaArchivos: React.FC<{ emisora: ApiEmisora; destino: Archiv
   );
 };
 
-const FilaCarpeta: React.FC<{ activa: boolean; nombre: string; cuenta: number; onClick: () => void }> = ({ activa, nombre, cuenta, onClick }) => (
-  <li>
-    <button type="button" onClick={onClick} className={cn('flex w-full items-center justify-between gap-2 rounded-lg px-2.5 py-1.5 text-left cursor-pointer transition-colors', activa ? 'bg-primary/10 text-primary font-semibold' : 'hover:bg-secondary/50')}>
+const FilaCarpeta: React.FC<{ activa: boolean; nombre: string; cuenta: number; onClick: () => void; onQuitar?: () => void }> = ({ activa, nombre, cuenta, onClick, onQuitar }) => (
+  <li className="group flex items-center gap-1">
+    <button type="button" onClick={onClick} className={cn('flex min-w-0 flex-1 items-center justify-between gap-2 rounded-lg px-2.5 py-1.5 text-left cursor-pointer transition-colors', activa ? 'bg-primary/10 text-primary font-semibold' : 'hover:bg-secondary/50')}>
       <span className="truncate">{nombre}</span>
       <span className="text-[11px] text-muted-foreground">{cuenta}</span>
     </button>
+    {onQuitar && (
+      <button type="button" onClick={onQuitar} aria-label={`Quitar carpeta ${nombre}`} className="rounded-md p-1 text-muted-foreground opacity-0 transition-opacity hover:text-red-400 group-hover:opacity-100 focus:opacity-100 cursor-pointer">
+        <Trash2 className="h-3 w-3" />
+      </button>
+    )}
   </li>
 );
 

@@ -337,7 +337,7 @@ export const actividadSchema = z
     language: z.enum(['es', 'en', 'pt']),
     isVirtual: z.boolean(),
     isFree: z.boolean(),
-    priceAmount: z.number().int().min(0, 'El precio no puede ser negativo.').nullable(),
+    priceAmount: z.number().int().min(0, 'El precio no puede ser negativo.').max(1000000, 'El precio es demasiado grande.').nullable(),
     priceNote: opcionalTexto(160, 'Máximo 160 caracteres.'),
     capacity: z.number().int().positive('La capacidad debe ser mayor que cero.').nullable(),
     qrUrl: z.string().nullable(),
@@ -560,6 +560,17 @@ export const usoPlaylistSchema = z.object({ usar: z.boolean() });
 // Playlist nueva: de la estación, o de la emisora entera (que sus estaciones pueden activar)
 export const ambitoSchema = z.enum(['estacion', 'emisora']);
 
+export const carpetaArchivoSchema = z.object({
+  nombre: z
+    .string()
+    .trim()
+    .min(1, 'Escribe el nombre de la carpeta.')
+    .max(60, 'Máximo 60 caracteres.')
+    .refine((v) => !/[\\/]/.test(v), 'El nombre no puede tener barras (/ o \\).'),
+  destino: z.enum(['estacion', 'emisora']),
+});
+export type CarpetaArchivoInput = z.infer<typeof carpetaArchivoSchema>;
+
 export const pistasCarpetaSchema = z.object({
   ids: z.array(uuidSchema).min(1, 'Elige al menos un audio.').max(2000),
   folder: z.string().trim().max(80, 'Máximo 80 caracteres.'),
@@ -647,15 +658,38 @@ export const PAGO_MEDIO_ETIQUETA: Record<(typeof PAGO_MEDIOS)[number], string> =
   otro: 'Otro',
 };
 
-export const pagoSchema = z.object({
-  fecha: z.string().min(1, 'La fecha es obligatoria.').refine((v) => !Number.isNaN(Date.parse(v)), 'Revisa la fecha.'),
-  nombre: z.string().trim().min(2, 'El nombre es obligatorio.').max(120, 'Máximo 120 caracteres.'),
-  concepto: z.string().trim().min(2, 'El concepto es obligatorio.').max(160, 'Máximo 160 caracteres.'),
-  monto: z.number().positive('El monto debe ser mayor que 0.').max(100000000, 'Monto demasiado grande.'),
-  moneda: z.enum(PAGO_MONEDAS),
-  medio: z.enum(PAGO_MEDIOS),
-  nota: z.string().trim().max(300, 'Máximo 300 caracteres.').nullable(),
-});
+export const PAGO_TIPOS = ['donacion', 'inscripcion', 'otro'] as const;
+export const PAGO_TIPO_ETIQUETA: Record<(typeof PAGO_TIPOS)[number], string> = {
+  donacion: 'Donación',
+  inscripcion: 'Inscripción a actividad',
+  otro: 'Otro motivo',
+};
+
+export const pagoSchema = z
+  .object({
+    fecha: z.string().min(1, 'La fecha es obligatoria.').refine((v) => !Number.isNaN(Date.parse(v)), 'Revisa la fecha.'),
+    nombre: z.string().trim().min(2, 'El nombre es obligatorio.').max(120, 'Máximo 120 caracteres.'),
+    concepto: z.string().trim().min(2, 'El concepto es obligatorio.').max(160, 'Máximo 160 caracteres.'),
+    monto: z.number().positive('El monto debe ser mayor que 0.').max(20000000, 'Monto demasiado grande (máximo 20 000 000).'),
+    moneda: z.enum(PAGO_MONEDAS),
+    medio: z.enum(PAGO_MEDIOS),
+    tipo: z.enum(PAGO_TIPOS),
+    activityId: uuidSchema.nullable(),
+    registrationId: uuidSchema.nullable(),
+    nota: z.string().trim().max(300, 'Máximo 300 caracteres.').nullable(),
+  })
+  .refine((d) => d.tipo !== 'inscripcion' || d.activityId !== null, {
+    message: 'Elige la actividad de la inscripción.',
+    path: ['activityId'],
+  })
+  .refine((d) => d.activityId === null || d.tipo === 'inscripcion', {
+    message: 'Una actividad solo se vincula a una inscripción.',
+    path: ['tipo'],
+  })
+  .refine((d) => d.registrationId === null || d.activityId !== null, {
+    message: 'Elige primero la actividad y luego el inscrito.',
+    path: ['registrationId'],
+  });
 
 // Lo que suena cuando no hay programa: el AutoDJ de la emisora, o nada
 export const RELLENO_ETIQUETA: Record<'ninguno' | 'musica', string> = {

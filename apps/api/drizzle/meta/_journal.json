@@ -271,8 +271,36 @@
     {
       "idx": 38,
       "version": "7",
-      "when": 1795980999532,
+      "when": 1797000000000,
       "tag": "0038_pagos",
+      "breakpoints": true
+    },
+    {
+      "idx": 39,
+      "version": "7",
+      "when": 1797000001000,
+      "tag": "0039_precio_usd",
+      "breakpoints": true
+    },
+    {
+      "idx": 40,
+      "version": "7",
+      "when": 1797000002000,
+      "tag": "0040_pagos_tipo_vinculo",
+      "breakpoints": true
+    },
+    {
+      "idx": 41,
+      "version": "7",
+      "when": 1797000003000,
+      "tag": "0041_quitar_precio_usd",
+      "breakpoints": true
+    },
+    {
+      "idx": 42,
+      "version": "7",
+      "when": 1797000004000,
+      "tag": "0042_archivo_carpetas",
       "breakpoints": true
     }
   ]

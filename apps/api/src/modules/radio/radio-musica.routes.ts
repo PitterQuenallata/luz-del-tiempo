@@ -1,14 +1,14 @@
 import { urlEscucha } from '../../lib/escucha.js';
 import { Context, Hono } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
-import { and, asc, desc, eq, inArray, or } from 'drizzle-orm';
-import { ambitoSchema, emisionSchema, interruptorSchema, pistaEditarSchema, pistasCarpetaSchema, playlistSchema, usoPlaylistSchema, type PlaylistInput } from '@luz/shared';
+import { and, asc, desc, eq, inArray, or, sql } from 'drizzle-orm';
+import { ambitoSchema, carpetaArchivoSchema, emisionSchema, interruptorSchema, pistaEditarSchema, pistasCarpetaSchema, playlistSchema, usoPlaylistSchema, type PlaylistInput } from '@luz/shared';
 import { loadCurrentUser, requirePermission } from '../../lib/authz.js';
 import { registrarAuditoria } from '../../lib/audit.js';
 import { errorValidacion } from '../../lib/validar.js';
 import { cifrar } from '../../lib/cifrado.js';
 import { db } from '../../db/index.js';
-import { historialReproduccion, playlistSchedules, playlistTracks, radios, stationPlaylistLinks, stationPlaylists, stationTracks, stations } from '../../db/schema.js';
+import { archivoCarpetas, historialReproduccion, playlistSchedules, playlistTracks, radios, stationPlaylistLinks, stationPlaylists, stationTracks, stations } from '../../db/schema.js';
 import { archivoRadio, filtroArchivoEmisora, filtroArchivoEstacion } from './archivo.js';
 import { leerEtiquetas, releerEtiquetas } from './etiquetas.js';
 import { esAdmin, estacionParaRuta, puedeGestionarEmisora, requireEstacionesAcceso } from './acceso.js';
@@ -198,6 +198,18 @@ async function accesoAPista(c: Context, pista: Pista) {
   return { user };
 }
 
+// Carpetas de un archivo: las que existen en su tabla (aunque estén vacías) más las que usan sus audios.
+const filtroCarpetasEstacion = (stationId: string) => eq(archivoCarpetas.stationId, stationId);
+const filtroCarpetasEmisora = (radioId: string) => eq(archivoCarpetas.radioId, radioId);
+const unirCarpetas = (tabla: { name: string }[], pistas: { folder: string }[]) =>
+  [...new Set([...tabla.map((c) => c.name), ...pistas.map((p) => p.folder).filter(Boolean)])].sort((a, b) => a.localeCompare(b, 'es'));
+
+/** Deja registrada la carpeta en el archivo del audio (si ya existe, no hace nada). */
+async function asegurarCarpeta(stationId: string | null, radioId: string | null, nombre: string) {
+  if (!nombre) return;
+  await db.insert(archivoCarpetas).values({ stationId, radioId, name: nombre }).onConflictDoNothing();
+}
+
 radioMusicaRoutes.get('/estaciones/:id/pistas', ACCESO, async (c) => {
   const acceso = await estacionParaRuta(c, c.req.param('id') as string);
   if (acceso instanceof Response) return acceso;
@@ -205,9 +217,13 @@ radioMusicaRoutes.get('/estaciones/:id/pistas', ACCESO, async (c) => {
   const propias = await db.select().from(stationTracks).where(filtroArchivoEstacion(e.id)).orderBy(asc(stationTracks.title));
   const deEmisora = await db.select().from(stationTracks).where(filtroArchivoEmisora(e.radioId)).orderBy(asc(stationTracks.title));
   const [emisora] = await db.select().from(radios).where(eq(radios.id, e.radioId));
+  const carpetasPropias = await db.select({ name: archivoCarpetas.name }).from(archivoCarpetas).where(filtroCarpetasEstacion(e.id));
+  const carpetasEmisora = await db.select({ name: archivoCarpetas.name }).from(archivoCarpetas).where(filtroCarpetasEmisora(e.radioId));
   return c.json({
     pistas: propias,
     archivoEmisora: deEmisora,
+    carpetasEstacion: unirCarpetas(carpetasPropias, propias),
+    carpetasEmisora: unirCarpetas(carpetasEmisora, deEmisora),
     espacioUsadoBytes: propias.reduce((t, p) => t + p.sizeBytes, 0),
     espacioCuotaBytes: e.storageQuotaMb * 1024 * 1024,
     espacioEmisoraUsadoBytes: deEmisora.reduce((t, p) => t + p.sizeBytes, 0),
@@ -302,9 +318,52 @@ radioMusicaRoutes.post('/estaciones/:id/pistas/carpeta', ACCESO, async (c) => {
     .update(stationTracks)
     .set({ folder: carpeta })
     .where(and(or(filtroArchivoEstacion(e.id), filtroArchivoEmisora(e.radioId)), inArray(stationTracks.id, parsed.data.ids)))
-    .returning({ id: stationTracks.id });
+    .returning({ id: stationTracks.id, stationId: stationTracks.stationId, radioId: stationTracks.radioId });
+  for (const ambito of new Map(movidas.map((m) => [`${m.stationId ?? ''}|${m.radioId ?? ''}`, m])).values()) {
+    await asegurarCarpeta(ambito.stationId, ambito.radioId, carpeta);
+  }
   await registrarAuditoria({ userId: acceso.user.id, accion: 'pista.carpeta', entidad: 'pista', entidadId: e.id, detalle: `${movidas.length} audios → ${carpeta || 'sin carpeta'}` });
   return c.json({ movidas: movidas.length });
+});
+
+// Crea una carpeta vacía en el archivo de la estación o de la emisora
+radioMusicaRoutes.post('/estaciones/:id/carpetas', ACCESO, async (c) => {
+  const acceso = await estacionParaRuta(c, c.req.param('id') as string);
+  if (acceso instanceof Response) return acceso;
+  const parsed = carpetaArchivoSchema.safeParse(await c.req.json().catch(() => ({})));
+  if (!parsed.success) return errorValidacion(c, parsed.error);
+  const e = acceso.estacion;
+  const { nombre, destino } = parsed.data;
+  const ambito = destino === 'emisora' ? { stationId: null, radioId: e.radioId } : { stationId: e.id, radioId: null };
+  const filtro = destino === 'emisora' ? filtroCarpetasEmisora(e.radioId) : filtroCarpetasEstacion(e.id);
+  const repetida = await db.select({ id: archivoCarpetas.id }).from(archivoCarpetas).where(and(filtro, sql`lower(${archivoCarpetas.name}) = lower(${nombre})`));
+  if (repetida.length) return c.json({ error: 'duplicada', campo: 'nombre', message: 'Ya hay una carpeta con ese nombre.' }, 409);
+  await db.insert(archivoCarpetas).values({ ...ambito, name: nombre });
+  await registrarAuditoria({ userId: acceso.user.id, accion: 'carpeta.crear', entidad: 'estacion', entidadId: e.id, detalle: `${destino === 'emisora' ? `Archivo de ${e.name}` : e.name} · ${nombre}` });
+  return c.json({ carpeta: nombre }, 201);
+});
+
+// Quita una carpeta. Sus audios no se borran: pasan a «Sin carpeta».
+radioMusicaRoutes.delete('/estaciones/:id/carpetas', ACCESO, async (c) => {
+  const acceso = await estacionParaRuta(c, c.req.param('id') as string);
+  if (acceso instanceof Response) return acceso;
+  const nombre = (c.req.query('nombre') ?? '').trim();
+  if (!nombre) return c.json({ error: 'validacion', campo: 'nombre', message: 'Falta el nombre de la carpeta.' }, 422);
+  const e = acceso.estacion;
+  const porEmisora = c.req.query('destino') === 'emisora';
+  const filtroAudios = porEmisora ? filtroArchivoEmisora(e.radioId) : filtroArchivoEstacion(e.id);
+  const filtroTabla = porEmisora ? filtroCarpetasEmisora(e.radioId) : filtroCarpetasEstacion(e.id);
+  const movidas = await db.transaction(async (tx) => {
+    const sacados = await tx
+      .update(stationTracks)
+      .set({ folder: '' })
+      .where(and(filtroAudios, eq(stationTracks.folder, nombre)))
+      .returning({ id: stationTracks.id });
+    await tx.delete(archivoCarpetas).where(and(filtroTabla, eq(archivoCarpetas.name, nombre)));
+    return sacados.length;
+  });
+  await registrarAuditoria({ userId: acceso.user.id, accion: 'carpeta.quitar', entidad: 'estacion', entidadId: e.id, detalle: `${nombre}: ${movidas} audios → sin carpeta` });
+  return c.json({ movidas });
 });
 
 radioMusicaRoutes.patch('/pistas/:id', ACCESO, async (c) => {
@@ -328,6 +387,7 @@ radioMusicaRoutes.patch('/pistas/:id', ACCESO, async (c) => {
     })
     .where(eq(stationTracks.id, id))
     .returning();
+  if (fila.folder) await asegurarCarpeta(fila.stationId, fila.radioId, fila.folder);
   await registrarAuditoria({ userId: (acceso as { user: { id: string } }).user.id, accion: 'pista.editar', entidad: 'pista', entidadId: id, detalle: fila.title });
   return c.json({ pista: fila });
 });

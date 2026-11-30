@@ -45,20 +45,19 @@ Se cierra cuando haya acceso SSH al servidor. Lo demás de la radio está en `do
 - [ ] Probar el botón Parar y la reconexión al directo en el teléfono.
 - [ ] Desde la IP fija: el APK debe apuntar a esa IP (`EXPO_PUBLIC_API_URL`).
 
-## Costos y monedas (por analizar, pedido 2026-11-29)
+## Costos y monedas (decidido 2026-11-29)
 
-El ministerio va a cobrar y ya puede anotar pagos a mano en Administración → Pagos.
-Falta decidir cómo se manejan los costos de punta a punta:
+- Actividades con costo: solo en Bs (entero, de 1 a 1 000 000). Más local.
+- Donaciones y otros pagos: en Bs o USD (con centavos, máximo 20 000 000 en la moneda del pago).
+  Las donaciones no tienen costo: no se vinculan a una actividad.
+- Pagos: motivo (donación, inscripción a actividad, otro) y vínculo a actividad e inscrito,
+  solo si la actividad tiene costo (migraciones 0038, 0040; 0039 y 0041 quitan el precio en USD de actividades).
+- Los totales van separados por moneda, sin convertir.
+- Permiso: `pagos:gestionar` solo en admin y superadmin.
 
-- [ ] Agenda: los talleres/cursos ya tienen precio (`isFree`, `priceAmount`, `priceNote`)
-  pero sin moneda. Decidir: ¿precio en Bs solamente, o Bs y USD por actividad?
-  Hoy un precio en USD se ve igual que uno en Bs en la web y la app.
-- [ ] ¿El panel muestra totales mezclados o convierte a una sola moneda? Si convierte,
-  ¿con qué tipo de cambio (fijo 6.96, manual, del día)?
-- [ ] Pagos: hoy cada pago lleva su moneda (BOB/USD) y los totales van separados.
-  Falta decidir si se relaciona un pago con una actividad o inscrito concreto
-  (ej. «Inscripción al taller X de Juan Pérez»), o queda como registro libre.
-- [ ] ¿Hacen falta reportes o exportación (CSV) de pagos por mes para contaduría?
+- [x] Actividades: precio en Bs (`priceAmount`).
+- [x] Pagos: motivo y vínculos; la API rechaza actividades sin costo e inscritos de otra actividad.
+- [ ] Reportes o exportación (CSV) de pagos por mes para contaduría.
 
 ## QR de pago: revisar dónde aparece (pedido 2026-11-29)
 
@@ -93,7 +92,8 @@ datos y opcionalmente imagen. Implica:
 
 ### Google Play y la app
 - [ ] **Bienvenida (recorrido de primera vez):** las pantallas de bienvenida están feas. Rediseñarlas: las 4 pantallas del recorrido al instalar la app (imágenes, textos y estilo), que se vean como el resto de la app.
-- [ ] **Control de reproducción:** hoy la app solo tiene Play y Stop. Falta Pause (pausar y reanudar) y los controles en la notificación del teléfono (play/pausa, sin mostrar Stop en la notificación).
+- [x] **Control de reproducción (decidido 2026-11-29): solo Parar, sin pausa.** Queda Play/Parar como está.
+- [ ] **Notificación del teléfono con controles:** sin pausa, decidir si la notificación solo muestra el nombre de la emisora y Parar.
 - [ ] **Reproducción con la pantalla bloqueada (Play):** comprobar en un teléfono real que la radio sigue sonando con la app en segundo plano. Play pide un video de demostración del permiso FOREGROUND_SERVICE_MEDIA_PLAYBACK (subir como «No listado» en YouTube y pegar el enlace). Si no suena en segundo plano, revisar la configuración de expo-audio antes de declarar el permiso.
 - [ ] Subir el AAB de producción (build `c27338c4…`, versión 1.0.0, código 5) a Prueba interna primero, luego a Producción.
 - [ ] Capturas del teléfono (mínimo 2) y gráfico de funciones 1024 × 500 para la ficha.
@@ -109,7 +109,8 @@ datos y opcionalmente imagen. Implica:
 - [ ] Decidir si el número de oyentes de la web (no del resumen) cuenta también el HLS (hoy solo Icecast).
 
 ### Medios (panel)
-- [ ] Crear carpetas vacías y eliminar carpetas. Hoy una carpeta solo existe mientras tenga audios. Hay que añadir una tabla de carpetas y decidir qué pasa con los audios al borrar una (mover a «Sin carpeta» o no permitirlo si tiene audios).
+- [x] Carpetas vacías y quitar carpetas (migración 0042, tabla `archivo_carpetas` por archivo). Quitar una carpeta no borra audios: pasan a «Sin carpeta». Una carpeta vacía sigue existiendo al sacarle sus audios.
+- [ ] Renombrar carpetas (hoy: crear, mover audios y quitar).
 
 ### Producción (VPS)
 - [ ] Dokploy reescribe `infra/prod/compose.yaml` en el servidor. Antes de cada deploy: `git checkout -- infra/prod/compose.yaml` en la copia del servidor, o el `git pull` falla y se despliega código viejo.

@@ -7,7 +7,7 @@ CREATE TABLE "pagos" (
 	"moneda" text DEFAULT 'BOB' NOT NULL,
 	"medio" text DEFAULT 'efectivo' NOT NULL,
 	"nota" text,
-	"registrado_por" uuid,
+	"registrado_por" text,
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL
 );
 --> statement-breakpoint

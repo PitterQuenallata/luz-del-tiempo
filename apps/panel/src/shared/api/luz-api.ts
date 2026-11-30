@@ -2,7 +2,7 @@
 // Vacío = mismo origen: Vite reenvía /api a la API. En producción se define VITE_API_URL.
 
 import { normalizarNombre } from './../lib/validaciones';
-import type { RadioInput, EstacionInput, DatosMinisterioInput, HeroInput, AreaInput, PersonaInput, PostInput, ActividadInput, SerieInput, VideoInput, EnVivoInput, ProgramaInput, FranjaInput, DonacionMetodoInput, NecesidadInput, PagoInput, EmisionInput, PistaEditarInput, PistasCarpetaInput, PlaylistInput } from '@luz/shared';
+import type { CarpetaArchivoInput, RadioInput, EstacionInput, DatosMinisterioInput, HeroInput, AreaInput, PersonaInput, PostInput, ActividadInput, SerieInput, VideoInput, EnVivoInput, ProgramaInput, FranjaInput, DonacionMetodoInput, NecesidadInput, PagoInput, EmisionInput, PistaEditarInput, PistasCarpetaInput, PlaylistInput } from '@luz/shared';
 
 const API_URL = (import.meta.env.VITE_API_URL as string | undefined) ?? '';
 /** Las imágenes que guarda la API son rutas relativas (/api/v1/...): se piden a la API, no al panel. */
@@ -324,7 +324,14 @@ export interface ApiNecesidad { title: string; detail: string; }
 export interface ApiPago {
   id: string; fecha: string; nombre: string; concepto: string; monto: number;
   moneda: 'BOB' | 'USD'; medio: 'efectivo' | 'qr' | 'transferencia' | 'paypal' | 'remesa' | 'otro';
+  tipo: 'donacion' | 'inscripcion' | 'otro';
+  activityId: string | null; actividad: string | null; registrationId: string | null; inscrito: string | null;
   nota: string | null; createdAt: string;
+}
+// Actividades con costo y sus inscritos, para vincular un pago de inscripción
+export interface ApiPagoOpcion {
+  id: string; title: string; priceAmount: number | null;
+  inscritos: { id: string; fullName: string }[];
 }
 
 export const luzApi = {
@@ -588,7 +595,7 @@ export const luzApi = {
   sincronizarRadio(emisoraId: string) {
     return request(`/api/v1/radio/estaciones/${emisoraId}/sincronizar`, { method: 'POST' });
   },
-  async listPistas(emisoraId: string): Promise<{ pistas: ApiPista[]; archivoEmisora: ApiPista[]; espacioUsadoBytes: number; espacioCuotaBytes: number; espacioEmisoraUsadoBytes: number; espacioEmisoraCuotaBytes: number }> {
+  async listPistas(emisoraId: string): Promise<{ pistas: ApiPista[]; archivoEmisora: ApiPista[]; carpetasEstacion: string[]; carpetasEmisora: string[]; espacioUsadoBytes: number; espacioCuotaBytes: number; espacioEmisoraUsadoBytes: number; espacioEmisoraCuotaBytes: number }> {
     return request(`/api/v1/radio/estaciones/${emisoraId}/pistas`);
   },
   importarPistas(emisoraId: string, destino: ArchivoDestino = 'estacion') {
@@ -612,6 +619,8 @@ export const luzApi = {
   setRadioEncendida(encendida: boolean) {
     return request<{ encendida: boolean }>('/api/v1/radio/encendida', { method: 'PUT', body: json({ encendida }) });
   },
+  crearCarpeta(emisoraId: string, input: CarpetaArchivoInput) { return request<{ carpeta: string }>(`/api/v1/radio/estaciones/${emisoraId}/carpetas`, { method: 'POST', body: json(input) }); },
+  quitarCarpeta(emisoraId: string, nombre: string, destino: ArchivoDestino) { return request<{ movidas: number }>(`/api/v1/radio/estaciones/${emisoraId}/carpetas?nombre=${encodeURIComponent(nombre)}&destino=${destino}`, { method: 'DELETE' }); },
   moverPistas(emisoraId: string, input: PistasCarpetaInput) { return request<{ movidas: number }>(`/api/v1/radio/estaciones/${emisoraId}/pistas/carpeta`, { method: 'POST', body: json(input) }); },
   borrarPista(id: string) { return request(`/api/v1/radio/pistas/${id}`, { method: 'DELETE' }); },
   /** Lo que suena ahora en la estación (o null si no hay dato). */
@@ -684,6 +693,7 @@ export const luzApi = {
 
   // ---------- Pagos (contaduría manual) ----------
   listPagos(): Promise<{ pagos: ApiPago[] }> { return request('/api/v1/pagos'); },
+  listPagosOpciones(): Promise<{ actividades: ApiPagoOpcion[] }> { return request('/api/v1/pagos/opciones'); },
   createPago(input: PagoInput): Promise<{ pago: ApiPago }> { return request('/api/v1/pagos', { method: 'POST', body: json(input) }); },
   deletePago(id: string) { return request(`/api/v1/pagos/${id}`, { method: 'DELETE' }); },
 };
