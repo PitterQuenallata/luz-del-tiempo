@@ -435,6 +435,31 @@ radioMusicaRoutes.delete('/estaciones/:id/carpetas', ACCESO, async (c) => {
   const porEmisora = c.req.query('destino') === 'emisora';
   const filtroAudios = porEmisora ? filtroArchivoEmisora(e.radioId) : filtroArchivoEstacion(e.id);
   const filtroTabla = porEmisora ? filtroCarpetasEmisora(e.radioId) : filtroCarpetasEstacion(e.id);
+  // ?audios=borrar: también se borran sus audios (de la radio y de las listas que los usen). Si no, pasan a «Sin carpeta».
+  if (c.req.query('audios') === 'borrar') {
+    const audios = await db.select().from(stationTracks).where(and(filtroAudios, eq(stationTracks.folder, nombre)));
+    const slug = porEmisora ? (await destinoDeArchivo(e, 'emisora')).slug : e.slug;
+    const enPlaylists = audios.length
+      ? (await db.selectDistinct({ p: playlistTracks.playlistId }).from(playlistTracks).where(inArray(playlistTracks.trackId, audios.map((a) => a.id)))).map((r) => r.p)
+      : [];
+    const afectadas = await estacionesDePlaylists(enPlaylists);
+    let borrados = 0;
+    const fallidos: string[] = [];
+    for (const a of audios) {
+      try {
+        await borrarAudioRadio(slug, a.storageKey);
+        await db.delete(stationTracks).where(eq(stationTracks.id, a.id));
+        borrados++;
+      } catch {
+        fallidos.push(a.storageKey);
+      }
+    }
+    // La carpeta se quita solo si quedó vacía (si algo falló, sus audios siguen en ella)
+    if (!fallidos.length) await db.delete(archivoCarpetas).where(and(filtroTabla, eq(archivoCarpetas.name, nombre)));
+    for (const est of afectadas) if (est.mountPoint) await sincronizarPlaylists(est);
+    await registrarAuditoria({ userId: acceso.user.id, accion: 'carpeta.borrar', entidad: 'estacion', entidadId: e.id, detalle: `${nombre}: ${borrados} audios borrados` });
+    return c.json({ borrados, fallidos });
+  }
   const movidas = await db.transaction(async (tx) => {
     const sacados = await tx
       .update(stationTracks)

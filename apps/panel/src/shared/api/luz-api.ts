@@ -654,7 +654,8 @@ export const luzApi = {
     return request<{ encendida: boolean }>('/api/v1/radio/encendida', { method: 'PUT', body: json({ encendida }) });
   },
   crearCarpeta(emisoraId: string, input: CarpetaArchivoInput) { return request<{ carpeta: string }>(`/api/v1/radio/estaciones/${emisoraId}/carpetas`, { method: 'POST', body: json(input) }); },
-  quitarCarpeta(emisoraId: string, nombre: string, destino: ArchivoDestino) { return request<{ movidas: number }>(`/api/v1/radio/estaciones/${emisoraId}/carpetas?nombre=${encodeURIComponent(nombre)}&destino=${destino}`, { method: 'DELETE' }); },
+  /** Quita una carpeta. Con `borrarAudios`, también borra sus audios (de la radio y de las listas); si no, pasan a «Sin carpeta». */
+  quitarCarpeta(emisoraId: string, nombre: string, destino: ArchivoDestino, borrarAudios = false) { return request<{ movidas?: number; borrados?: number; fallidos?: string[] }>(`/api/v1/radio/estaciones/${emisoraId}/carpetas?nombre=${encodeURIComponent(nombre)}&destino=${destino}${borrarAudios ? '&audios=borrar' : ''}`, { method: 'DELETE' }); },
   ponerArtista(emisoraId: string, input: { ids: string[]; artist: string }) { return request<{ cambiadas: number }>(`/api/v1/radio/estaciones/${emisoraId}/pistas/artista`, { method: 'POST', body: json(input) }); },
   moverPistas(emisoraId: string, input: PistasCarpetaInput) { return request<{ movidas: number }>(`/api/v1/radio/estaciones/${emisoraId}/pistas/carpeta`, { method: 'POST', body: json(input) }); },
   borrarPista(id: string) { return request(`/api/v1/radio/pistas/${id}`, { method: 'DELETE' }); },

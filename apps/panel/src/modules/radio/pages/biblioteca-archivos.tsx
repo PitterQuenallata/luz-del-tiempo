@@ -6,7 +6,7 @@ import { Button } from '../../../shared/components/ui/button';
 import { Badge } from '../../../shared/components/ui/badge';
 import { Input } from '../../../shared/components/ui/input';
 import { ApiEmisora, ApiPista, luzApi } from '../../../shared/api/luz-api';
-import { confirmar } from '../../../shared/lib/confirm';
+import { confirmar, elegir } from '../../../shared/lib/confirm';
 import { cn } from '../../../shared/lib/utils';
 import { pillToast } from '../../../shared/components/ui/pill-toast';
 import { SelectField } from '../../usuarios/components/select-field';
@@ -328,8 +328,8 @@ export const BibliotecaArchivos: React.FC<{ emisora: ApiEmisora; destino: Archiv
     'No se pudo crear la carpeta',
   );
   const quitarCarpeta = useMutacionGestion(
-    (nombre: string) => luzApi.quitarCarpeta(emisora.id, nombre, destino),
-    'Carpeta quitada',
+    ({ nombre, borrarAudios }: { nombre: string; borrarAudios: boolean }) => luzApi.quitarCarpeta(emisora.id, nombre, destino, borrarAudios),
+    'Listo',
     'No se pudo quitar la carpeta',
   );
 
@@ -344,17 +344,38 @@ export const BibliotecaArchivos: React.FC<{ emisora: ApiEmisora; destino: Archiv
     });
   };
 
+  // Quitar una carpeta: solo la carpeta (sus audios pasan a «Sin carpeta») o la carpeta con sus audios
   const quitar = async (nombre: string) => {
     const cuenta = cuentaDe(nombre);
-    const ok = await confirmar({
+    const audios = `${cuenta} audio${cuenta === 1 ? '' : 's'}`;
+    if (!cuenta) {
+      if (!(await confirmar({ title: `¿Quitar la carpeta «${nombre}»?`, text: 'La carpeta está vacía.', type: 'warning', confirmText: 'Quitar' }))) return;
+      if (vista === nombre) setVista(TODAS);
+      quitarCarpeta.mutate({ nombre, borrarAudios: false });
+      return;
+    }
+    const eleccion = await elegir({
+      type: 'warning',
       title: `¿Quitar la carpeta «${nombre}»?`,
-      text: cuenta ? `Sus ${cuenta} audio${cuenta === 1 ? '' : 's'} pasan a «Sin carpeta». Los audios no se borran.` : 'La carpeta está vacía.',
-      type: 'danger',
-      confirmText: 'Quitar',
+      text: `Tiene ${audios}. Puedes quitar solo la carpeta (los audios pasan a «Sin carpeta») o borrarla con sus audios.`,
+      confirmText: 'Quitar solo la carpeta',
+      denyText: `Borrar carpeta y ${audios}`,
     });
-    if (!ok) return;
+    if (eleccion === 'cancelar') return;
+    if (eleccion === 'denegar') {
+      // Borrar audios no se puede deshacer: se pide escribir el nombre de la carpeta
+      const seguro = await confirmar({
+        type: 'prompt',
+        title: `Borrar ${audios} de la radio`,
+        text: 'Se eliminan de la radio y de las listas que los usen. No se puede deshacer.',
+        requiredMatch: nombre,
+        promptPlaceholder: nombre,
+        confirmText: 'Borrar para siempre',
+      });
+      if (!seguro) return;
+    }
     if (vista === nombre) setVista(TODAS);
-    quitarCarpeta.mutate(nombre);
+    quitarCarpeta.mutate({ nombre, borrarAudios: eleccion === 'denegar' });
   };
 
   const alternar = (id: string) => {

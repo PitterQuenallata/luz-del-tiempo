@@ -1,10 +1,10 @@
 import React, { useEffect, useState } from 'react';
 import { SweetAlert } from './sweet-alert';
-import { registrarAnfitrionConfirm } from '../../lib/confirm';
+import { registrarAnfitrionConfirm, type Eleccion } from '../../lib/confirm';
 
 interface Actual {
   opciones: Parameters<typeof SweetAlert>[0] extends infer P ? Omit<P, 'isOpen' | 'onClose'> : never;
-  resolver: (ok: boolean) => void;
+  resolver: (eleccion: Eleccion) => void;
 }
 
 // Anfitrión único de las confirmaciones de la app (se monta una vez en los proveedores).
@@ -16,8 +16,10 @@ export const ConfirmHost: React.FC = () => {
     return () => registrarAnfitrionConfirm(null);
   }, []);
 
-  const responder = (ok: boolean) => {
-    actual?.resolver(ok);
+  // Solo cuenta la primera respuesta (al confirmar o denegar, el componente también llama a onClose)
+  const responder = (eleccion: Eleccion) => {
+    if (!actual) return;
+    actual.resolver(eleccion);
     setActual(null);
   };
 
@@ -25,9 +27,10 @@ export const ConfirmHost: React.FC = () => {
     <SweetAlert
       {...(actual?.opciones ?? { title: '' })}
       isOpen={!!actual}
-      onClose={() => responder(false)}
-      onConfirm={() => responder(true)}
-      onCancel={() => responder(false)}
+      onClose={() => responder('cancelar')}
+      onConfirm={() => responder('confirmar')}
+      onDeny={() => responder('denegar')}
+      onCancel={() => responder('cancelar')}
     />
   );
 };

@@ -26,7 +26,11 @@ export interface SweetAlertOptions {
   timerMs?: number;
   promptPlaceholder?: string;
   requiredMatch?: string;
+  /** Tercer botón (como «Deny» de SweetAlert2): una segunda acción, distinta de confirmar y de cancelar */
+  showDenyButton?: boolean;
+  denyText?: string;
   onConfirm?: (value?: string) => void;
+  onDeny?: () => void;
   onCancel?: () => void;
 }
 
@@ -47,7 +51,10 @@ export const SweetAlert: React.FC<SweetAlertProps> = ({
   timerMs,
   promptPlaceholder = 'Ingresa el valor requerido...',
   requiredMatch,
+  showDenyButton = false,
+  denyText = 'No',
   onConfirm,
+  onDeny,
   onCancel,
 }) => {
   const { play } = useSound();
@@ -113,6 +120,12 @@ export const SweetAlert: React.FC<SweetAlertProps> = ({
     }
     play('click');
     onConfirm?.(inputValue);
+    onClose();
+  };
+
+  const handleDeny = () => {
+    play('click');
+    onDeny?.();
     onClose();
   };
 
@@ -256,14 +269,24 @@ export const SweetAlert: React.FC<SweetAlertProps> = ({
             )}
 
             {/* Action Buttons */}
-            <div className="mt-6 flex flex-col-reverse sm:flex-row items-center justify-center gap-2.5">
+            {/* Con tres botones van apilados (no caben en una fila): la acción principal arriba */}
+            <div className={cn('mt-6 flex flex-col-reverse items-center justify-center gap-2.5', showDenyButton ? 'items-stretch' : 'sm:flex-row')}>
               {showCancelButton && (
                 <Button
                   variant="outline"
                   onClick={handleCancel}
-                  className="w-full sm:w-auto text-xs px-5 justify-center"
+                  className={cn('w-full text-xs px-5 justify-center', !showDenyButton && 'sm:w-auto')}
                 >
                   {cancelText}
+                </Button>
+              )}
+              {showDenyButton && (
+                <Button
+                  variant="destructive"
+                  onClick={handleDeny}
+                  className="w-full text-xs px-5 justify-center bg-red-600 hover:bg-red-700 text-white"
+                >
+                  {denyText}
                 </Button>
               )}
               <Button
@@ -271,7 +294,8 @@ export const SweetAlert: React.FC<SweetAlertProps> = ({
                 onClick={handleConfirm}
                 disabled={isConfirmDisabled}
                 className={cn(
-                  'w-full sm:w-auto text-xs px-6 justify-center',
+                  'w-full text-xs px-6 justify-center',
+                  !showDenyButton && 'sm:w-auto',
                   type === 'danger' && 'bg-red-600 hover:bg-red-700 text-white'
                 )}
               >
