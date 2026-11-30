@@ -300,6 +300,8 @@ export interface ApiTransmision {
   mountPoint: string | null; livePasswordConfigurada: boolean; bitrateKbps: number; calidadBajaKbps: number; hlsUrl: string | null; autodjEnabled: boolean;
   maxListeners: number; limiteServidorOyentes: number; streamUrl: string | null; encendida: boolean;
   streamName: string; streamNameEfectivo: string;
+  /** Qué ve el oyente cuando un audio no tiene título */
+  metadatoFaltante: 'radio' | 'lista' | 'archivo';
   locutor: { servidor: string; puerto: number; mount: string | null };
 }
 export interface ApiUsuarioBreve { id: string; nombre: string; email: string }
@@ -587,6 +589,9 @@ export const luzApi = {
   },
   async getTransmision(emisoraId: string): Promise<{ transmision: ApiTransmision; radio?: unknown; sincronizado?: ApiSincronizacion }> {
     return request(`/api/v1/radio/estaciones/${emisoraId}/transmision`);
+  },
+  guardarMetadatoFaltante(emisoraId: string, faltante: 'radio' | 'lista' | 'archivo') {
+    return request<{ transmision: ApiTransmision; sincronizado: ApiSincronizacion }>(`/api/v1/radio/estaciones/${emisoraId}/metadatos`, { method: 'PUT', body: json({ faltante }) });
   },
   saveTransmision(emisoraId: string, input: EmisionInput) {
     return request<{ transmision: ApiTransmision; sincronizado: ApiSincronizacion }>(`/api/v1/radio/estaciones/${emisoraId}/transmision`, { method: 'PUT', body: json(input) });

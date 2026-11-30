@@ -24,6 +24,7 @@ import {
   radioEncendida,
   RadioApiError,
   sincronizarEstacionesDePlaylists,
+  sincronizarEstacionesDePistas,
   sincronizarPlaylists,
   sincronizarTransmision,
   subirAudio,
@@ -59,6 +60,8 @@ function vistaTransmision(e: Estacion) {
     limiteServidorOyentes: Number(process.env.ICECAST_MAX_CLIENTS ?? 500),
     streamName: e.streamName ?? '',
     streamNameEfectivo: nombreSalida(e),
+    // Qué ve el oyente cuando un audio no tiene título (AutoDJ → «Lo que ve el oyente»)
+    metadatoFaltante: e.metadatoFaltante,
     streamUrl: urlEscucha(e),
     // HLS adaptable: el reproductor elige la calidad según la señal (la web y la app lo usan)
     hlsUrl: e.mountPoint ? `${process.env.PUBLIC_HLS_BASE ?? 'http://localhost:4100/hls'}/${e.slug}/live.m3u8` : null,
@@ -103,6 +106,20 @@ radioMusicaRoutes.get('/estaciones/:id/transmision', ACCESO, async (c) => {
     }
   }
   return c.json({ transmision: vistaTransmision(e), radio: estado });
+});
+
+// Qué ve el oyente cuando un audio no tiene título: el nombre de la radio, la lista que suena o el nombre del archivo.
+// Se aplica en caliente (la radio lo recibe con las listas, sin reiniciar).
+radioMusicaRoutes.put('/estaciones/:id/metadatos', ACCESO, async (c) => {
+  const acceso = await estacionParaRuta(c, c.req.param('id') as string);
+  if (acceso instanceof Response) return acceso;
+  const cuerpo = (await c.req.json().catch(() => null)) as { faltante?: unknown } | null;
+  const faltante = cuerpo?.faltante;
+  if (faltante !== 'radio' && faltante !== 'lista' && faltante !== 'archivo') return c.json({ error: 'validacion', message: 'Elige radio, lista o archivo.' }, 422);
+  const [fila] = await db.update(stations).set({ metadatoFaltante: faltante, updatedAt: new Date() }).where(eq(stations.id, acceso.estacion.id)).returning();
+  await registrarAuditoria({ userId: acceso.user.id, accion: 'estacion.metadatos', entidad: 'estacion', entidadId: fila.id, detalle: `${fila.name}: sin título → ${faltante}` });
+  const sincronizado = fila.mountPoint ? await sincronizarPlaylists(fila) : ({ estado: 'sin_transmision' } as EstadoSync);
+  return c.json({ transmision: vistaTransmision(fila), sincronizado });
 });
 
 radioMusicaRoutes.put('/estaciones/:id/transmision', ACCESO, async (c) => {
@@ -303,6 +320,7 @@ radioMusicaRoutes.post('/estaciones/:id/pistas/releer', ACCESO, async (c) => {
   const dest = await destinoDeArchivo(e, destino);
   const pistas = await db.select().from(stationTracks).where(dest.stationId ? filtroArchivoEstacion(dest.stationId) : filtroArchivoEmisora(dest.radioId!));
   const resultado = await releerEtiquetas(dest.slug, pistas);
+  await sincronizarEstacionesDePistas(pistas.map((p) => p.id));
   await registrarAuditoria({ userId: acceso.user.id, accion: 'pista.releer', entidad: 'estacion', entidadId: e.id, detalle: `${e.name}: ${resultado.actualizadas} actualizadas` });
   return c.json(resultado);
 });
@@ -390,6 +408,8 @@ radioMusicaRoutes.patch('/pistas/:id', ACCESO, async (c) => {
     .returning();
   if (fila.folder) await asegurarCarpeta(fila.stationId, fila.radioId, fila.folder);
   await registrarAuditoria({ userId: (acceso as { user: { id: string } }).user.id, accion: 'pista.editar', entidad: 'pista', entidadId: id, detalle: fila.title });
+  // El oyente ve el título y artista nuevos desde el siguiente audio (la radio los recibe con las listas)
+  await sincronizarEstacionesDePistas([id]);
   return c.json({ pista: fila });
 });
 

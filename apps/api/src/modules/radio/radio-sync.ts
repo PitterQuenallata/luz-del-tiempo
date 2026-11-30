@@ -206,7 +206,7 @@ export async function sincronizarPlaylists(e: Estacion): Promise<EstadoSync> {
   const ids = lista.map((x) => x.p.id);
   const pistas = ids.length
     ? await db
-        .select({ playlistId: playlistTracks.playlistId, position: playlistTracks.position, storageKey: stationTracks.storageKey, stationId: stationTracks.stationId })
+        .select({ playlistId: playlistTracks.playlistId, position: playlistTracks.position, storageKey: stationTracks.storageKey, stationId: stationTracks.stationId, title: stationTracks.title, artist: stationTracks.artist })
         .from(playlistTracks)
         .innerJoin(stationTracks, eq(playlistTracks.trackId, stationTracks.id))
         .where(inArray(playlistTracks.playlistId, ids))
@@ -233,6 +233,17 @@ export async function sincronizarPlaylists(e: Estacion): Promise<EstadoSync> {
         .filter((h) => h.playlistId === p.id)
         .map((h) => ({ day: h.dayOfWeek, inicio: minutos(h.startTime), fin: minutos(h.endTime) })),
     })),
+    // Lo que ve el oyente: título y artista de la base (lo que se corrige en Medios), no las etiquetas del archivo.
+    // Un título igual al nombre del archivo cuenta como «sin título» (en Medios sale en rojo): la radio usa `faltante`.
+    metadatos: {
+      faltante: e.metadatoFaltante,
+      nombreRadio: nombreSalida(e),
+      pistas: [...new Map(pistas.map((t) => {
+        const sinExt = t.storageKey.replace(/\.[^.]+$/, '');
+        const titulo = t.title?.trim() && t.title.trim() !== sinExt ? t.title.trim() : '';
+        return [ruta(t), { ruta: ruta(t), titulo, artista: t.artist?.trim() && t.artist.trim() !== '<unknown>' ? t.artist.trim() : '' }];
+      })).values()],
+    },
   };
   try {
     await radioApi(`/v1/stations/${e.slug}/playlists`, { method: 'PUT', json: payload });
@@ -256,6 +267,13 @@ export async function estacionesDePlaylists(playlistIds: string[]): Promise<Esta
   }
   for (const l of await db.select({ s: stationPlaylistLinks.stationId }).from(stationPlaylistLinks).where(inArray(stationPlaylistLinks.playlistId, playlistIds))) ids.add(l.s);
   return ids.size ? db.select().from(stations).where(inArray(stations.id, [...ids])) : [];
+}
+
+/** Tras corregir título o artista de audios: vuelve a mandar las listas que los usan (el oyente ve el dato nuevo). */
+export async function sincronizarEstacionesDePistas(trackIds: string[]) {
+  if (!trackIds.length) return [];
+  const filas = await db.selectDistinct({ id: playlistTracks.playlistId }).from(playlistTracks).where(inArray(playlistTracks.trackId, trackIds));
+  return sincronizarEstacionesDePlaylists(filas.map((f) => f.id));
 }
 
 /** Sincroniza las estaciones que usan estas playlists (tras cambiarlas). */

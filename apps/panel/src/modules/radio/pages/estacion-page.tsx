@@ -18,6 +18,7 @@ import { OrdenarPistasDialog } from '../components/ordenar-pistas-dialog';
 import { DIAS, ProgramarListaDialog } from '../components/programar-lista-dialog';
 import { Sheet } from '../../../shared/components/ui/sheet';
 import { Pestanas } from '../../../shared/components/ui/pestanas';
+import { nombreDeArchivo, tituloReal } from '../lib/pistas';
 import { useEstaciones, useMutacionGestion, useProgramas } from '../../gestion/hooks/use-gestion';
 import { useSession } from '../../auth/hooks/use-session';
 import { irA } from '../../gestion/lib/navegar';
@@ -438,6 +439,84 @@ const textoCuandoSuena = (p: ApiPlaylist) =>
     ? `Programada · ${p.schedules.length} horario${p.schedules.length === 1 ? '' : 's'}`
     : 'En la rotación';
 
+// Qué ve el oyente en su reproductor mientras suena el AutoDJ (el locutor en vivo manda su propio título desde el emisor)
+const OPCIONES_FALTANTE: { id: ApiTransmision['metadatoFaltante']; titulo: string; ayuda: string }[] = [
+  { id: 'radio', titulo: 'Nombre de la radio', ayuda: 'Recomendado. El oyente ve el nombre de salida de la estación.' },
+  { id: 'lista', titulo: 'Nombre de la lista', ayuda: 'El oyente ve la lista que está sonando.' },
+  { id: 'archivo', titulo: 'Nombre del archivo', ayuda: 'El oyente ve el nombre del archivo, sin la extensión.' },
+];
+
+const LoQueVeElOyente: React.FC<{ estacion: ApiEmisora; transmision: ApiTransmision; pistas: ApiPista[]; activas: ApiPlaylist[] }> = ({ estacion, transmision, pistas, activas }) => {
+  const guardar = useMutacionGestion(
+    (faltante: ApiTransmision['metadatoFaltante']) => luzApi.guardarMetadatoFaltante(estacion.id, faltante),
+    'Guardado: se aplica desde el siguiente audio',
+    'No se pudo guardar',
+  );
+  const elegido = guardar.isPending && guardar.variables ? guardar.variables : transmision.metadatoFaltante;
+  // Audios de las listas que suenan sin título (los mismos que Medios marca en rojo)
+  const usados = new Set(activas.flatMap((p) => p.trackIds));
+  const sinTitulo = pistas.filter((p) => usados.has(p.id) && !tituloReal(p));
+  const ejemploSinTitulo = elegido === 'radio' ? transmision.streamNameEfectivo : elegido === 'lista' ? (activas[0]?.name ?? 'Nombre de la lista') : (sinTitulo[0] ? nombreDeArchivo(sinTitulo[0]) : 'nombre-del-archivo');
+  return (
+    <Card className="border-border">
+      <CardHeader>
+        <CardTitle className="text-sm font-semibold">Lo que ve el oyente</CardTitle>
+        <CardDescription className="text-xs">
+          El título y el artista que se ven en el reproductor salen de Medios (lo que corriges ahí), no de las etiquetas del archivo.
+        </CardDescription>
+      </CardHeader>
+      <CardContent className="space-y-4">
+        <div className="grid gap-2 sm:grid-cols-2">
+          <div className="rounded-lg border border-border px-3 py-2.5">
+            <p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">Audio con título</p>
+            <p className="mt-1 text-sm font-medium">Artista - Título</p>
+            <p className="text-xs text-muted-foreground">Sin artista, solo el título.</p>
+          </div>
+          <div className="rounded-lg border border-primary/30 bg-primary/5 px-3 py-2.5">
+            <p className="text-[11px] font-semibold uppercase tracking-wide text-primary">Audio sin título</p>
+            <p className="mt-1 truncate text-sm font-medium">{ejemploSinTitulo}</p>
+            <p className="text-xs text-muted-foreground">Lo eliges abajo.</p>
+          </div>
+        </div>
+
+        <div>
+          <p className="mb-2 text-xs font-medium">Cuando un audio no tiene título, mostrar:</p>
+          <div className="grid gap-2 sm:grid-cols-3">
+            {OPCIONES_FALTANTE.map((o) => (
+              <button
+                key={o.id}
+                type="button"
+                aria-pressed={elegido === o.id}
+                disabled={guardar.isPending}
+                onClick={() => elegido !== o.id && guardar.mutate(o.id)}
+                className={cn(
+                  'cursor-pointer rounded-lg border px-3 py-2.5 text-left transition-colors disabled:cursor-wait',
+                  elegido === o.id ? 'border-primary bg-primary/10' : 'border-border hover:border-primary/50',
+                )}
+              >
+                <span className="block text-sm font-semibold">{o.titulo}</span>
+                <span className="block text-xs text-muted-foreground">{o.ayuda}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border/60 pt-3">
+          <p className={cn('text-xs', sinTitulo.length ? 'text-red-400' : 'text-muted-foreground')}>
+            {sinTitulo.length
+              ? `${sinTitulo.length} audio${sinTitulo.length === 1 ? '' : 's'} de las listas que suenan no tiene${sinTitulo.length === 1 ? '' : 'n'} título.`
+              : 'Todos los audios de las listas que suenan tienen título.'}
+          </p>
+          {sinTitulo.length > 0 && (
+            <Button type="button" variant="outline" size="sm" className="text-xs" onClick={() => irA(`/archivos?emisora=${estacion.radioId}`)}>Completar en Medios</Button>
+          )}
+        </div>
+        <p className="text-[11px] text-muted-foreground">Con un locutor en vivo, el título lo pone el emisor: el programa y el conductor del momento.</p>
+      </CardContent>
+    </Card>
+  );
+};
+
 const AutoDj: React.FC<{ estacion: ApiEmisora }> = ({ estacion }) => {
   const transmision = useTransmision(estacion.id);
   const playlists = usePlaylists(estacion.id);
@@ -602,6 +681,10 @@ const AutoDj: React.FC<{ estacion: ApiEmisora }> = ({ estacion }) => {
           </ul>
         </CardContent>
       </Card>
+
+      {transmision.data?.transmision && (
+        <LoQueVeElOyente estacion={estacion} transmision={transmision.data.transmision} pistas={todasPistas} activas={activas} />
+      )}
 
       <Sheet isOpen={escuchando !== null} onClose={() => setEscuchando(null)} title={escuchando?.name ?? ''} description="Escuchar la lista desde este equipo. No cambia lo que suena en la radio." detent="md">
         {escuchando && <ReproductorLista trackIds={escuchando.trackIds} pistas={todasPistas} />}

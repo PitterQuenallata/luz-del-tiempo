@@ -46,7 +46,30 @@ export interface PlaylistMeta {
   shuffle: boolean;
 }
 
-export const playlistsSchema = z.object({ playlists: z.array(playlistEntradaSchema).max(100) });
+// Lo que ve el oyente: título y artista de cada audio (de la base, no de las etiquetas) y qué mostrar si falta el título
+const metadatosSchema = z.object({
+  faltante: z.enum(['radio', 'lista', 'archivo']).default('radio'),
+  nombreRadio: z.string().max(120).default(''),
+  pistas: z.array(z.object({ ruta: z.string().min(1).max(300), titulo: z.string().max(300), artista: z.string().max(300) })).max(20000).default([]),
+});
+export const playlistsSchema = z.object({ playlists: z.array(playlistEntradaSchema).max(100), metadatos: metadatosSchema.optional() });
+export type Metadatos = z.infer<typeof metadatosSchema>;
+
+/**
+ * Escribe config/metadatos/<slug>.txt (lo lee Liquidsoap en caliente, sin reiniciar).
+ * Línea 1: "#faltante<TAB>modo<TAB>nombre de la radio". Luego: "ruta en Liquidsoap<TAB>título<TAB>artista".
+ */
+export async function escribirMetadatos(slug: string, m: Metadatos) {
+  // Tabuladores y saltos separan campos; la comilla cierra el dato en Liquidsoap
+  const limpio = (s: string) => s.replace(/[\t\r\n]/g, ' ').replace(/["\\]/g, "'").trim();
+  const enRadio = (r: string) => (esDeOtraCarpeta(r) ? `${RUTA_LIQUIDSOAP}/${r}` : `${RUTA_LIQUIDSOAP}/${slug}/${r}`);
+  const lineas = [`#faltante\t${m.faltante}\t${limpio(m.nombreRadio)}`, ...m.pistas.map((p) => `${enRadio(p.ruta)}\t${limpio(p.titulo)}\t${limpio(p.artista)}`)];
+  const dir = path.join(config.configDir, 'metadatos');
+  await mkdir(dir, { recursive: true });
+  const tmp = path.join(dir, `.${slug}.tmp`);
+  await writeFile(tmp, lineas.join('\n') + '\n');
+  await rename(tmp, path.join(dir, `${slug}.txt`));
+}
 
 // Ruta con la que Liquidsoap ve la carpeta de audios (en Docker es /music)
 const RUTA_LIQUIDSOAP = process.env.LIQUIDSOAP_MUSIC_DIR ?? '/music';

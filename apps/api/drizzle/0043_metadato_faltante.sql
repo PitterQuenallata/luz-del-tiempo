@@ -1,0 +1,1 @@
+ALTER TABLE "stations" ADD COLUMN "metadato_faltante" text DEFAULT 'radio' NOT NULL;

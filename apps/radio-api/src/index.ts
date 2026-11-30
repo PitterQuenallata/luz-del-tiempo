@@ -21,7 +21,7 @@ import { borrarAudio, espacioUsado, EXTENSIONES, guardarAudio, listarAudios, nom
 import { mkdir, readFile, statfs, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { ControlError, comandoEmisora } from './control.js';
-import { guardarPlaylists, leerListas, leerPistasDePlaylist, migrarListas, pistasFaltantes, playlistsSchema } from './playlists.js';
+import { escribirMetadatos, guardarPlaylists, leerListas, leerPistasDePlaylist, migrarListas, pistasFaltantes, playlistsSchema } from './playlists.js';
 
 /**
  * API 2 (radio-api). Solo la API 1 le habla, con un token interno.
@@ -348,6 +348,7 @@ app.put('/v1/stations/:slug/playlists', async (c) => {
   if (faltantes.length) return c.json({ error: 'pistas_no_existen', faltantes }, 422);
 
   const r = await guardarPlaylists(slug, datos.data.playlists);
+  if (!('error' in r) && datos.data.metadatos) await escribirMetadatos(slug, datos.data.metadatos);
   if ('error' in r) return c.json({ error: r.error }, 404);
   return c.json({ playlists: r.playlists, liquidsoapReiniciado: r.cambioConfig }, 200);
 });

@@ -302,6 +302,13 @@
       "when": 1797000004000,
       "tag": "0042_archivo_carpetas",
       "breakpoints": true
+    },
+    {
+      "idx": 43,
+      "version": "7",
+      "when": 1797000005000,
+      "tag": "0043_metadato_faltante",
+      "breakpoints": true
     }
   ]
 }

@@ -490,6 +490,8 @@ export const stations = pgTable('stations', {
   operatedByName: text('operated_by_name'),
   // Nombre de salida que ven los oyentes (Icecast). Vacío = «Radio La Luz del Tiempo - <nombre>»
   streamName: text('stream_name'),
+  // Qué ve el oyente cuando un audio no tiene título: el nombre de la radio, la lista que suena o el archivo
+  metadatoFaltante: text('metadato_faltante', { enum: ['radio', 'lista', 'archivo'] }).notNull().default('radio'),
   visibleInMinistry: boolean('visible_in_ministry').notNull().default(true),
   status: text('status', { enum: ['draft', 'active', 'suspended', 'disabled'] }).notNull().default('active'),
   sortOrder: integer('sort_order').notNull().default(0),

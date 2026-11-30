@@ -340,13 +340,53 @@ def autodj(st, vivo) =
 
   def puede_rotar(c) = info_lista(c).pistas > 0 and estado_on(c) and info_de(c).modo != "programada" end
 
+  # Lo que ve el oyente (metadatos/<slug>.txt, lo escribe la radio-api): título y artista de la BASE (lo que se
+  # corrige en Medios), no las etiquetas del archivo, y qué mostrar si falta el título (radio, lista o archivo).
+  # Se lee cada 2 s: corregir un título no reinicia nada. Sin archivo todavía, se usan las etiquetas del audio.
+  meta_path = "#{config_dir}/metadatos/#{slug}.txt"
+  meta_texto = ref("")
+  meta_pistas = ref([])
+  meta_faltante = ref("radio")
+  meta_radio = ref(st.name)
+  def cargar_metadatos() =
+    t = leer_archivo(meta_path, "")
+    if t != "" and t != meta_texto() then
+      meta_texto := t
+      lineas = list.map(fun (l) -> string.split(separator="\t", l), list.filter(fun (l) -> l != "", string.split(separator="\n", t)))
+      list.iter(fun (c) -> if list.length(c) >= 2 and list.nth(c, 0) == "#faltante" then begin
+        meta_faltante := list.nth(c, 1)
+        if list.length(c) >= 3 and list.nth(c, 2) != "" then meta_radio := list.nth(c, 2) end
+      end end, lineas)
+      meta_pistas := list.filter_map(fun (c) -> if list.length(c) >= 2 and list.nth(c, 0) != "#faltante" then
+        (list.nth(c, 0), (list.nth(c, 1), list.length(c) >= 3 ? list.nth(c, 2) : "")) else null end, lineas)
+      log.important("AutoDJ: metadatos cargados (#{list.length(meta_pistas())} audios; sin título → #{meta_faltante()})")
+    end
+  end
+  cargar_metadatos()
+  thread.run.recurrent(delay=2., fun () -> begin cargar_metadatos() 2. end)
+  def sin_comillas(x) = string.replace(pattern="\"", fun (_) -> "'", x) end
+  # (título, artista) que se anuncia para un audio de la lista c
+  def anuncio(a, c) =
+    d = list.assoc(default=("", ""), a, meta_pistas())
+    if fst(d) != "" then d
+    elsif meta_faltante() == "lista" then (info_lista(c).nombre, "")
+    elsif meta_faltante() == "archivo" then (path.remove_extension(path.basename(a)), "")
+    else (meta_radio(), "")
+    end
+  end
+
   # Pedido con los datos para el panel: lista, posición en la pasada y total (los lee on_track)
   def pedido(q, a, origen) =
     c = q.clave()
     pos = q.total() - list.length(q.faltan())
-    nombre = string.replace(pattern="\"", fun (_) -> "'", info_lista(c).nombre)
+    nombre = sin_comillas(info_lista(c).nombre)
     precargado := {archivo = a, origen = origen, clave = c}
-    request.create("annotate:luz_lista=\"#{nombre}\",luz_clave=\"#{c}\",luz_origen=\"#{origen}\",luz_pos=\"#{pos}\",luz_total=\"#{q.total()}\":#{a}")
+    # Con metadatos de la base: título y artista anunciados (artista vacío = solo el título)
+    extra = if meta_texto() == "" then "" else begin
+      d = anuncio(a, c)
+      ",title=\"#{sin_comillas(fst(d))}\",artist=\"#{sin_comillas(snd(d))}\""
+    end end
+    request.create("annotate:luz_lista=\"#{nombre}\",luz_clave=\"#{c}\",luz_origen=\"#{origen}\",luz_pos=\"#{pos}\",luz_total=\"#{q.total()}\"#{extra}:#{a}")
   end
 
   # Siguiente lista de la rotación después de c (dando la vuelta). "" si ninguna puede sonar; c si es la única.
