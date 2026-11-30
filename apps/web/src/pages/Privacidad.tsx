@@ -38,9 +38,15 @@ export default function Privacidad() {
               del servidor. No te pedimos cuenta ni datos para escucharla.
             </p>
             <p>
-              <strong className="text-niebla-50">Lo que la app no hace.</strong> La aplicación no pide permisos especiales del
-              teléfono (ubicación, cámara, contactos o micrófono), no tiene cuentas de usuario para el público y no guarda tu
-              información en el teléfono.
+              <strong className="text-niebla-50">Notificaciones de la app.</strong> Para mostrarte avisos, la aplicación crea en
+              tu teléfono un código al azar que no dice quién eres, y guarda qué tipos de aviso quieres recibir y cuáles ya
+              leíste. Si das permiso de notificaciones, también guardamos el código que entrega Google o Apple para enviarte
+              avisos con la app cerrada. Puedes quitar ese permiso cuando quieras desde los ajustes del teléfono.
+            </p>
+            <p>
+              <strong className="text-niebla-50">Lo que la app no hace.</strong> Aparte de las notificaciones (si las aceptas), la
+              aplicación no pide permisos del teléfono como ubicación, cámara, contactos o micrófono, y no tiene cuentas de
+              usuario para el público.
             </p>
           </section>
 
@@ -75,7 +81,7 @@ export default function Privacidad() {
           <section className="flex flex-col gap-3">
             <h2 className="text-xl font-semibold text-niebla-50">Cambios en esta política</h2>
             <p>Si cambiamos algo importante, lo publicaremos en esta misma página con la fecha de la nueva versión.</p>
-            <p className="text-sm text-niebla-400">Última actualización: 29 de noviembre de 2026.</p>
+            <p className="text-sm text-niebla-400">Última actualización: 30 de noviembre de 2026.</p>
           </section>
         </div>
       </PageBody>
