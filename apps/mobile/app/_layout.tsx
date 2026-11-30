@@ -2,12 +2,14 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { Fraunces_600SemiBold, useFonts } from '@expo-google-fonts/fraunces';
 import { DarkTheme, router, Stack, ThemeProvider } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
+import * as Notifications from 'expo-notifications';
 import { useEffect, useState } from 'react';
 import 'react-native-reanimated';
 
 import { colores } from '@/lib/theme';
 import { ActualizacionApp } from '@/components/ActualizacionApp';
 import { registrarAvisosPush } from '@/lib/push';
+import { abrirEnlace } from '@/lib/enlaces';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { CLAVE_BIENVENIDA } from '@/lib/bienvenida';
 
@@ -62,6 +64,19 @@ export default function RootLayout() {
   useEffect(() => {
     registrarAvisosPush().catch(() => undefined);
   }, []);
+
+  // Al tocar una notificación (con la app cerrada o en segundo plano): abre su sección, o el centro de avisos
+  useEffect(() => {
+    if (!fuentesListas) return;
+    const abrir = (r: Notifications.NotificationResponse | null) => {
+      if (!r) return;
+      const enlace = (r.notification.request.content.data as { enlace?: unknown } | undefined)?.enlace;
+      if (!abrirEnlace(typeof enlace === 'string' ? enlace : null)) router.push('/notificaciones');
+    };
+    Notifications.getLastNotificationResponseAsync().then(abrir).catch(() => undefined);
+    const sub = Notifications.addNotificationResponseReceivedListener(abrir);
+    return () => sub.remove();
+  }, [fuentesListas]);
 
   if (!fuentesListas) return null;
 

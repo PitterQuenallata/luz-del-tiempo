@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
-import { useMemo, useState } from 'react';
+import { router, useLocalSearchParams } from 'expo-router';
+import { useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { EstadoLista } from '@/components/EstadoLista';
@@ -15,7 +16,12 @@ export default function RadioScreen() {
   const programacion = useQuery({ queryKey: ['schedule'], queryFn: api.schedule, refetchInterval: 60_000 });
   const envivo = useQuery({ queryKey: ['live'], queryFn: api.live, refetchInterval: 60_000 });
 
-  const [elegida, setElegida] = useState<string | null>(null);
+  // ?emisora=slug: llega desde un aviso o un enlace de la web (/emisora/:slug)
+  const { emisora: emisoraParam } = useLocalSearchParams<{ emisora?: string }>();
+  const [elegida, setElegida] = useState<string | null>(emisoraParam ?? null);
+  useEffect(() => {
+    if (emisoraParam) setElegida(emisoraParam);
+  }, [emisoraParam]);
   const lista = emisoras.data ?? [];
   const emisora = useMemo(
     () => lista.find((s) => s.slug === elegida) ?? lista.find((s) => s.isMain) ?? lista[0],
@@ -67,7 +73,12 @@ export default function RadioScreen() {
       </View>
 
       <View style={styles.bloque}>
-        <Titulo>Programación de hoy</Titulo>
+        <View style={styles.cabecera}>
+          <Titulo>Programación de hoy</Titulo>
+          <Pressable onPress={() => router.push('/programacion')} hitSlop={8} accessibilityRole="link" accessibilityLabel="Ver la programación de toda la semana">
+            <Text style={styles.verSemana}>Ver la semana</Text>
+          </Pressable>
+        </View>
         {programacion.isLoading ? <ActivityIndicator color={colores.oro500} /> : null}
         {programacion.isError ? <Cuerpo>No se pudo cargar la programación.</Cuerpo> : null}
         {!programacion.isLoading && !programacion.isError && programas.length === 0 ? (
@@ -91,6 +102,8 @@ export default function RadioScreen() {
 const styles = StyleSheet.create({
   contenido: { padding: 16, gap: 28, paddingBottom: alturaBarra },
   bloque: { gap: 12 },
+  cabecera: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: 12 },
+  verSemana: { color: colores.oro400, fontFamily: fuentes.cuerpoMedio, fontSize: 14 },
   fila: { gap: 10 },
   emisora: {
     width: 150,

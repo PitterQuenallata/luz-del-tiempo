@@ -62,6 +62,16 @@ export const api = {
   stations: async (): Promise<Station[]> =>
     (await leer<Station[]>('/public/stations')).map((s) => ({ ...s, imageUrl: imagen(s.imageUrl) })),
   schedule: () => leer<ScheduleItem[]>('/public/schedule/today'),
+  /** Programación de un día de la semana (0 = domingo … 6 = sábado), igual que la web */
+  scheduleDay: (dia: number) => leer<ScheduleItem[]>(`/public/schedule?day=${dia}`),
+  /** Una noticia completa (null si ya no está publicada) */
+  post: async (slug: string): Promise<Post | null> => {
+    const res = await fetch(`${API_URL}/public/posts/${encodeURIComponent(slug)}`);
+    if (res.status === 404) return null;
+    if (!res.ok) throw new Error(`Error ${res.status}`);
+    const p = (await res.json()) as Post;
+    return { ...p, coverUrl: imagen(p.coverUrl) };
+  },
   live: () => leer<LiveStatus>('/public/live'),
   donationMethods: () => leer<DonationMethod[]>('/public/donations/methods'),
   needs: () => leer<MinistryNeed[]>('/public/donations/needs'),

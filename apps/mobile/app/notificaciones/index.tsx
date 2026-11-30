@@ -1,10 +1,11 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router, Stack } from 'expo-router';
 import { useEffect } from 'react';
-import { Alert, FlatList, Linking, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
+import { Alert, FlatList, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
 
 import { type Aviso, TIPOS, useAvisos, useMarcarLeidas, useVaciarAvisos } from '@/lib/notificaciones';
 import { colores } from '@/lib/theme';
+import { abrirEnlace } from '@/lib/enlaces';
 
 const fecha = (iso: string) => new Date(iso).toLocaleString('es', { dateStyle: 'medium', timeStyle: 'short' });
 const etiqueta = (tipo: Aviso['tipo']) => TIPOS.find((t) => t.valor === tipo)?.texto ?? 'Aviso';
@@ -22,11 +23,8 @@ export default function Notificaciones() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [avisos.data?.sinLeer]);
 
-  const abrir = (a: Aviso) => {
-    if (!a.enlace) return;
-    if (a.enlace.startsWith('/')) router.push(a.enlace as never);
-    else Linking.openURL(a.enlace);
-  };
+  // La sección de la app si existe; si no, la web en el navegador
+  const abrir = (a: Aviso) => abrirEnlace(a.enlace);
 
   const confirmarVaciar = () => {
     Alert.alert('Vaciar notificaciones', 'Se quitan de tu lista. Las nuevas seguirán llegando.', [

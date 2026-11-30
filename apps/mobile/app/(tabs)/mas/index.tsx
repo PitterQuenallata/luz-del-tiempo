@@ -1,4 +1,4 @@
-import { ScrollView, StyleSheet } from 'react-native';
+import { Linking, ScrollView, StyleSheet } from 'react-native';
 import { router } from 'expo-router';
 
 import { FilaMenu } from '@/components/ui/FilaMenu';
@@ -12,6 +12,8 @@ export default function MasScreen() {
       <FilaMenu icono="people-outline" titulo="Quiénes somos" descripcion="Nuestro equipo y nuestra historia" onPress={() => router.push('/mas/quienes-somos')} />
       <FilaMenu icono="chatbubbles-outline" titulo="Contacto" descripcion="WhatsApp, correo y redes" onPress={() => router.push('/mas/contacto')} />
       <FilaMenu icono="heart-outline" titulo="Donar" descripcion="Cómo apoyar la radio y las campañas" onPress={() => router.push('/mas/donar')} />
+      <FilaMenu icono="calendar-outline" titulo="Programación" descripcion="Los programas de la radio, día por día" onPress={() => router.push('/programacion')} />
+      <FilaMenu icono="shield-checkmark-outline" titulo="Privacidad" descripcion="Qué datos usamos y cómo pedir que se borren" onPress={() => Linking.openURL(`${(process.env.EXPO_PUBLIC_WEB_URL ?? 'https://luzdeltiempo.blakor.tech').replace(/\/$/, '')}/privacidad`)} />
       <FilaMenu icono="information-circle-outline" titulo="Acerca de la app" descripcion="Versión y datos de la aplicación" onPress={() => router.push('/mas/acerca')} />
     </ScrollView>
   );

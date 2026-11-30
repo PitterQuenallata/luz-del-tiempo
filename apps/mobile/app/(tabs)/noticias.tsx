@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
+import { router } from 'expo-router';
 import { FlatList, Image, StyleSheet, View } from 'react-native';
 
 import { EstadoLista } from '@/components/EstadoLista';
@@ -28,7 +29,7 @@ export default function NoticiasScreen() {
         />
       }
       renderItem={({ item }) => (
-        <Tarjeta sinRelleno>
+        <Tarjeta sinRelleno onPress={() => router.push(`/noticia/${item.slug}`)} accesible={`Leer noticia: ${item.title}`}>
           {item.coverUrl ? <Image source={{ uri: item.coverUrl }} style={styles.portada} /> : null}
           <View style={styles.cuerpo}>
             <Etiqueta>{new Date(item.publishedAt).toLocaleDateString('es-BO', { day: 'numeric', month: 'long' })}</Etiqueta>
