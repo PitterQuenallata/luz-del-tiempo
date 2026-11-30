@@ -15,7 +15,8 @@ import { alturaBarra } from '@/components/BarraNavegacion';
 /** Radio: la emisora que suena, las emisoras y la programación de hoy. */
 export default function RadioScreen() {
   const radio = useRadio();
-  const emisoras = useQuery({ queryKey: ['stations'], queryFn: api.stations });
+  // Cada 15 s: lo que suena cambia con cada audio (título y artista)
+  const emisoras = useQuery({ queryKey: ['stations'], queryFn: api.stations, refetchInterval: 15_000 });
   const programacion = useQuery({ queryKey: ['schedule'], queryFn: api.schedule, refetchInterval: 60_000 });
   const envivo = useQuery({ queryKey: ['live'], queryFn: api.live, refetchInterval: 60_000 });
 

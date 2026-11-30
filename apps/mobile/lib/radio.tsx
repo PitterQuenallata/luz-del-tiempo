@@ -14,7 +14,8 @@ import { enlaceDe, type Calidad, type Station } from '@/lib/types';
  *   (no queda atrasada). El botón de pausa que dibuja el sistema en la notificación también detiene.
  */
 
-type Info = { programa: string | null; conductor: string | null };
+/** programa/conductor: de la programación; cancion: lo que anuncia la radio (título y artista del AutoDJ) */
+type Info = { programa: string | null; conductor: string | null; cancion?: string | null };
 
 type Radio = {
   /** Emisora que suena o que sonó por última vez */
@@ -41,7 +42,7 @@ export function RadioProvider({ children }: { children: ReactNode }) {
   const estado = useAudioPlayerStatus(reproductor);
   const [emisora, setEmisora] = useState<Station | null>(null);
   const [calidad, setCalidad] = useState<Calidad>('auto');
-  const [info, setInfo] = useState<Info>({ programa: null, conductor: null });
+  const [info, setInfo] = useState<Info>({ programa: null, conductor: null, cancion: null });
   const [activa, setActiva] = useState(false);
   const enControles = useRef(false);
 
@@ -52,8 +53,8 @@ export function RadioProvider({ children }: { children: ReactNode }) {
 
   const metadatos = useCallback(
     (e: Station, i: Info) => ({
-      title: i.programa ?? e.nowPlaying ?? e.name,
-      artist: i.programa ? `${e.name}${i.conductor ? ` · ${i.conductor}` : ''}` : 'La Luz del Tiempo',
+      title: i.programa ?? i.cancion ?? e.nowPlaying ?? e.name,
+      artist: i.programa ? `${e.name}${i.conductor ? ` · ${i.conductor}` : ''}` : e.name,
       albumTitle: 'Radio en vivo',
       artworkUrl: e.imageUrl ?? undefined,
     }),
@@ -130,7 +131,7 @@ export function RadioProvider({ children }: { children: ReactNode }) {
   }, [emisora, info, metadatos, reproductor]);
 
   const ponerInfo = useCallback((i: Info) => {
-    setInfo((a) => (a.programa === i.programa && a.conductor === i.conductor ? a : i));
+    setInfo((a) => (a.programa === i.programa && a.conductor === i.conductor && a.cancion === i.cancion ? a : i));
   }, []);
 
   const valor = useMemo<Radio>(

@@ -42,9 +42,9 @@ export function Reproductor({ emisora, programaActual, enVivo, escucharAlAbrir }
 
   // Lo que muestra la notificación del sistema: el programa del momento de la emisora que suena
   useEffect(() => {
-    if (esta) radio.ponerInfo({ programa: programaActual?.programName ?? null, conductor: programaActual?.host ?? null });
+    if (esta) radio.ponerInfo({ programa: programaActual?.programName ?? null, conductor: programaActual?.host ?? null, cancion: emisora.nowPlaying });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [esta, programaActual?.programName, programaActual?.host]);
+  }, [esta, programaActual?.programName, programaActual?.host, emisora.nowPlaying]);
 
   // Desde un aviso de «en vivo»: empieza a sonar al abrir
   useEffect(() => {
@@ -58,7 +58,9 @@ export function Reproductor({ emisora, programaActual, enVivo, escucharAlAbrir }
     else radio.escuchar(emisora);
   };
 
-  const programa = programaActual?.programName ?? emisora.nowPlaying ?? null;
+  // Programa en su horario; si no hay, lo que anuncia la radio (título y artista del audio, como en la web)
+  const cancion = emisora.nowPlaying?.trim() || null;
+  const programa = programaActual?.programName ?? cancion;
   const estado = !conAudio ? 'Transmisión por confirmar' : cargando ? 'Conectando…' : sonando ? 'Sonando ahora' : 'Escuchar en vivo';
   const etiquetaBoton = !conAudio ? 'Transmisión por confirmar' : cargando ? 'Conectando, toca para cancelar' : sonando ? 'Detener' : `Escuchar ${emisora.name} en vivo`;
 
@@ -138,6 +140,15 @@ export function Reproductor({ emisora, programaActual, enVivo, escucharAlAbrir }
           </Text>
         )}
         {programaActual?.host ? <Text style={styles.conductor}>con {programaActual.host}</Text> : null}
+        {/* Con programa en horario, la canción va debajo */}
+        {programaActual && cancion && cancion !== programaActual.programName ? (
+          <View style={styles.cancion}>
+            <Ionicons name="musical-notes" size={13} color={colores.niebla400} />
+            <Text style={styles.cancionTexto} numberOfLines={1}>
+              {cancion}
+            </Text>
+          </View>
+        ) : null}
       </View>
 
       {emisora.hlsUrl ? (
@@ -297,6 +308,8 @@ const styles = StyleSheet.create({
   programa: { color: colores.niebla100, fontFamily: fuentes.titulo, fontSize: 20, lineHeight: 25, textAlign: 'center' },
   descripcion: { color: colores.niebla300, fontFamily: fuentes.cuerpo, fontSize: 15, lineHeight: 21, textAlign: 'center' },
   conductor: { color: colores.niebla400, fontFamily: fuentes.cuerpoMedio, fontSize: 14 },
+  cancion: { flexDirection: 'row', alignItems: 'center', gap: 6, maxWidth: '100%' },
+  cancionTexto: { flexShrink: 1, color: colores.niebla400, fontFamily: fuentes.cuerpo, fontSize: 13 },
   calidades: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 8 },
   calidad: {
     paddingHorizontal: 12,
