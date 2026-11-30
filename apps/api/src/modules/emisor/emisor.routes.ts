@@ -7,6 +7,7 @@ import { registrarAuditoria } from '../../lib/audit.js';
 import { descifrar } from '../../lib/cifrado.js';
 import { db } from '../../db/index.js';
 import { broadcastSessions, programSlots, programs, stationBroadcasters, stations, users } from '../../db/schema.js';
+import { avisar, enlaceWeb } from '../notificaciones/avisos.js';
 
 // Rutas del emisor de Windows (la app con la que los locutores salen al aire).
 // El emisor inicia sesión con un usuario del panel (Better Auth + token bearer) y aquí recibe
@@ -176,6 +177,26 @@ async function transmisionPropia(c: Context<{ Variables: { usuario: CurrentUser 
   return t;
 }
 
+// Aviso a la app cuando un locutor sale al aire (una vez por transmisión; si se corta y reconecta, no se repite).
+// Además, una misma emisora no avisa más de una vez cada 20 min (p. ej. si el emisor se cierra y se abre de nuevo).
+const avisadas = new Set<string>();
+const ultimoAvisoEmisora = new Map<string, number>();
+const ESPERA_AVISO_MS = 20 * 60_000;
+
+async function avisarSalidaAlAire(t: { id: string; stationId: string; userId: string | null; programa: string | null }) {
+  if (avisadas.has(t.id)) return;
+  avisadas.add(t.id);
+  if (Date.now() - (ultimoAvisoEmisora.get(t.stationId) ?? 0) < ESPERA_AVISO_MS) return;
+  ultimoAvisoEmisora.set(t.stationId, Date.now());
+  const [e] = await db.select({ name: stations.name, slug: stations.slug }).from(stations).where(eq(stations.id, t.stationId));
+  if (!e) return;
+  const [u] = t.userId ? await db.select({ name: users.name }).from(users).where(eq(users.id, t.userId)) : [];
+  const programa = t.programa ?? (await programaActual(t.stationId))?.nombre ?? null;
+  const titulo = programa ? `En vivo: ${programa}` : `${e.name} está en vivo`;
+  const quien = programa && u?.name ? `${u.name} transmite ahora en ${e.name}.` : `Transmisión en vivo en ${e.name}.`;
+  await avisar('radio', titulo, `${quien} Toca para escuchar.`, enlaceWeb(`/emisora/${e.slug}`));
+}
+
 // Cada 30 s mientras transmite: estado, envío y contadores
 emisorRoutes.put('/transmisiones/:id', async (c) => {
   const t = await transmisionPropia(c);
@@ -198,6 +219,10 @@ emisorRoutes.put('/transmisiones/:id', async (c) => {
       motivoFin: null,
     })
     .where(eq(broadcastSessions.id, t.id));
+  // Recién salió al aire: aviso a la app (en segundo plano; si falla, la transmisión sigue igual)
+  if (estado === 'al_aire' && t.estado !== 'al_aire') {
+    avisarSalidaAlAire({ ...t, programa: texto(cuerpo.programa) ?? t.programa }).catch((err) => console.error('[avisos]', err instanceof Error ? err.message : err));
+  }
   return c.json({ programa: await programaActual(t.stationId) });
 });
 

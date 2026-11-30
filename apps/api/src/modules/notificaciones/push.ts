@@ -40,7 +40,8 @@ export async function enviarPush(aviso: { tipo: string; titulo: string; texto: s
     .select({ token: dispositivosNotificaciones.tokenPush, tipos: dispositivosNotificaciones.tipos })
     .from(dispositivosNotificaciones)
     .where(isNotNull(dispositivosNotificaciones.tokenPush));
-  const tokens = filas.filter((f) => f.token && f.tipos.includes(aviso.tipo as never)).map((f) => f.token!);
+  // Los avisos de radio (transmisiones en vivo) llegan a todos los que dieron permiso, sin importar sus tipos
+  const tokens = filas.filter((f) => f.token && (aviso.tipo === 'radio' || f.tipos.includes(aviso.tipo as never))).map((f) => f.token!);
   const mensajeria = getMessaging(app);
   for (let i = 0; i < tokens.length; i += 500) {
     const lote = tokens.slice(i, i + 500);

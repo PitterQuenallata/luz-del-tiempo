@@ -15,6 +15,10 @@ type Tipo = (typeof TIPOS)[number];
 const DIAS_VISIBLES = 60;
 const ID_DISPOSITIVO = /^[A-Za-z0-9_-]{16,64}$/;
 
+// Los avisos de radio (transmisiones en vivo) llegan siempre: no se pueden desactivar en la app
+export const TIPOS_OBLIGATORIOS: readonly Tipo[] = ['radio'];
+const conObligatorios = (tipos: Tipo[]): Tipo[] => [...new Set([...tipos, ...TIPOS_OBLIGATORIOS])];
+
 const esTipo = (t: unknown): t is Tipo => typeof t === 'string' && (TIPOS as readonly string[]).includes(t);
 
 /** Crea el dispositivo si no existe (con todos los tipos). */
@@ -34,8 +38,9 @@ notificacionesPublicasRoutes.put('/notificaciones/dispositivos/:id', async (c) =
   const cuerpo = (await c.req.json().catch(() => ({}))) as { tipos?: unknown };
   if (!Array.isArray(cuerpo.tipos) || !cuerpo.tipos.every(esTipo)) return c.json({ error: 'validacion', message: 'Tipos no válidos.' }, 422);
   await asegurarDispositivo(id);
-  await db.update(dispositivosNotificaciones).set({ tipos: cuerpo.tipos as Tipo[] }).where(eq(dispositivosNotificaciones.id, id));
-  return c.json({ tipos: cuerpo.tipos });
+  const tipos = conObligatorios(cuerpo.tipos as Tipo[]);
+  await db.update(dispositivosNotificaciones).set({ tipos }).where(eq(dispositivosNotificaciones.id, id));
+  return c.json({ tipos, obligatorios: TIPOS_OBLIGATORIOS });
 });
 
 // Token de Firebase del teléfono (para avisar con la app cerrada). Lo manda la app si el usuario dio permiso.
@@ -57,8 +62,7 @@ notificacionesPublicasRoutes.get('/notificaciones', async (c) => {
   if (!ID_DISPOSITIVO.test(id)) return c.json({ error: 'dispositivo_invalido' }, 400);
   await asegurarDispositivo(id);
   const [dispo] = await db.select().from(dispositivosNotificaciones).where(eq(dispositivosNotificaciones.id, id));
-  const tipos = (dispo?.tipos ?? [...TIPOS]).filter(esTipo);
-  if (!tipos.length) return c.json({ tipos, notificaciones: [], sinLeer: 0 });
+  const tipos = conObligatorios((dispo?.tipos ?? [...TIPOS]).filter(esTipo));
 
   const desde = new Date(Date.now() - DIAS_VISIBLES * 86_400_000);
   const condiciones = [inArray(notificaciones.tipo, tipos), gt(notificaciones.creadaAt, desde)];
@@ -80,7 +84,7 @@ notificacionesPublicasRoutes.get('/notificaciones', async (c) => {
     .limit(200);
 
   const lista = filas.map((f) => ({ ...f, leida: f.leidaAt !== null, leidaAt: undefined }));
-  return c.json({ tipos, notificaciones: lista, sinLeer: lista.filter((n) => !n.leida).length });
+  return c.json({ tipos, obligatorios: TIPOS_OBLIGATORIOS, notificaciones: lista, sinLeer: lista.filter((n) => !n.leida).length });
 });
 
 // Marca como leídas las indicadas (o todas las visibles si no se mandan ids)
@@ -136,7 +140,7 @@ notificacionesAdminRoutes.get('/', async (c) => {
   // A quién llega: teléfonos con la app y cuántos eligieron cada tipo (y cuántos dieron permiso para avisos con la app cerrada)
   const dispositivos = await db.select({ tipos: dispositivosNotificaciones.tipos }).from(dispositivosNotificaciones);
   const [{ conPush }] = await db.select({ conPush: count() }).from(dispositivosNotificaciones).where(isNotNull(dispositivosNotificaciones.tokenPush));
-  const porTipo = Object.fromEntries(TIPOS.map((t) => [t, dispositivos.filter((d) => d.tipos.includes(t)).length]));
+  const porTipo = Object.fromEntries(TIPOS.map((t) => [t, TIPOS_OBLIGATORIOS.includes(t) ? dispositivos.length : dispositivos.filter((d) => d.tipos.includes(t)).length]));
   return c.json({
     notificaciones: filas.map((f) => ({ ...f, lecturas: leidas.get(f.id) ?? 0 })),
     resumen: { dispositivos: dispositivos.length, conPush: Number(conPush), pushActivo: pushConfigurado(), porTipo },
