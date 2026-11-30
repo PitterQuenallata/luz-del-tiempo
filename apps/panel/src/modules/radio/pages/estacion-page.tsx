@@ -1,7 +1,8 @@
+import { MedidorVolumen } from '../components/medidor-volumen';
 import React, { useEffect, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useParams } from '@tanstack/react-router';
-import { ArrowDown, ArrowUp, Blend, CalendarClock, Copy, GripVertical, Headphones, ListMusic, ListOrdered, Plus, Radio, Shuffle, SkipForward, X } from 'lucide-react';
+import { ArrowDown, ArrowUp, Blend, CalendarClock, Copy, GripVertical, Headphones, ListMusic, ListOrdered, Plus, Radio, Shuffle, SkipForward, Volume2, X } from 'lucide-react';
 import { DndContext, DragEndEvent, KeyboardSensor, PointerSensor, closestCenter, useSensor, useSensors } from '@dnd-kit/core';
 import { SortableContext, arrayMove, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
@@ -177,7 +178,8 @@ const Resumen: React.FC<{ estacion: ApiEmisora; cambiarPestana: (p: Pestana) => 
   const transmision = useTransmision(estacion.id, 5000);
   // Tras pedir un salto, la tarjeta espera el cambio y consulta cada segundo (hasta 20 s)
   const [espera, setEspera] = useState<{ desde: string; tipo: 'cancion' | 'lista' } | null>(null);
-  const ahora = useAhoraSuena(estacion.id, espera ? 1000 : 5000);
+  // Cada 2 s: el medidor de volumen sigue lo que sale al aire
+  const ahora = useAhoraSuena(estacion.id, espera ? 1000 : 2000);
   const proceso = useProceso(estacion.id).data?.proceso ?? null;
   const recientes = ahora.data?.recientes ?? [];
   const qc = useQueryClient();
@@ -334,6 +336,16 @@ const Resumen: React.FC<{ estacion: ApiEmisora; cambiarPestana: (p: Pestana) => 
         </Card>
 
         <div className="space-y-6">
+          <Card className="border-border">
+            <CardHeader className="space-y-1">
+              <CardTitle className="flex items-center gap-2 text-sm font-semibold"><Volume2 className="h-4 w-4" /> Volumen al aire</CardTitle>
+              <CardDescription className="text-xs">Lo que escuchan los oyentes. Cada audio se lleva a {ahora.data?.volumen?.objetivo ?? -16} LUFS{ahora.data?.volumen?.locutor ? '; el locutor en vivo se nivela solo' : ''}.</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <MedidorVolumen volumen={enAire ? ahora.data?.volumen : null} />
+            </CardContent>
+          </Card>
+
           <Card className="border-border">
             <CardHeader className="flex-row flex-wrap items-center justify-between gap-3 space-y-0">
               <CardTitle className="text-sm font-semibold">Transmisión</CardTitle>

@@ -54,6 +54,15 @@ export const useProceso = (estacionId: string | null) =>
     refetchInterval: 10000,
   });
 
+/** Dashboard: estado de todas las estaciones (se refresca solo). */
+export const useTablero = (habilitado = true, intervaloMs = 5000) =>
+  useQuery({
+    queryKey: ['gestion', 'radio', 'tablero'],
+    queryFn: () => luzApi.getTablero(),
+    enabled: habilitado,
+    refetchInterval: intervaloMs,
+  });
+
 export const useAhoraSuena = (estacionId: string | null, intervaloMs = 5000) =>
   useQuery({
     queryKey: ['gestion', 'radio', 'ahora', estacionId ?? ''],

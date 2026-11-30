@@ -46,6 +46,47 @@ export interface ApiAhoraSuena {
   programa?: string | null;
 }
 
+/** Volumen de lo que sale al aire (LUFS), medido por la radio cada segundo. null = sin señal. */
+export interface ApiVolumenAlAire {
+  /** Sonoridad a la que se llevan los audios (-16) */
+  objetivo: number;
+  /** Últimos 3 segundos */
+  corto: number | null;
+  /** Últimos 0,4 segundos (la aguja rápida) */
+  momentaneo: number | null;
+  /** Promedio del audio que suena */
+  pista: number | null;
+  actualizado: number | null;
+  /** Hay un locutor conectado (emisor, BUTT u OBS) */
+  locutor: boolean;
+}
+
+/** Dashboard: estado de cada estación en este momento */
+export interface ApiTableroEstacion {
+  id: string;
+  slug: string;
+  nombre: string;
+  emisora: string;
+  imagen: string | null;
+  esPrincipal: boolean;
+  encendida: boolean;
+  autodj: boolean;
+  configurada: boolean;
+  alAire: boolean;
+  oyentes: number;
+  /** 0 = sin límite */
+  maxOyentes: number;
+  suena: string | null;
+  enVivo: boolean;
+  transmision: { programa: string | null; locutor: string | null; estado: string; desde: string } | null;
+  volumen: ApiVolumenAlAire | null;
+}
+export interface ApiTablero {
+  radioEncendida: boolean;
+  totales: { estaciones: number; alAire: number; enVivo: number; oyentes: number };
+  estaciones: ApiTableroEstacion[];
+}
+
 /** Avisos de la app (panel): lista con lecturas y a cuántos teléfonos llega cada tipo */
 export interface ApiNotificaciones {
   notificaciones: { id: string; titulo: string; texto: string; tipo: string; enlace: string; creadaAt: string; lecturas: number }[];
@@ -666,8 +707,12 @@ export const luzApi = {
   moverPistas(emisoraId: string, input: PistasCarpetaInput) { return request<{ movidas: number }>(`/api/v1/radio/estaciones/${emisoraId}/pistas/carpeta`, { method: 'POST', body: json(input) }); },
   borrarPista(id: string) { return request(`/api/v1/radio/pistas/${id}`, { method: 'DELETE' }); },
   /** Lo que suena ahora en la estación (o null si no hay dato). */
-  async getAhoraSuena(estacionId: string): Promise<{ ahora: ApiAhoraSuena | null; recientes: { inicio: string; titulo: string; artista: string; lista: string; archivo: string }[] }> {
+  async getAhoraSuena(estacionId: string): Promise<{ ahora: ApiAhoraSuena | null; recientes: { inicio: string; titulo: string; artista: string; lista: string; archivo: string }[]; volumen?: ApiVolumenAlAire | null }> {
     return request(`/api/v1/radio/estaciones/${estacionId}/ahora`);
+  },
+  /** Dashboard: todas las estaciones con su estado, oyentes, vivo y volumen. */
+  getTablero() {
+    return request<ApiTablero>('/api/v1/radio/tablero');
   },
   /** Sistema (superadmin): tareas de fondo y copias de seguridad */
   notificaciones() { return request<ApiNotificaciones>('/api/v1/notificaciones'); },
