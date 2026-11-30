@@ -331,7 +331,10 @@ export interface ApiEstadoRadio {
 }
 export interface ApiSincronizacion { estado: 'ok' | 'sin_transmision' | 'falta_contrasena' | 'radio_no_disponible' | 'error'; message?: string; status?: number }
 export interface ApiPista {
-  id: string; stationId: string | null; radioId: string | null; storageKey: string; title: string; artist: string | null; album: string | null;
+  id: string; stationId: string | null; radioId: string | null; storageKey: string; title: string;
+  /** El título salió del nombre del archivo (el audio no traía etiqueta): va en rojo y al oyente se le muestra el texto por defecto */
+  tituloProvisional: boolean;
+  artist: string | null; album: string | null;
   year: number | null; genre: string | null; folder: string; durationSec: number | null; sizeBytes: number; createdAt: string;
 }
 export interface ApiHorarioPlaylist { dayOfWeek: number; startTime: string; endTime: string }
@@ -647,6 +650,7 @@ export const luzApi = {
   },
   crearCarpeta(emisoraId: string, input: CarpetaArchivoInput) { return request<{ carpeta: string }>(`/api/v1/radio/estaciones/${emisoraId}/carpetas`, { method: 'POST', body: json(input) }); },
   quitarCarpeta(emisoraId: string, nombre: string, destino: ArchivoDestino) { return request<{ movidas: number }>(`/api/v1/radio/estaciones/${emisoraId}/carpetas?nombre=${encodeURIComponent(nombre)}&destino=${destino}`, { method: 'DELETE' }); },
+  ponerArtista(emisoraId: string, input: { ids: string[]; artist: string }) { return request<{ cambiadas: number }>(`/api/v1/radio/estaciones/${emisoraId}/pistas/artista`, { method: 'POST', body: json(input) }); },
   moverPistas(emisoraId: string, input: PistasCarpetaInput) { return request<{ movidas: number }>(`/api/v1/radio/estaciones/${emisoraId}/pistas/carpeta`, { method: 'POST', body: json(input) }); },
   borrarPista(id: string) { return request(`/api/v1/radio/pistas/${id}`, { method: 'DELETE' }); },
   /** Lo que suena ahora en la estación (o null si no hay dato). */

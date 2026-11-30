@@ -206,7 +206,7 @@ export async function sincronizarPlaylists(e: Estacion): Promise<EstadoSync> {
   const ids = lista.map((x) => x.p.id);
   const pistas = ids.length
     ? await db
-        .select({ playlistId: playlistTracks.playlistId, position: playlistTracks.position, storageKey: stationTracks.storageKey, stationId: stationTracks.stationId, title: stationTracks.title, artist: stationTracks.artist })
+        .select({ playlistId: playlistTracks.playlistId, position: playlistTracks.position, storageKey: stationTracks.storageKey, stationId: stationTracks.stationId, title: stationTracks.title, tituloProvisional: stationTracks.tituloProvisional, artist: stationTracks.artist })
         .from(playlistTracks)
         .innerJoin(stationTracks, eq(playlistTracks.trackId, stationTracks.id))
         .where(inArray(playlistTracks.playlistId, ids))
@@ -234,13 +234,12 @@ export async function sincronizarPlaylists(e: Estacion): Promise<EstadoSync> {
         .map((h) => ({ day: h.dayOfWeek, inicio: minutos(h.startTime), fin: minutos(h.endTime) })),
     })),
     // Lo que ve el oyente: título y artista de la base (lo que se corrige en Medios), no las etiquetas del archivo.
-    // Un título igual al nombre del archivo cuenta como «sin título» (en Medios sale en rojo): la radio usa `faltante`.
+    // Un título provisional (salió del nombre del archivo; en Medios sale en rojo) cuenta como «sin título»: la radio usa `faltante`.
     metadatos: {
       faltante: e.metadatoFaltante,
       nombreRadio: nombreSalida(e),
       pistas: [...new Map(pistas.map((t) => {
-        const sinExt = t.storageKey.replace(/\.[^.]+$/, '');
-        const titulo = t.title?.trim() && t.title.trim() !== sinExt ? t.title.trim() : '';
+        const titulo = !t.tituloProvisional && t.title?.trim() ? t.title.trim() : '';
         return [ruta(t), { ruta: ruta(t), titulo, artista: t.artist?.trim() && t.artist.trim() !== '<unknown>' ? t.artist.trim() : '' }];
       })).values()],
     },

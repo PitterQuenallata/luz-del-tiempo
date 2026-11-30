@@ -6,10 +6,10 @@ import type { ApiPista } from '../../../shared/api/luz-api';
 /** Nombre del archivo sin extensión (lo que queda cuando no hay etiquetas). */
 export const nombreDeArchivo = (p: Pick<ApiPista, 'storageKey'>) => p.storageKey.replace(/\.[^.]+$/, '');
 
-/** Título real: el que tiene el audio en sus etiquetas o el que escribió alguien. */
-export const tituloReal = (p: Pick<ApiPista, 'title' | 'storageKey'>) => {
+/** Título real: el que tiene el audio en sus etiquetas o el que escribió alguien (no el armado desde el nombre del archivo). */
+export const tituloReal = (p: Pick<ApiPista, 'title' | 'tituloProvisional'>) => {
   const t = p.title?.trim();
-  return t && t !== nombreDeArchivo(p) ? t : null;
+  return t && !p.tituloProvisional ? t : null;
 };
 
 /** Lo que el oyente y el locutor necesitan: título y artista. Año, álbum y género son opcionales. */

@@ -553,6 +553,9 @@ export const stationTracks = pgTable(
     radioId: uuid('radio_id').references(() => radios.id, { onDelete: 'cascade' }),
     storageKey: text('storage_key').notNull(),
     title: text('title').notNull(),
+    // El título salió del nombre del archivo (el audio no traía etiqueta): en Medios va en rojo y al oyente
+    // se le muestra el texto por defecto de la estación. Al escribirlo a mano o leerlo de las etiquetas, false.
+    tituloProvisional: boolean('titulo_provisional').notNull().default(false),
     artist: text('artist'),
     album: text('album'),
     year: smallint('year'),

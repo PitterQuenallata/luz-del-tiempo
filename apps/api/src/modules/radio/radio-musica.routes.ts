@@ -2,7 +2,7 @@ import { urlEscucha } from '../../lib/escucha.js';
 import { Context, Hono } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
 import { and, asc, desc, eq, inArray, or, sql } from 'drizzle-orm';
-import { ambitoSchema, carpetaArchivoSchema, emisionSchema, interruptorSchema, pistaEditarSchema, pistasCarpetaSchema, playlistSchema, usoPlaylistSchema, type PlaylistInput } from '@luz/shared';
+import { ambitoSchema, carpetaArchivoSchema, emisionSchema, interruptorSchema, pistaEditarSchema, pistasArtistaSchema, pistasCarpetaSchema, playlistSchema, usoPlaylistSchema, type PlaylistInput } from '@luz/shared';
 import { loadCurrentUser, requirePermission } from '../../lib/authz.js';
 import { registrarAuditoria } from '../../lib/audit.js';
 import { errorValidacion } from '../../lib/validar.js';
@@ -10,7 +10,7 @@ import { cifrar } from '../../lib/cifrado.js';
 import { db } from '../../db/index.js';
 import { archivoCarpetas, historialReproduccion, playlistSchedules, playlistTracks, radios, stationPlaylistLinks, stationPlaylists, stationTracks, stations } from '../../db/schema.js';
 import { archivoRadio, filtroArchivoEmisora, filtroArchivoEstacion } from './archivo.js';
-import { leerEtiquetas, releerEtiquetas } from './etiquetas.js';
+import { leerEtiquetas, releerEtiquetas, tituloDesdeNombre } from './etiquetas.js';
 import { esAdmin, estacionParaRuta, puedeGestionarEmisora, requireEstacionesAcceso } from './acceso.js';
 import {
   asegurarArchivo,
@@ -278,7 +278,9 @@ radioMusicaRoutes.post(
         stationId: dest.stationId,
         radioId: dest.radioId,
         storageKey: guardado.file,
-        title: etiquetas.title ?? guardado.file.replace(/\.[^.]+$/, ''),
+        // Sin etiqueta de título: uno legible desde el nombre ORIGINAL (con acentos), marcado provisional
+        title: etiquetas.title ?? tituloDesdeNombre(archivo.name),
+        tituloProvisional: !etiquetas.title,
         artist: etiquetas.artist,
         album: etiquetas.album,
         year: etiquetas.year,
@@ -303,7 +305,7 @@ radioMusicaRoutes.post('/estaciones/:id/pistas/importar', ACCESO, async (c) => {
   const conocidas = new Set((await db.select({ k: stationTracks.storageKey }).from(stationTracks).where(filtro)).map((r) => r.k));
   const nuevas = radio.tracks
     .filter((t) => !conocidas.has(t.file))
-    .map((t) => ({ stationId: dest.stationId, radioId: dest.radioId, storageKey: t.file, title: t.file.replace(/\.[^.]+$/, ''), sizeBytes: t.sizeBytes }));
+    .map((t) => ({ stationId: dest.stationId, radioId: dest.radioId, storageKey: t.file, title: tituloDesdeNombre(t.file), tituloProvisional: true, sizeBytes: t.sizeBytes }));
   if (nuevas.length) {
     const filas = await db.insert(stationTracks).values(nuevas).returning();
     await releerEtiquetas(dest.slug, filas);
@@ -343,6 +345,24 @@ radioMusicaRoutes.post('/estaciones/:id/pistas/carpeta', ACCESO, async (c) => {
   }
   await registrarAuditoria({ userId: acceso.user.id, accion: 'pista.carpeta', entidad: 'pista', entidadId: e.id, detalle: `${movidas.length} audios → ${carpeta || 'sin carpeta'}` });
   return c.json({ movidas: movidas.length });
+});
+
+// Pone el mismo artista a varios audios (p. ej. cambiar «pitter» que traían los archivos). Vacío = sin artista.
+// El oyente lo ve desde el siguiente audio: se vuelven a mandar las listas que los usan.
+radioMusicaRoutes.post('/estaciones/:id/pistas/artista', ACCESO, async (c) => {
+  const acceso = await estacionParaRuta(c, c.req.param('id') as string);
+  if (acceso instanceof Response) return acceso;
+  const parsed = pistasArtistaSchema.safeParse(await c.req.json().catch(() => ({})));
+  if (!parsed.success) return errorValidacion(c, parsed.error);
+  const e = acceso.estacion;
+  const cambiadas = await db
+    .update(stationTracks)
+    .set({ artist: parsed.data.artist || null })
+    .where(and(or(filtroArchivoEstacion(e.id), filtroArchivoEmisora(e.radioId)), inArray(stationTracks.id, parsed.data.ids)))
+    .returning({ id: stationTracks.id });
+  await sincronizarEstacionesDePistas(cambiadas.map((x) => x.id));
+  await registrarAuditoria({ userId: acceso.user.id, accion: 'pista.artista', entidad: 'pista', entidadId: e.id, detalle: `${cambiadas.length} audios → ${parsed.data.artist || 'sin artista'}` });
+  return c.json({ cambiadas: cambiadas.length });
 });
 
 // Crea una carpeta vacía en el archivo de la estación o de la emisora
@@ -398,6 +418,8 @@ radioMusicaRoutes.patch('/pistas/:id', ACCESO, async (c) => {
     .update(stationTracks)
     .set({
       title: d.title,
+      // Escrito a mano: ya no es provisional (salvo que dejen exactamente el título que se armó del archivo)
+      tituloProvisional: pista.tituloProvisional && d.title === pista.title,
       artist: d.artist ?? null,
       album: d.album ?? null,
       year: d.year ?? null,

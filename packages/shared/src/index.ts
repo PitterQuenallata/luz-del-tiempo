@@ -571,6 +571,13 @@ export const carpetaArchivoSchema = z.object({
 });
 export type CarpetaArchivoInput = z.infer<typeof carpetaArchivoSchema>;
 
+// Poner el mismo artista a varios audios (vacío = quitar el artista)
+export const pistasArtistaSchema = z.object({
+  ids: z.array(uuidSchema).min(1, 'Elige al menos un audio.').max(2000),
+  artist: z.string().trim().max(120, 'Máximo 120 caracteres.'),
+});
+export type PistasArtistaInput = z.infer<typeof pistasArtistaSchema>;
+
 export const pistasCarpetaSchema = z.object({
   ids: z.array(uuidSchema).min(1, 'Elige al menos un audio.').max(2000),
   folder: z.string().trim().max(80, 'Máximo 80 caracteres.'),

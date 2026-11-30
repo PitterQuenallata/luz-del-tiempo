@@ -110,5 +110,23 @@ serve({ fetch: app.fetch, port }, (info) => {
   console.log(`API La Luz del Tiempo en http://localhost:${info.port}`);
 });
 iniciarTareas();
+// Una vez: títulos provisionales (migración 0044) que en realidad venían en las etiquetas del archivo
+void (async () => {
+  try {
+    const { repararTitulosProvisionales } = await import('./modules/radio/etiquetas.js');
+    const { archivoRadio } = await import('./modules/radio/archivo.js');
+    const { db } = await import('./db/index.js');
+    const { stations } = await import('./db/schema.js');
+    const { eq } = await import('drizzle-orm');
+    const r = await repararTitulosProvisionales(async (p) => {
+      if (p.radioId) return archivoRadio({ id: p.radioId });
+      const [e] = await db.select({ slug: stations.slug }).from(stations).where(eq(stations.id, p.stationId!));
+      return e?.slug ?? null;
+    });
+    if (r.corregidas) console.log(`[etiquetas] títulos leídos de las etiquetas: ${r.corregidas} de ${r.revisadas}`);
+  } catch (err) {
+    console.warn('[etiquetas] no se pudieron revisar los títulos provisionales (¿radio apagada?)', (err as Error).message);
+  }
+})();
 
 export default app;

@@ -132,6 +132,12 @@ export const BibliotecaArchivos: React.FC<{ emisora: ApiEmisora; destino: Archiv
     'Audios movidos',
     'No se pudieron mover los audios',
   );
+  const ponerArtista = useMutacionGestion(
+    (input: { ids: string[]; artist: string }) => luzApi.ponerArtista(emisora.id, input),
+    'Artista actualizado',
+    'No se pudo cambiar el artista',
+  );
+  const [artistaNuevo, setArtistaNuevo] = useState('');
   const crearCarpeta = useMutacionGestion(
     (nombre: string) => luzApi.crearCarpeta(emisora.id, { nombre, destino }),
     'Carpeta creada',
@@ -172,6 +178,12 @@ export const BibliotecaArchivos: React.FC<{ emisora: ApiEmisora; destino: Archiv
     if (nuevo.has(id)) nuevo.delete(id);
     else nuevo.add(id);
     setSeleccion(nuevo);
+  };
+
+  const ponerArtistaSeleccion = async () => {
+    await ponerArtista.mutateAsync({ ids: [...seleccion], artist: artistaNuevo.trim() });
+    setSeleccion(new Set());
+    setArtistaNuevo('');
   };
 
   const moverSeleccion = async () => {
@@ -322,6 +334,11 @@ export const BibliotecaArchivos: React.FC<{ emisora: ApiEmisora; destino: Archiv
                 <Input list="archivos-carpetas" value={carpetaDestino} onChange={(e) => setCarpetaDestino(e.target.value)} placeholder="Mover a carpeta…" className="h-8 w-56 text-xs" />
                 <datalist id="archivos-carpetas">{carpetas.map((c) => <option key={c} value={c} />)}</datalist>
                 <Button type="button" size="sm" className="h-8 text-xs" disabled={mover.isPending} onClick={moverSeleccion}>Mover</Button>
+                <span className="mx-1 h-5 w-px bg-border" aria-hidden />
+                <Input value={artistaNuevo} onChange={(e) => setArtistaNuevo(e.target.value)} placeholder="Artista para todos…" maxLength={120} className="h-8 w-48 text-xs" />
+                <Button type="button" variant="outline" size="sm" className="h-8 text-xs" disabled={ponerArtista.isPending} onClick={ponerArtistaSeleccion}>
+                  {artistaNuevo.trim() ? 'Poner artista' : 'Quitar artista'}
+                </Button>
                 <button type="button" className="cursor-pointer text-muted-foreground hover:text-foreground" onClick={() => setSeleccion(new Set())}>Quitar selección</button>
               </div>
             )}
@@ -364,7 +381,7 @@ export const BibliotecaArchivos: React.FC<{ emisora: ApiEmisora; destino: Archiv
                           <input type="checkbox" aria-label={`Seleccionar ${titulo ?? nombreDeArchivo(p)}`} checked={seleccion.has(p.id)} onChange={() => alternar(p.id)} className="cursor-pointer accent-primary" />
                         </td>
                         <td className="max-w-[300px] px-3 py-2.5">
-                          {titulo ? <p className="truncate font-semibold">{titulo}</p> : <p className="truncate font-semibold text-red-400">Sin título · {nombreDeArchivo(p)}</p>}
+                          {titulo ? <p className="truncate font-semibold">{titulo}</p> : <p className="truncate font-semibold text-red-400">Sin título · {p.title || nombreDeArchivo(p)}</p>}
                           <p className="truncate font-mono text-[11px] text-muted-foreground">{p.storageKey}</p>
                         </td>
                         <td className={cn('px-3 py-2.5', !p.artist && 'font-medium text-red-400')}>{p.artist || 'Falta artista'}</td>
