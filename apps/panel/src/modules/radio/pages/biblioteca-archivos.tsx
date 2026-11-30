@@ -1,6 +1,6 @@
 import React, { useMemo, useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { CheckCircle2, FolderOpen, Loader2, Pencil, Plus, Trash2, Upload, XCircle } from 'lucide-react';
+import { CheckCircle2, FolderOpen, Loader2, Pencil, Plus, Save, Trash2, Upload, XCircle } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '../../../shared/components/ui/card';
 import { Button } from '../../../shared/components/ui/button';
 import { Badge } from '../../../shared/components/ui/badge';
@@ -24,7 +24,24 @@ export type ArchivoDestino = 'estacion' | 'emisora';
 
 // ---------- Archivos ----------
 
-interface EnCola { id: string; nombre: string; estado: 'subiendo' | 'listo' | 'error'; detalle?: string }
+// Un audio de la subida en curso. Al terminar de subir, sus datos (título, artista, álbum) se pueden corregir
+// en la misma tabla y se guardan con «Guardar datos».
+interface EnCola {
+  id: string;
+  nombre: string;
+  estado: 'subiendo' | 'listo' | 'error';
+  detalle?: string;
+  pista?: ApiPista;
+  titulo?: string;
+  artista?: string;
+  album?: string;
+}
+/** El usuario cambió algo respecto de lo que se leyó del archivo */
+const editado = (x: EnCola) =>
+  Boolean(x.pista) &&
+  ((x.titulo ?? '') !== (x.pista!.tituloProvisional ? '' : x.pista!.title) ||
+    (x.artista ?? '') !== (x.pista!.artist ?? '') ||
+    (x.album ?? '') !== (x.pista!.album ?? ''));
 
 // Lo que se suelta en la zona: archivos sueltos o carpetas enteras (la carpeta se crea con su nombre).
 interface Soltado { file: File; carpeta: string }
@@ -108,10 +125,12 @@ export const BibliotecaArchivos: React.FC<{ emisora: ApiEmisora; destino: Archiv
     const idsPorCarpeta = new Map<string, string[]>();
     for (let i = 0; i < validos.length; i++) {
       try {
-        const subida = (await luzApi.subirPista(emisora.id, validos[i].file, destino)) as { pista: { id: string } };
+        const subida = (await luzApi.subirPista(emisora.id, validos[i].file, destino)) as { pista: ApiPista };
         listos++;
         if (validos[i].carpeta) idsPorCarpeta.set(validos[i].carpeta, [...(idsPorCarpeta.get(validos[i].carpeta) ?? []), subida.pista.id]);
-        setCola((c) => c.map((x) => (x.id === ids[i] ? { ...x, estado: 'listo' } : x)));
+        // Lo leído del archivo queda en los campos para revisarlo. Sin título en el archivo, el campo va vacío (rojo).
+        const p = subida.pista;
+        setCola((c) => c.map((x) => (x.id === ids[i] ? { ...x, estado: 'listo', pista: p, titulo: p.tituloProvisional ? '' : p.title, artista: p.artist ?? '', album: p.album ?? '' } : x)));
       } catch (err) {
         setCola((c) => c.map((x) => (x.id === ids[i] ? { ...x, estado: 'error', detalle: err instanceof Error ? err.message : 'Inténtalo de nuevo.' } : x)));
       }
@@ -121,8 +140,62 @@ export const BibliotecaArchivos: React.FC<{ emisora: ApiEmisora; destino: Archiv
       await luzApi.crearCarpeta(emisora.id, { nombre, destino }).catch(() => undefined);
       await luzApi.moverPistas(emisora.id, { ids: idsCarpeta, folder: nombre }).catch(() => undefined);
     }
-    if (listos) pillToast.success(listos === 1 ? 'Audio subido' : `${listos} audios subidos`, idsPorCarpeta.size ? `Carpetas: ${[...idsPorCarpeta.keys()].join(', ')}` : undefined);
+    if (listos) pillToast.success(listos === 1 ? 'Audio subido: revisa sus datos y guarda' : `${listos} audios subidos: revisa sus datos y guarda`, idsPorCarpeta.size ? `Carpetas: ${[...idsPorCarpeta.keys()].join(', ')}` : undefined);
     qc.invalidateQueries({ queryKey: ['gestion', 'radio', 'pistas', emisora.id] });
+  };
+
+  // ---- Revisión de la subida: corregir datos y guardar ----
+  const subidos = cola.filter((x) => x.estado === 'listo' && x.pista);
+  const subiendo = cola.some((x) => x.estado === 'subiendo');
+  const sinTituloEnCola = subidos.filter((x) => !(x.titulo ?? '').trim() && x.pista!.tituloProvisional).length;
+  const [guardando, setGuardando] = useState(false);
+  const cambiarCampo = (id: string, campo: 'titulo' | 'artista' | 'album', valor: string) =>
+    setCola((c) => c.map((x) => (x.id === id ? { ...x, [campo]: valor } : x)));
+
+  const guardarSubida = async () => {
+    const aGuardar = subidos.filter(editado);
+    const ok = await confirmar({
+      type: 'info',
+      title: aGuardar.length ? `¿Guardar los datos de ${aGuardar.length} audio${aGuardar.length === 1 ? '' : 's'}?` : '¿Terminar la subida?',
+      text: aGuardar.length
+        ? `El oyente verá estos títulos y artistas desde el siguiente audio.${sinTituloEnCola ? ` ${sinTituloEnCola} sigue${sinTituloEnCola === 1 ? '' : 'n'} sin título: se usará el texto por defecto de la estación.` : ''}`
+        : 'No cambiaste ningún dato: los audios quedan con lo que traía cada archivo.',
+      confirmText: aGuardar.length ? 'Guardar' : 'Terminar',
+    });
+    if (!ok) return;
+    setGuardando(true);
+    let fallidos = 0;
+    for (const x of aGuardar) {
+      const p = x.pista!;
+      try {
+        await luzApi.editarPista(p.id, {
+          // Sin título escrito se conserva el provisional (sigue en rojo)
+          title: (x.titulo ?? '').trim() || p.title,
+          artist: (x.artista ?? '').trim() || null,
+          album: (x.album ?? '').trim() || null,
+          year: p.year,
+          genre: p.genre,
+        });
+      } catch {
+        fallidos++;
+      }
+    }
+    setGuardando(false);
+    qc.invalidateQueries({ queryKey: ['gestion'] });
+    if (fallidos) {
+      await confirmar({ type: 'warning', title: `No se guardaron ${fallidos} audio${fallidos === 1 ? '' : 's'}`, text: 'Revisa la conexión y vuelve a intentarlo.', showCancelButton: false, confirmText: 'Entendido' });
+      return;
+    }
+    setCola((c) => c.filter((x) => x.estado === 'subiendo'));
+    await confirmar({ type: 'success', title: aGuardar.length ? 'Datos guardados' : 'Subida terminada', text: `${subidos.length} audio${subidos.length === 1 ? '' : 's'} listo${subidos.length === 1 ? '' : 's'} en Medios.`, showCancelButton: false, confirmText: 'Aceptar' });
+  };
+
+  const cerrarSubida = async () => {
+    if (subidos.some(editado)) {
+      const ok = await confirmar({ type: 'warning', title: '¿Cerrar sin guardar?', text: 'Los audios ya están subidos, pero se pierden los datos que escribiste.', confirmText: 'Cerrar sin guardar', cancelText: 'Volver' });
+      if (!ok) return;
+    }
+    setCola((c) => c.filter((x) => x.estado === 'subiendo'));
   };
 
   const importar = useMutacionGestion(() => luzApi.importarPistas(emisora.id, destino), 'Audios importados', 'No se pudieron importar los audios');
@@ -239,23 +312,84 @@ export const BibliotecaArchivos: React.FC<{ emisora: ApiEmisora; destino: Archiv
       )}
 
       {cola.length > 0 && (
-        <Card className="border-border">
-          <CardContent className="p-4 space-y-2 text-xs">
-            <div className="flex items-center justify-between">
-              <p className="font-semibold">Subidas</p>
-              <button type="button" className="text-muted-foreground hover:text-foreground cursor-pointer" onClick={() => setCola((c) => c.filter((x) => x.estado === 'subiendo'))}>Limpiar</button>
+        <Card className="border-primary/40">
+          <CardHeader className="flex-row flex-wrap items-start justify-between gap-3 space-y-0">
+            <div>
+              <CardTitle className="text-sm font-semibold">
+                {subiendo ? 'Subiendo audios…' : 'Revisa los datos y guarda'}
+              </CardTitle>
+              <CardDescription className="mt-1 text-xs">
+                Los audios ya están en la radio. Corrige el título y el artista (es lo que ve el oyente) y pulsa <strong className="text-foreground">Guardar datos</strong>.
+              </CardDescription>
             </div>
-            <ul className="space-y-1.5">
-              {cola.map((x) => (
-                <li key={x.id} className="flex items-center gap-2">
-                  {x.estado === 'subiendo' && <Loader2 className="h-3.5 w-3.5 animate-spin text-muted-foreground" />}
-                  {x.estado === 'listo' && <CheckCircle2 className="h-3.5 w-3.5 text-emerald-500" />}
-                  {x.estado === 'error' && <XCircle className="h-3.5 w-3.5 text-red-400" />}
-                  <span className="flex-1 truncate">{x.nombre}</span>
-                  <span className="text-muted-foreground">{x.estado === 'subiendo' ? 'Subiendo…' : x.estado === 'listo' ? 'Listo' : x.detalle}</span>
-                </li>
-              ))}
-            </ul>
+            <div className="flex gap-2">
+              <Button type="button" variant="outline" size="sm" className="text-xs" disabled={subiendo || guardando} onClick={cerrarSubida}>Cerrar</Button>
+              <Button type="button" size="sm" className="text-xs" disabled={subiendo || guardando || !subidos.length} onClick={guardarSubida}>
+                {guardando ? <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" /> : <Save className="mr-1 h-3.5 w-3.5" />}
+                Guardar datos
+              </Button>
+            </div>
+          </CardHeader>
+          <CardContent className="p-0">
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-[720px] text-xs">
+                <thead>
+                  <tr className="border-y border-border/60 bg-secondary/30 text-left">
+                    <th className="w-8 px-3 py-2"><span className="sr-only">Estado</span></th>
+                    <th className="px-3 py-2 font-medium">Archivo</th>
+                    <th className="px-3 py-2 font-medium">Título <span className="text-red-400">*</span></th>
+                    <th className="px-3 py-2 font-medium">Artista</th>
+                    <th className="px-3 py-2 font-medium">Álbum</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {cola.map((x) => {
+                    const faltaTitulo = x.estado === 'listo' && !(x.titulo ?? '').trim();
+                    return (
+                      <tr key={x.id} className="border-b border-border/40 align-middle">
+                        <td className="px-3 py-2">
+                          {x.estado === 'subiendo' && <Loader2 className="h-3.5 w-3.5 animate-spin text-muted-foreground" />}
+                          {x.estado === 'listo' && <CheckCircle2 className="h-3.5 w-3.5 text-emerald-500" />}
+                          {x.estado === 'error' && <XCircle className="h-3.5 w-3.5 text-red-400" />}
+                        </td>
+                        <td className="max-w-[220px] px-3 py-2">
+                          <p className="truncate font-mono text-[11px]">{x.nombre}</p>
+                          {x.estado === 'subiendo' && <p className="text-muted-foreground">Subiendo…</p>}
+                          {x.estado === 'error' && <p className="text-red-400">{x.detalle}</p>}
+                        </td>
+                        {x.estado === 'listo' ? (
+                          <>
+                            <td className="px-3 py-2">
+                              <Input
+                                value={x.titulo ?? ''}
+                                onChange={(e) => cambiarCampo(x.id, 'titulo', e.target.value)}
+                                placeholder={x.pista?.tituloProvisional ? `Sin título · ${x.pista.title}` : 'Título'}
+                                maxLength={120}
+                                aria-label={`Título de ${x.nombre}`}
+                                className={cn('h-8 text-xs', faltaTitulo && 'border-red-400/70 placeholder:text-red-400/80')}
+                              />
+                            </td>
+                            <td className="px-3 py-2">
+                              <Input value={x.artista ?? ''} onChange={(e) => cambiarCampo(x.id, 'artista', e.target.value)} placeholder="Artista" maxLength={120} aria-label={`Artista de ${x.nombre}`} className="h-8 text-xs" />
+                            </td>
+                            <td className="px-3 py-2">
+                              <Input value={x.album ?? ''} onChange={(e) => cambiarCampo(x.id, 'album', e.target.value)} placeholder="Opcional" maxLength={120} aria-label={`Álbum de ${x.nombre}`} className="h-8 text-xs" />
+                            </td>
+                          </>
+                        ) : (
+                          <td colSpan={3} className="px-3 py-2 text-muted-foreground">{x.estado === 'subiendo' ? 'Los datos se podrán editar al terminar de subir.' : 'No se subió: vuelve a intentarlo.'}</td>
+                        )}
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+            {sinTituloEnCola > 0 && !subiendo && (
+              <p className="border-t border-border/60 px-4 py-2.5 text-[11px] text-red-400">
+                {sinTituloEnCola} audio{sinTituloEnCola === 1 ? '' : 's'} sin título en el archivo. Escríbelo o se usará el texto por defecto de la estación (AutoDJ → «Lo que ve el oyente»).
+              </p>
+            )}
           </CardContent>
         </Card>
       )}
