@@ -25,6 +25,39 @@ export type ArchivoDestino = 'estacion' | 'emisora';
 
 interface EnCola { id: string; nombre: string; estado: 'subiendo' | 'listo' | 'error'; detalle?: string }
 
+// Lo que se suelta en la zona: archivos sueltos o carpetas enteras (la carpeta se crea con su nombre).
+interface Soltado { file: File; carpeta: string }
+
+/** Lee una entrada del navegador. Las subcarpetas se aplanan dentro de la carpeta soltada (la API no tiene carpetas anidadas). */
+async function leerEntrada(entrada: FileSystemEntry, carpeta: string): Promise<Soltado[]> {
+  if (entrada.isFile) {
+    const file = await new Promise<File>((ok, error) => (entrada as FileSystemFileEntry).file(ok, error));
+    return [{ file, carpeta }];
+  }
+  const lector = (entrada as FileSystemDirectoryEntry).createReader();
+  const hijos: FileSystemEntry[] = [];
+  for (;;) {
+    const lote = await new Promise<FileSystemEntry[]>((ok, error) => lector.readEntries(ok, error));
+    if (!lote.length) break;
+    hijos.push(...lote);
+  }
+  const resultado: Soltado[] = [];
+  for (const hijo of hijos) resultado.push(...(await leerEntrada(hijo, carpeta)));
+  return resultado;
+}
+
+async function archivosDeSoltado(datos: DataTransfer): Promise<Soltado[]> {
+  const entradas = Array.from(datos.items ?? [])
+    .map((i) => i.webkitGetAsEntry())
+    .filter((e): e is FileSystemEntry => e !== null);
+  if (!entradas.length) return Array.from(datos.files).map((file) => ({ file, carpeta: '' }));
+  const resultado: Soltado[] = [];
+  for (const entrada of entradas) {
+    resultado.push(...(await leerEntrada(entrada, entrada.isDirectory ? entrada.name : '')));
+  }
+  return resultado;
+}
+
 export const BibliotecaArchivos: React.FC<{ emisora: ApiEmisora; destino: ArchivoDestino }> = ({ emisora, destino }) => {
   const qc = useQueryClient();
   const datos = usePistas(emisora.id);
@@ -55,24 +88,31 @@ export const BibliotecaArchivos: React.FC<{ emisora: ApiEmisora; destino: Archiv
   const sinDatos = pistas.filter((p) => faltantes(p).obligatorios.length > 0).length;
   const porcentaje = cuota ? Math.min(100, Math.round((usado / cuota) * 100)) : 0;
 
-  const subir = async (archivos: File[]) => {
-    const validos = archivos.filter((f) => EXTENSIONES_AUDIO.test(f.name));
+  const subir = async (archivos: Soltado[]) => {
+    const validos = archivos.filter((s) => EXTENSIONES_AUDIO.test(s.file.name));
     const rechazados = archivos.length - validos.length;
     if (rechazados) pillToast.error(`${rechazados} archivo${rechazados === 1 ? '' : 's'} no son audio`, 'Se aceptan mp3, ogg, opus, m4a, aac, flac y wav.');
     if (!validos.length) return;
-    const ids = validos.map((f, i) => `${Date.now()}-${i}`);
-    setCola((c) => [...c, ...validos.map((f, i) => ({ id: ids[i], nombre: f.name, estado: 'subiendo' as const }))]);
+    const ids = validos.map((_, i) => `${Date.now()}-${i}`);
+    setCola((c) => [...c, ...validos.map((s, i) => ({ id: ids[i], nombre: s.carpeta ? `${s.carpeta}/${s.file.name}` : s.file.name, estado: 'subiendo' as const }))]);
     let listos = 0;
+    const idsPorCarpeta = new Map<string, string[]>();
     for (let i = 0; i < validos.length; i++) {
       try {
-        await luzApi.subirPista(emisora.id, validos[i], destino);
+        const subida = (await luzApi.subirPista(emisora.id, validos[i].file, destino)) as { pista: { id: string } };
         listos++;
+        if (validos[i].carpeta) idsPorCarpeta.set(validos[i].carpeta, [...(idsPorCarpeta.get(validos[i].carpeta) ?? []), subida.pista.id]);
         setCola((c) => c.map((x) => (x.id === ids[i] ? { ...x, estado: 'listo' } : x)));
       } catch (err) {
         setCola((c) => c.map((x) => (x.id === ids[i] ? { ...x, estado: 'error', detalle: err instanceof Error ? err.message : 'Inténtalo de nuevo.' } : x)));
       }
     }
-    if (listos) pillToast.success(listos === 1 ? 'Audio subido' : `${listos} audios subidos`);
+    // Carpetas soltadas: se crean (si no existen) y los audios que llegaron pasan a ellas
+    for (const [nombre, idsCarpeta] of idsPorCarpeta) {
+      await luzApi.crearCarpeta(emisora.id, { nombre, destino }).catch(() => undefined);
+      await luzApi.moverPistas(emisora.id, { ids: idsCarpeta, folder: nombre }).catch(() => undefined);
+    }
+    if (listos) pillToast.success(listos === 1 ? 'Audio subido' : `${listos} audios subidos`, idsPorCarpeta.size ? `Carpetas: ${[...idsPorCarpeta.keys()].join(', ')}` : undefined);
     qc.invalidateQueries({ queryKey: ['gestion', 'radio', 'pistas', emisora.id] });
   };
 
@@ -152,7 +192,7 @@ export const BibliotecaArchivos: React.FC<{ emisora: ApiEmisora; destino: Archiv
         onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') entrada.current?.click(); }}
         onDragOver={(e) => { e.preventDefault(); setArrastrando(true); }}
         onDragLeave={() => setArrastrando(false)}
-        onDrop={(e) => { e.preventDefault(); setArrastrando(false); subir(Array.from(e.dataTransfer.files)); }}
+        onDrop={(e) => { e.preventDefault(); setArrastrando(false); void archivosDeSoltado(e.dataTransfer).then(subir); }}
         className={cn(
           'rounded-2xl border-2 border-dashed text-center cursor-pointer transition-colors',
           sinAudios ? 'p-10' : 'p-5',
@@ -171,7 +211,7 @@ export const BibliotecaArchivos: React.FC<{ emisora: ApiEmisora; destino: Archiv
         )}
         <input ref={entrada} type="file" multiple accept="audio/*,.mp3,.ogg,.opus,.m4a,.aac,.flac,.wav" className="hidden"
           onClick={(e) => e.stopPropagation()}
-          onChange={(e) => { subir(Array.from(e.target.files ?? [])); e.target.value = ''; }} />
+          onChange={(e) => { subir(Array.from(e.target.files ?? []).map((file) => ({ file, carpeta: '' }))); e.target.value = ''; }} />
       </div>
 
       {sinAudios && (
