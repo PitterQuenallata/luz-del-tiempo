@@ -120,7 +120,7 @@ export function StationsBand() {
                 <span className="text-sm font-semibold">{current.name}</span>
                 <span className="text-xs font-medium">{playing ? "Reproduciendo en vivo" : "En vivo ahora"} · {current.listeners} oyentes</span>
               </span>
-              <span className="rounded-full bg-white px-3 py-2 text-xs font-semibold">{playing ? "Pausar" : "Oír"}</span>
+              <span className="rounded-full bg-white px-3 py-2 text-xs font-semibold">{playing ? "Detener" : "Oír"}</span>
             </motion.button>
           </Stagger>
         </div>

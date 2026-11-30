@@ -325,7 +325,7 @@ function Related({ area }: { area: AreaT }) {
             className={`btn-oro btn-brillo max-sm:w-full ${sounding ? "" : "pulso-vivo"}`}
           >
             <PlayPauseIcon playing={sounding} />
-            {sounding ? "Pausar" : "Escuchar"}
+            {sounding ? "Detener" : "Escuchar"}
           </motion.button>
         </Reveal>
       )}

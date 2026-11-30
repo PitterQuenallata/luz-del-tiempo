@@ -1,4 +1,4 @@
-import { Pause, Play } from "lucide-react";
+import { Play, Square } from "lucide-react";
 import { useEffect, useRef } from "react";
 import { motion } from "motion/react";
 import { fadeUp } from "../../lib/motion";
@@ -109,12 +109,12 @@ export function LatestAndToday() {
                         type="button"
                         onClick={() => (playing ? player.toggle() : player.play(st))}
                         className="flex items-center gap-2 rounded-full bg-oro-500 py-1 pr-3 pl-1 text-xs font-semibold text-noche-900 transition-colors hover:bg-oro-400"
-                        aria-label={playing ? "Pausar" : `Escuchar ${r.programName}`}
+                        aria-label={playing ? "Detener" : `Escuchar ${r.programName}`}
                       >
                         <span className="grid h-7 w-7 place-items-center rounded-full bg-noche-900 text-oro-500">
                           {playing ? <Equalizer active color="#e2a927" bars={3} className="h-3" /> : <Play size={13} fill="currentColor" className="ml-0.5" />}
                         </span>
-                        {playing ? <Pause size={12} fill="currentColor" /> : "Escuchar"}
+                        {playing ? <Square size={11} fill="currentColor" /> : "Escuchar"}
                       </button>
                     )}
                   </span>

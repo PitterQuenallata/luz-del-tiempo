@@ -213,7 +213,7 @@ export default function Programacion() {
                           className={`btn-oro btn-brillo min-h-11 px-4 text-xs ${sounding ? "" : "pulso-vivo"}`}
                         >
                           <PlayPauseIcon playing={!!sounding} size={14} />
-                          {sounding ? "Pausar" : "Escuchar"}
+                          {sounding ? "Detener" : "Escuchar"}
                         </motion.button>
                       )}
                     </span>

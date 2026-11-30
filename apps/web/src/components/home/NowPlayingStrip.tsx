@@ -120,7 +120,7 @@ export function NowPlayingStrip() {
               aria-pressed={playing}
             >
               <PlayPauseIcon playing={playing} />
-              {playing ? "Pausar" : "Escuchar en vivo"}
+              {playing ? "Detener" : "Escuchar en vivo"}
             </button>
             <button type="button" onClick={cycle} className="btn-borde flex-1">Cambiar emisora</button>
             <Link to="/programacion" className="inline-flex min-h-11 flex-1 items-center justify-center rounded-md bg-noche-600 px-4 text-[13px] font-semibold text-niebla-100 hover:bg-noche-700">

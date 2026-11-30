@@ -84,11 +84,11 @@ export default function Emisora() {
               onClick={toggle}
               disabled={!conSenal}
               aria-pressed={sonando}
-              aria-label={sonando ? `Pausar ${emisora.name}` : `Escuchar ${emisora.name}`}
+              aria-label={sonando ? `Detener ${emisora.name}` : `Escuchar ${emisora.name}`}
               className="flex items-center gap-3 rounded-full bg-oro-500 px-6 py-3 font-semibold text-noche-900 transition hover:bg-oro-400 disabled:cursor-not-allowed disabled:opacity-50"
             >
               <PlayPauseIcon playing={sonando} size={22} />
-              {sonando ? "Pausar" : conSenal ? "Escuchar" : "Sin señal"}
+              {sonando ? "Detener" : conSenal ? "Escuchar" : "Sin señal"}
             </button>
             {sonando && <Equalizer active color="#e2a927" className="h-5" />}
           </div>

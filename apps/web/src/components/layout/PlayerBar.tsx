@@ -1,5 +1,5 @@
 import { AnimatePresence, motion } from "motion/react";
-import { ChevronUp, Loader2, Pause, Play, Volume2, VolumeX } from "lucide-react";
+import { ChevronUp, Loader2, Play, Square, Volume2, VolumeX } from "lucide-react";
 import { useState } from "react";
 import { useStations } from "../../api";
 import { usePlayer } from "../../player/PlayerProvider";
@@ -31,9 +31,9 @@ export function PlayerBar() {
               type="button"
               onClick={toggle}
               className="grid h-11 w-11 shrink-0 place-items-center rounded-md bg-oro-500 text-noche-900 transition hover:bg-oro-400 active:scale-95"
-              aria-label={playing ? "Pausar" : "Reproducir"}
+              aria-label={playing ? "Detener" : "Reproducir"}
             >
-              {status === "loading" ? <Loader2 className="animate-spin" size={20} /> : playing ? <Pause size={20} fill="currentColor" /> : <Play size={20} fill="currentColor" />}
+              {status === "loading" ? <Loader2 className="animate-spin" size={20} /> : playing ? <Square size={17} fill="currentColor" /> : <Play size={20} fill="currentColor" />}
             </button>
 
             <div className="min-w-0 flex-1">
