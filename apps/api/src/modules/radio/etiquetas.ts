@@ -29,6 +29,19 @@ const artistaReal = (v: string | undefined | null) => {
  * sin extensión, sin número de pista al inicio («- 02 », «07 »), sin sufijos de herramientas
  * («_C_major__bpm_90», «rebalanced») y con guiones bajos como espacios. Queda como título provisional.
  */
+/**
+ * Título y artista desde el nombre ORIGINAL del archivo cuando no hay etiquetas.
+ * «Stereo Nuts - Epic Wedding Love Story Main.wav» → artista «Stereo Nuts», título «Epic Wedding Love Story Main».
+ */
+export function datosDesdeNombre(nombre: string): { titulo: string; artista: string | null } {
+  const limpio = tituloDesdeNombre(nombre);
+  const partes = limpio.split(/\s+[-–]\s+/);
+  if (partes.length >= 2 && partes[0]!.trim() && partes.slice(1).join(' - ').trim()) {
+    return { artista: partes[0]!.trim().slice(0, 120), titulo: partes.slice(1).join(' - ').trim().slice(0, 120) };
+  }
+  return { titulo: limpio, artista: null };
+}
+
 export function tituloDesdeNombre(nombre: string): string {
   const t = nombre
     .replace(/\.[^.]+$/, '')

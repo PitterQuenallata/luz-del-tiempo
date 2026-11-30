@@ -33,7 +33,7 @@ function base() {
   return (process.env.RADIO_API_URL ?? 'http://localhost:4100').replace(/\/$/, '');
 }
 
-export async function radioApi<T = unknown>(ruta: string, init: { method?: string; body?: BodyInit | null; json?: unknown } = {}): Promise<T> {
+export async function radioApi<T = unknown>(ruta: string, init: { method?: string; body?: BodyInit | null; json?: unknown; timeoutMs?: number } = {}): Promise<T> {
   const token = process.env.RADIO_API_TOKEN;
   if (!token) throw new RadioApiError(503, { error: 'radio_api_sin_token' });
   const headers: Record<string, string> = { Authorization: `Bearer ${token}` };
@@ -42,7 +42,7 @@ export async function radioApi<T = unknown>(ruta: string, init: { method?: strin
     headers['Content-Type'] = 'application/json';
     body = JSON.stringify(init.json);
   }
-  const res = await fetch(`${base()}${ruta}`, { method: init.method ?? 'GET', headers, body, signal: AbortSignal.timeout(15_000) });
+  const res = await fetch(`${base()}${ruta}`, { method: init.method ?? 'GET', headers, body, signal: AbortSignal.timeout(init.timeoutMs ?? 15_000) });
   const texto = await res.text();
   const datos = texto ? safeJson(texto) : null;
   if (!res.ok) throw new RadioApiError(res.status, datos);
@@ -311,6 +311,15 @@ export async function subirAudio(slug: string, archivo: File) {
   const form = new FormData();
   form.append('file', archivo, archivo.name);
   return radioApi<{ file: string; sizeBytes: number }>(`/v1/stations/${slug}/tracks`, { method: 'POST', body: form });
+}
+
+/** Convierte un WAV/FLAC de la radio a MP3 (la radio borra el original). Puede tardar con audios largos. */
+export async function convertirAudioRadio(slug: string, nombre: string, kbps: number) {
+  return radioApi<{ file: string; sizeBytes: number; antesBytes: number }>(`/v1/stations/${slug}/tracks/${encodeURIComponent(nombre)}/mp3`, {
+    method: 'POST',
+    json: { kbps },
+    timeoutMs: 10 * 60_000,
+  });
 }
 
 /** Bytes de un audio que ya está en la radio (para leer sus etiquetas). */

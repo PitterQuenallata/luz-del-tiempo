@@ -551,6 +551,8 @@ export const pistaEditarSchema = z.object({
   year: z.number().int('El año debe ser un número entero.').min(1900, 'Año no válido.').max(2100, 'Año no válido.').nullable().optional(),
   genre: opcionalTexto(60, 'Máximo 60 caracteres.').optional(),
   folder: z.string().trim().max(80, 'Máximo 80 caracteres.').optional(),
+  // Se revisó el título (aunque quede igual al que se armó del archivo): deja de estar en rojo
+  confirmarTitulo: z.boolean().optional(),
 });
 
 // Encender o apagar: una emisora o toda la radio
@@ -577,6 +579,13 @@ export const pistasArtistaSchema = z.object({
   artist: z.string().trim().max(120, 'Máximo 120 caracteres.'),
 });
 export type PistasArtistaInput = z.infer<typeof pistasArtistaSchema>;
+
+// Calidades de MP3 al convertir WAV/FLAC (128 = la del stream; 320 = máxima)
+export const CALIDADES_MP3 = [128, 192, 256, 320] as const;
+export const pistasMp3Schema = z.object({
+  ids: z.array(uuidSchema).min(1, 'Elige al menos un audio.').max(500),
+  kbps: z.union([z.literal(128), z.literal(192), z.literal(256), z.literal(320)]),
+});
 
 export const pistasCarpetaSchema = z.object({
   ids: z.array(uuidSchema).min(1, 'Elige al menos un audio.').max(2000),

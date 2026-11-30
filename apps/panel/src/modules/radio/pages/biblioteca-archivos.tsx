@@ -9,6 +9,7 @@ import { ApiEmisora, ApiPista, luzApi } from '../../../shared/api/luz-api';
 import { confirmar } from '../../../shared/lib/confirm';
 import { cn } from '../../../shared/lib/utils';
 import { pillToast } from '../../../shared/components/ui/pill-toast';
+import { SelectField } from '../../usuarios/components/select-field';
 import { useMutacionGestion } from '../../gestion/hooks/use-gestion';
 import { usePistas } from '../hooks/use-radio';
 import { PistaMetadatosDialog } from '../components/pista-metadatos-dialog';
@@ -20,6 +21,24 @@ import { duracion, etiquetaCarpeta, faltantes, megas, nombreDeArchivo, tituloRea
 const TODAS = '__todas__';
 const SIN = '';
 const EXTENSIONES_AUDIO = /\.(mp3|ogg|opus|m4a|aac|flac|wav)$/i;
+// WAV y FLAC ocupan 4–10 veces más que un MP3: se pueden convertir al subir o después
+const CONVERTIBLE = /\.(wav|flac)$/i;
+const CALIDADES_MP3 = [
+  { kbps: 0, texto: 'Dejar WAV/FLAC como están' },
+  { kbps: 128, texto: 'Convertir a MP3 128 kbps (la del stream)' },
+  { kbps: 192, texto: 'Convertir a MP3 192 kbps (recomendada)' },
+  { kbps: 256, texto: 'Convertir a MP3 256 kbps' },
+  { kbps: 320, texto: 'Convertir a MP3 320 kbps (máxima)' },
+];
+const CLAVE_MP3 = 'luz.medios.mp3';
+const leerMp3 = () => {
+  try {
+    const v = Number(localStorage.getItem(CLAVE_MP3));
+    return CALIDADES_MP3.some((c) => c.kbps === v) && localStorage.getItem(CLAVE_MP3) !== null ? v : 192;
+  } catch {
+    return 192;
+  }
+};
 export type ArchivoDestino = 'estacion' | 'emisora';
 
 // ---------- Archivos ----------
@@ -36,10 +55,11 @@ interface EnCola {
   artista?: string;
   album?: string;
 }
-/** El usuario cambió algo respecto de lo que se leyó del archivo */
+/** Hay algo que guardar: el usuario cambió un dato, o el título salió del nombre del archivo y hay que confirmarlo */
 const editado = (x: EnCola) =>
   Boolean(x.pista) &&
-  ((x.titulo ?? '') !== (x.pista!.tituloProvisional ? '' : x.pista!.title) ||
+  (x.pista!.tituloProvisional ||
+    (x.titulo ?? '') !== x.pista!.title ||
     (x.artista ?? '') !== (x.pista!.artist ?? '') ||
     (x.album ?? '') !== (x.pista!.album ?? ''));
 
@@ -92,6 +112,12 @@ export const BibliotecaArchivos: React.FC<{ emisora: ApiEmisora; destino: Archiv
   const [carpetaDestino, setCarpetaDestino] = useState('');
   const [abierta, setAbierta] = useState<ApiPista | null>(null);
   const [cola, setCola] = useState<EnCola[]>([]);
+  // Calidad para los WAV/FLAC al subir (se recuerda en este navegador). 0 = dejarlos como están.
+  const [mp3AlSubir, setMp3AlSubir] = useState(leerMp3);
+  const elegirMp3 = (v: number) => {
+    setMp3AlSubir(v);
+    try { localStorage.setItem(CLAVE_MP3, String(v)); } catch { /* sin almacenamiento: solo esta vez */ }
+  };
   const [arrastrando, setArrastrando] = useState(false);
   const [nuevaCarpeta, setNuevaCarpeta] = useState('');
   const entrada = useRef<HTMLInputElement>(null);
@@ -125,12 +151,13 @@ export const BibliotecaArchivos: React.FC<{ emisora: ApiEmisora; destino: Archiv
     const idsPorCarpeta = new Map<string, string[]>();
     for (let i = 0; i < validos.length; i++) {
       try {
-        const subida = (await luzApi.subirPista(emisora.id, validos[i].file, destino)) as { pista: ApiPista };
+        const subida = (await luzApi.subirPista(emisora.id, validos[i].file, destino, CONVERTIBLE.test(validos[i].file.name) && mp3AlSubir ? mp3AlSubir : undefined)) as { pista: ApiPista; aviso?: string | null };
+        if (subida.aviso) pillToast.error(validos[i].file.name, subida.aviso);
         listos++;
         if (validos[i].carpeta) idsPorCarpeta.set(validos[i].carpeta, [...(idsPorCarpeta.get(validos[i].carpeta) ?? []), subida.pista.id]);
-        // Lo leído del archivo queda en los campos para revisarlo. Sin título en el archivo, el campo va vacío (rojo).
+        // Lo leído del archivo (o armado de su nombre) queda en los campos para revisarlo y guardarlo
         const p = subida.pista;
-        setCola((c) => c.map((x) => (x.id === ids[i] ? { ...x, estado: 'listo', pista: p, titulo: p.tituloProvisional ? '' : p.title, artista: p.artist ?? '', album: p.album ?? '' } : x)));
+        setCola((c) => c.map((x) => (x.id === ids[i] ? { ...x, estado: 'listo', pista: p, titulo: p.title, artista: p.artist ?? '', album: p.album ?? '' } : x)));
       } catch (err) {
         setCola((c) => c.map((x) => (x.id === ids[i] ? { ...x, estado: 'error', detalle: err instanceof Error ? err.message : 'Inténtalo de nuevo.' } : x)));
       }
@@ -147,7 +174,8 @@ export const BibliotecaArchivos: React.FC<{ emisora: ApiEmisora; destino: Archiv
   // ---- Revisión de la subida: corregir datos y guardar ----
   const subidos = cola.filter((x) => x.estado === 'listo' && x.pista);
   const subiendo = cola.some((x) => x.estado === 'subiendo');
-  const sinTituloEnCola = subidos.filter((x) => !(x.titulo ?? '').trim() && x.pista!.tituloProvisional).length;
+  const sinTituloEnCola = subidos.filter((x) => !(x.titulo ?? '').trim()).length;
+  const delNombreEnCola = subidos.filter((x) => x.pista!.tituloProvisional && (x.titulo ?? '').trim()).length;
   const [guardando, setGuardando] = useState(false);
   const cambiarCampo = (id: string, campo: 'titulo' | 'artista' | 'album', valor: string) =>
     setCola((c) => c.map((x) => (x.id === id ? { ...x, [campo]: valor } : x)));
@@ -158,7 +186,7 @@ export const BibliotecaArchivos: React.FC<{ emisora: ApiEmisora; destino: Archiv
       type: 'info',
       title: aGuardar.length ? `¿Guardar los datos de ${aGuardar.length} audio${aGuardar.length === 1 ? '' : 's'}?` : '¿Terminar la subida?',
       text: aGuardar.length
-        ? `El oyente verá estos títulos y artistas desde el siguiente audio.${sinTituloEnCola ? ` ${sinTituloEnCola} sigue${sinTituloEnCola === 1 ? '' : 'n'} sin título: se usará el texto por defecto de la estación.` : ''}`
+        ? `El oyente verá estos títulos y artistas desde el siguiente audio.${delNombreEnCola ? ` ${delNombreEnCola} título${delNombreEnCola === 1 ? '' : 's'} salió del nombre del archivo: al guardar quedan confirmados.` : ''}${sinTituloEnCola ? ` ${sinTituloEnCola} sigue${sinTituloEnCola === 1 ? '' : 'n'} sin título: se usará el texto por defecto de la estación.` : ''}`
         : 'No cambiaste ningún dato: los audios quedan con lo que traía cada archivo.',
       confirmText: aGuardar.length ? 'Guardar' : 'Terminar',
     });
@@ -171,6 +199,8 @@ export const BibliotecaArchivos: React.FC<{ emisora: ApiEmisora; destino: Archiv
         await luzApi.editarPista(p.id, {
           // Sin título escrito se conserva el provisional (sigue en rojo)
           title: (x.titulo ?? '').trim() || p.title,
+          // Revisado en la tabla: deja de estar en rojo (salvo que lo dejen vacío)
+          confirmarTitulo: Boolean((x.titulo ?? '').trim()),
           artist: (x.artista ?? '').trim() || null,
           album: (x.album ?? '').trim() || null,
           year: p.year,
@@ -253,7 +283,44 @@ export const BibliotecaArchivos: React.FC<{ emisora: ApiEmisora; destino: Archiv
     setSeleccion(nuevo);
   };
 
+  const [mp3Seleccion, setMp3Seleccion] = useState(192);
+  const [convirtiendo, setConvirtiendo] = useState(false);
+  const convertiblesSeleccion = pistas.filter((p) => seleccion.has(p.id) && CONVERTIBLE.test(p.storageKey));
+  const convertirSeleccion = async () => {
+    const bytes = convertiblesSeleccion.reduce((t, p) => t + p.sizeBytes, 0);
+    // MP3 a X kbps ≈ X/1411 del WAV de CD (estimado para avisar cuánto se libera)
+    const estimado = Math.round(bytes * (mp3Seleccion / 1411));
+    const ok = await confirmar({
+      type: 'warning',
+      title: `¿Convertir ${convertiblesSeleccion.length} audio${convertiblesSeleccion.length === 1 ? '' : 's'} a MP3 ${mp3Seleccion} kbps?`,
+      text: `Se reemplaza el archivo original (no se puede deshacer). Ocupan ${megas(bytes)} y quedarán en unos ${megas(estimado)}. Las listas siguen con los mismos audios.`,
+      confirmText: 'Convertir',
+    });
+    if (!ok) return;
+    setConvirtiendo(true);
+    try {
+      const r = await luzApi.convertirMp3(emisora.id, { ids: convertiblesSeleccion.map((p) => p.id), kbps: mp3Seleccion });
+      qc.invalidateQueries({ queryKey: ['gestion'] });
+      setSeleccion(new Set());
+      await confirmar({
+        type: r.fallidas.length ? 'warning' : 'success',
+        title: `${r.convertidas} audio${r.convertidas === 1 ? '' : 's'} convertido${r.convertidas === 1 ? '' : 's'} a MP3`,
+        text: `Se liberaron ${megas(r.ahorroBytes)}.${r.fallidas.length ? ` No se pudo convertir: ${r.fallidas.join(', ')}.` : ''}`,
+        showCancelButton: false,
+        confirmText: 'Aceptar',
+      });
+    } catch (err) {
+      pillToast.error('No se pudo convertir', err instanceof Error ? err.message : 'Inténtalo de nuevo.');
+    } finally {
+      setConvirtiendo(false);
+    }
+  };
+
   const ponerArtistaSeleccion = async () => {
+    if (!artistaNuevo.trim()) {
+      const ok = await confirmar({ type: 'warning', title: `¿Quitar el artista de ${seleccion.size} audio${seleccion.size === 1 ? '' : 's'}?`, text: 'Quedan sin artista: el oyente verá solo el título.', confirmText: 'Quitar artista' });
+      if (!ok) return;
+    }
     await ponerArtista.mutateAsync({ ids: [...seleccion], artist: artistaNuevo.trim() });
     setSeleccion(new Set());
     setArtistaNuevo('');
@@ -303,6 +370,14 @@ export const BibliotecaArchivos: React.FC<{ emisora: ApiEmisora; destino: Archiv
           onChange={(e) => { subir(enCarpetaActual(Array.from(e.target.files ?? []).map((file) => ({ file, carpeta: '' })))); e.target.value = ''; }} />
       </div>
 
+      <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+        <span>Archivos WAV o FLAC al subir:</span>
+        <SelectField value={mp3AlSubir} onChange={(e) => elegirMp3(Number(e.target.value))} wrapperClassName="w-72" aria-label="Qué hacer con los WAV y FLAC al subir">
+          {CALIDADES_MP3.map((c) => <option key={c.kbps} value={c.kbps}>{c.texto}</option>)}
+        </SelectField>
+        <span>Un WAV ocupa unas 7 veces más que un MP3 de 192 kbps. La radio transmite a 128 kbps.</span>
+      </div>
+
       {sinAudios && (
         <div className="flex justify-center">
           <Button type="button" variant="outline" size="sm" className="text-xs" disabled={importar.isPending} onClick={() => importar.mutate(undefined)}>
@@ -345,6 +420,7 @@ export const BibliotecaArchivos: React.FC<{ emisora: ApiEmisora; destino: Archiv
                 <tbody>
                   {cola.map((x) => {
                     const faltaTitulo = x.estado === 'listo' && !(x.titulo ?? '').trim();
+                    const delNombre = x.estado === 'listo' && x.pista?.tituloProvisional && (x.titulo ?? '').trim() === x.pista.title;
                     return (
                       <tr key={x.id} className="border-b border-border/40 align-middle">
                         <td className="px-3 py-2">
@@ -366,8 +442,9 @@ export const BibliotecaArchivos: React.FC<{ emisora: ApiEmisora; destino: Archiv
                                 placeholder={x.pista?.tituloProvisional ? `Sin título · ${x.pista.title}` : 'Título'}
                                 maxLength={120}
                                 aria-label={`Título de ${x.nombre}`}
-                                className={cn('h-8 text-xs', faltaTitulo && 'border-red-400/70 placeholder:text-red-400/80')}
+                                className={cn('h-8 text-xs', faltaTitulo && 'border-red-400/70 placeholder:text-red-400/80', delNombre && 'border-amber-500/60')}
                               />
+                              {delNombre && <p className="mt-1 text-[10px] text-amber-600 dark:text-amber-400">Del nombre del archivo: revísalo</p>}
                             </td>
                             <td className="px-3 py-2">
                               <Input value={x.artista ?? ''} onChange={(e) => cambiarCampo(x.id, 'artista', e.target.value)} placeholder="Artista" maxLength={120} aria-label={`Artista de ${x.nombre}`} className="h-8 text-xs" />
@@ -385,9 +462,14 @@ export const BibliotecaArchivos: React.FC<{ emisora: ApiEmisora; destino: Archiv
                 </tbody>
               </table>
             </div>
+            {delNombreEnCola > 0 && !subiendo && (
+              <p className="border-t border-border/60 px-4 py-2.5 text-[11px] text-amber-600 dark:text-amber-400">
+                {delNombreEnCola} audio{delNombreEnCola === 1 ? '' : 's'} no traía{delNombreEnCola === 1 ? '' : 'n'} título: se armó del nombre del archivo (y el artista, si el nombre era «Artista - Título»). Revísalos y guarda para confirmarlos.
+              </p>
+            )}
             {sinTituloEnCola > 0 && !subiendo && (
               <p className="border-t border-border/60 px-4 py-2.5 text-[11px] text-red-400">
-                {sinTituloEnCola} audio{sinTituloEnCola === 1 ? '' : 's'} sin título en el archivo. Escríbelo o se usará el texto por defecto de la estación (AutoDJ → «Lo que ve el oyente»).
+                {sinTituloEnCola} audio{sinTituloEnCola === 1 ? '' : 's'} sin título. Escríbelo o se usará el texto por defecto de la estación (AutoDJ → «Lo que ve el oyente»).
               </p>
             )}
           </CardContent>
@@ -473,6 +555,18 @@ export const BibliotecaArchivos: React.FC<{ emisora: ApiEmisora; destino: Archiv
                 <Button type="button" variant="outline" size="sm" className="h-8 text-xs" disabled={ponerArtista.isPending} onClick={ponerArtistaSeleccion}>
                   {artistaNuevo.trim() ? 'Poner artista' : 'Quitar artista'}
                 </Button>
+                {convertiblesSeleccion.length > 0 && (
+                  <>
+                    <span className="mx-1 h-5 w-px bg-border" aria-hidden />
+                    <SelectField value={mp3Seleccion} onChange={(e) => setMp3Seleccion(Number(e.target.value))} wrapperClassName="w-32" className="h-8" aria-label="Calidad del MP3">
+                      {CALIDADES_MP3.filter((c) => c.kbps).map((c) => <option key={c.kbps} value={c.kbps}>MP3 {c.kbps} kbps</option>)}
+                    </SelectField>
+                    <Button type="button" variant="outline" size="sm" className="h-8 text-xs" disabled={convirtiendo} onClick={convertirSeleccion}>
+                      {convirtiendo ? <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" /> : null}
+                      Convertir {convertiblesSeleccion.length} WAV/FLAC
+                    </Button>
+                  </>
+                )}
                 <button type="button" className="cursor-pointer text-muted-foreground hover:text-foreground" onClick={() => setSeleccion(new Set())}>Quitar selección</button>
               </div>
             )}

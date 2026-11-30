@@ -17,7 +17,7 @@ import {
   slugSchema,
 } from './stations.js';
 import { programas, reiniciarPrograma } from './supervisor.js';
-import { borrarAudio, espacioUsado, EXTENSIONES, guardarAudio, listarAudios, nombreSeguro, rutaAudio } from './tracks.js';
+import { borrarAudio, CALIDADES_MP3, convertirAMp3, espacioUsado, EXTENSIONES, guardarAudio, listarAudios, nombreSeguro, rutaAudio } from './tracks.js';
 import { mkdir, readFile, statfs, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { ControlError, comandoEmisora } from './control.js';
@@ -309,6 +309,16 @@ app.get('/v1/stations/:slug/tracks/:file', async (c) => {
   } catch {
     return c.json({ error: 'no_existe' }, 404);
   }
+});
+
+// Convierte un WAV/FLAC a MP3 (128, 192, 256 o 320 kbps). El original se borra; el nombre nuevo va en la respuesta.
+app.post('/v1/stations/:slug/tracks/:file/mp3', async (c) => {
+  const cuerpo = (await c.req.json().catch(() => ({}))) as { kbps?: number };
+  const kbps = Number(cuerpo.kbps);
+  if (!CALIDADES_MP3.includes(kbps as (typeof CALIDADES_MP3)[number])) return c.json({ error: 'calidad_invalida', permitidas: CALIDADES_MP3 }, 400);
+  const r = await convertirAMp3(c.req.param('slug'), c.req.param('file'), kbps);
+  if ('error' in r) return c.json(r, r.error === 'no_existe' ? 404 : r.error === 'no_convertible' ? 400 : 500);
+  return c.json(r);
 });
 
 app.delete('/v1/stations/:slug/tracks/:file', async (c) => {

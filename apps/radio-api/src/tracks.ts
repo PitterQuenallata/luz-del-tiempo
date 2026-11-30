@@ -1,5 +1,7 @@
+import { execFile } from 'node:child_process';
 import { mkdir, readdir, rename, stat, unlink, writeFile } from 'node:fs/promises';
 import path from 'node:path';
+import { promisify } from 'node:util';
 import { config } from './config.js';
 
 export const EXTENSIONES = ['.mp3', '.ogg', '.opus', '.m4a', '.aac', '.flac', '.wav'];
@@ -71,6 +73,35 @@ export async function borrarAudio(slug: string, nombre: string) {
     if ((err as NodeJS.ErrnoException).code === 'ENOENT') return false;
     throw err;
   }
+}
+
+/** Formatos que vale la pena pasar a MP3 (sin pérdida: ocupan mucho). */
+export const CONVERTIBLES = ['.wav', '.flac'];
+export const CALIDADES_MP3 = [128, 192, 256, 320] as const;
+
+/**
+ * Convierte un audio WAV/FLAC de la estación a MP3 con la calidad pedida (conserva sus etiquetas).
+ * Escribe un temporal oculto, lo renombra y borra el original: el AutoDJ nunca ve un archivo a medias.
+ * Devuelve el nombre nuevo (con « (2)» si ya había un MP3 con ese nombre) y los tamaños.
+ */
+export async function convertirAMp3(slug: string, nombre: string, kbps: number) {
+  const origen = rutaAudio(slug, nombre);
+  if (!origen || !CONVERTIBLES.includes(path.extname(nombre).toLowerCase())) return { error: 'no_convertible' as const };
+  if (!(await existe(origen))) return { error: 'no_existe' as const };
+  const antes = (await stat(origen)).size;
+  const base = path.basename(nombre, path.extname(nombre));
+  let final = `${base}.mp3`;
+  for (let n = 2; await existe(path.join(carpeta(slug), final)); n++) final = `${base} (${n}).mp3`;
+  const tmp = path.join(carpeta(slug), `.convirtiendo-${Date.now()}.mp3`);
+  try {
+    await promisify(execFile)('ffmpeg', ['-nostdin', '-y', '-loglevel', 'error', '-i', origen, '-vn', '-map_metadata', '0', '-codec:a', 'libmp3lame', '-b:a', `${kbps}k`, '-id3v2_version', '3', tmp], { timeout: 10 * 60_000 });
+  } catch (err) {
+    await unlink(tmp).catch(() => undefined);
+    return { error: 'fallo_conversion' as const, detalle: (err as Error).message.slice(0, 300) };
+  }
+  await rename(tmp, path.join(carpeta(slug), final));
+  await unlink(origen);
+  return { file: final, sizeBytes: (await stat(path.join(carpeta(slug), final))).size, antesBytes: antes };
 }
 
 async function existe(ruta: string) {

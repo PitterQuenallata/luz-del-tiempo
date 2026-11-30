@@ -2,7 +2,7 @@ import { urlEscucha } from '../../lib/escucha.js';
 import { Context, Hono } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
 import { and, asc, desc, eq, inArray, or, sql } from 'drizzle-orm';
-import { ambitoSchema, carpetaArchivoSchema, emisionSchema, interruptorSchema, pistaEditarSchema, pistasArtistaSchema, pistasCarpetaSchema, playlistSchema, usoPlaylistSchema, type PlaylistInput } from '@luz/shared';
+import { ambitoSchema, carpetaArchivoSchema, emisionSchema, interruptorSchema, pistaEditarSchema, pistasArtistaSchema, pistasCarpetaSchema, pistasMp3Schema, playlistSchema, usoPlaylistSchema, type PlaylistInput } from '@luz/shared';
 import { loadCurrentUser, requirePermission } from '../../lib/authz.js';
 import { registrarAuditoria } from '../../lib/audit.js';
 import { errorValidacion } from '../../lib/validar.js';
@@ -10,7 +10,7 @@ import { cifrar } from '../../lib/cifrado.js';
 import { db } from '../../db/index.js';
 import { archivoCarpetas, historialReproduccion, playlistSchedules, playlistTracks, radios, stationPlaylistLinks, stationPlaylists, stationTracks, stations } from '../../db/schema.js';
 import { archivoRadio, filtroArchivoEmisora, filtroArchivoEstacion } from './archivo.js';
-import { leerEtiquetas, releerEtiquetas, tituloDesdeNombre } from './etiquetas.js';
+import { datosDesdeNombre, leerEtiquetas, releerEtiquetas, tituloDesdeNombre } from './etiquetas.js';
 import { esAdmin, estacionParaRuta, puedeGestionarEmisora, requireEstacionesAcceso } from './acceso.js';
 import {
   asegurarArchivo,
@@ -28,6 +28,7 @@ import {
   sincronizarPlaylists,
   sincronizarTransmision,
   subirAudio,
+  convertirAudioRadio,
   type EstadoSync,
 } from './radio-sync.js';
 
@@ -272,6 +273,19 @@ radioMusicaRoutes.post(
       throw err;
     }
     const etiquetas = await leerEtiquetas(new Uint8Array(await archivo.arrayBuffer()), archivo.type);
+    // WAV/FLAC: si se pidió, se pasa a MP3 en la radio (ocupa 4–10 veces menos). Si falla, queda el original.
+    const kbps = Number(c.req.query('mp3'));
+    let aviso: string | null = null;
+    if ([128, 192, 256, 320].includes(kbps) && /\.(wav|flac)$/i.test(guardado.file)) {
+      try {
+        const r = await convertirAudioRadio(dest.slug, guardado.file, kbps);
+        guardado = { file: r.file, sizeBytes: r.sizeBytes };
+      } catch {
+        aviso = 'No se pudo convertir a MP3: quedó el archivo original.';
+      }
+    }
+    // Sin etiquetas: título (y artista, si el nombre es «Artista - Título») desde el nombre ORIGINAL, provisional
+    const delNombre = datosDesdeNombre(archivo.name);
     const [fila] = await db
       .insert(stationTracks)
       .values({
@@ -279,9 +293,9 @@ radioMusicaRoutes.post(
         radioId: dest.radioId,
         storageKey: guardado.file,
         // Sin etiqueta de título: uno legible desde el nombre ORIGINAL (con acentos), marcado provisional
-        title: etiquetas.title ?? tituloDesdeNombre(archivo.name),
+        title: etiquetas.title ?? (etiquetas.artist ? tituloDesdeNombre(archivo.name) : delNombre.titulo),
         tituloProvisional: !etiquetas.title,
-        artist: etiquetas.artist,
+        artist: etiquetas.artist ?? (etiquetas.title ? null : delNombre.artista),
         album: etiquetas.album,
         year: etiquetas.year,
         genre: etiquetas.genre,
@@ -290,9 +304,38 @@ radioMusicaRoutes.post(
       })
       .returning();
     await registrarAuditoria({ userId: acceso.user.id, accion: 'pista.subir', entidad: 'pista', entidadId: fila.id, detalle: `${destino === 'emisora' ? `Archivo de ${dest.emisora?.name}` : e.name}: ${guardado.file}` });
-    return c.json({ pista: fila }, 201);
+    return c.json({ pista: fila, aviso }, 201);
   },
 );
+
+// Convierte audios WAV/FLAC ya subidos a MP3 (libera espacio). Las listas siguen con el mismo audio:
+// cambia el archivo, no la pista, y se vuelven a mandar las listas que lo usan.
+radioMusicaRoutes.post('/estaciones/:id/pistas/mp3', ACCESO, async (c) => {
+  const acceso = await estacionParaRuta(c, c.req.param('id') as string);
+  if (acceso instanceof Response) return acceso;
+  const parsed = pistasMp3Schema.safeParse(await c.req.json().catch(() => ({})));
+  if (!parsed.success) return errorValidacion(c, parsed.error);
+  const e = acceso.estacion;
+  const pistas = (await db.select().from(stationTracks).where(and(or(filtroArchivoEstacion(e.id), filtroArchivoEmisora(e.radioId)), inArray(stationTracks.id, parsed.data.ids))))
+    .filter((p) => /\.(wav|flac)$/i.test(p.storageKey));
+  let convertidas = 0;
+  let ahorroBytes = 0;
+  const fallidas: string[] = [];
+  for (const p of pistas) {
+    const slug = p.stationId ? e.slug : (await destinoDeArchivo(e, 'emisora')).slug;
+    try {
+      const r = await convertirAudioRadio(slug, p.storageKey, parsed.data.kbps);
+      await db.update(stationTracks).set({ storageKey: r.file, sizeBytes: r.sizeBytes }).where(eq(stationTracks.id, p.id));
+      convertidas++;
+      ahorroBytes += Math.max(0, r.antesBytes - r.sizeBytes);
+    } catch {
+      fallidas.push(p.storageKey);
+    }
+  }
+  if (convertidas) await sincronizarEstacionesDePistas(pistas.map((p) => p.id));
+  await registrarAuditoria({ userId: acceso.user.id, accion: 'pista.mp3', entidad: 'pista', entidadId: e.id, detalle: `${convertidas} audios a MP3 ${parsed.data.kbps} kbps` });
+  return c.json({ convertidas, omitidas: parsed.data.ids.length - pistas.length, fallidas, ahorroBytes });
+});
 
 // Trae a la base los audios que ya están en la carpeta de la radio (estación o emisora)
 radioMusicaRoutes.post('/estaciones/:id/pistas/importar', ACCESO, async (c) => {
@@ -418,8 +461,8 @@ radioMusicaRoutes.patch('/pistas/:id', ACCESO, async (c) => {
     .update(stationTracks)
     .set({
       title: d.title,
-      // Escrito a mano: ya no es provisional (salvo que dejen exactamente el título que se armó del archivo)
-      tituloProvisional: pista.tituloProvisional && d.title === pista.title,
+      // Escrito a mano o confirmado al revisar la subida: ya no es provisional
+      tituloProvisional: pista.tituloProvisional && d.title === pista.title && !d.confirmarTitulo,
       artist: d.artist ?? null,
       album: d.album ?? null,
       year: d.year ?? null,
