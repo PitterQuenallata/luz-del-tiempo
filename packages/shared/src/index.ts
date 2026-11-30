@@ -532,8 +532,8 @@ export const emisionSchema = z.object({
   // Calidad baja del HLS (señal lenta o datos móviles): 32 a 128 kbps
   calidadBaja: z.number().int().min(16, 'Mínimo 16 kbps.').max(128, 'Máximo 128 kbps.').optional(),
   autodjEnabled: z.boolean(),
-  // Oyentes a la vez de ESTA estación (lo aplica su Icecast, sin cortar). El espacio de audios es de la emisora.
-  maxListeners: z.number().int().min(1, 'Mínimo 1 oyente.').max(2000, 'Máximo 2000 oyentes.').optional(),
+  // Oyentes a la vez de ESTA estación (lo aplica su Icecast, sin cortar). 0 = sin límite. El espacio de audios es de la emisora.
+  maxListeners: z.number().int().min(0, 'Usa 0 o más oyentes.').max(2000, 'Máximo 2000 oyentes.').optional(),
   storageQuotaMb: z.number().int().min(100, 'Mínimo 100 MB.').optional(),
   // Nombre de salida (lo que ve el oyente). Vacío = «Radio La Luz del Tiempo - <nombre de la emisora>»
   streamName: z.string().trim().max(80, 'Máximo 80 caracteres.').optional(),

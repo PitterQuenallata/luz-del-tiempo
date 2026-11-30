@@ -211,6 +211,7 @@ const Resumen: React.FC<{ estacion: ApiEmisora; cambiarPestana: (p: Pestana) => 
   });
   const activas = (playlists.data ?? []).filter((p) => p.activa);
   const audiosActivos = activas.reduce((n, p) => n + p.trackIds.length, 0);
+  const programas = useProgramas(estacion.tieneProgramacion ? estacion.id : null);
   const t = transmision.data?.transmision;
   const vivo = (transmision.data?.radio as { status?: EstadoVivo } | null)?.status;
   const sonando = ahora.data?.ahora ?? null;
@@ -243,6 +244,18 @@ const Resumen: React.FC<{ estacion: ApiEmisora; cambiarPestana: (p: Pestana) => 
     : enAire ? { texto: 'En ejecución', variante: 'success' as const }
     : { texto: 'Sin señal', variante: 'warning' as const };
 
+  // Mini-resumen de Programación: lo que suena ahora y lo que sigue hoy
+  const ahoraLocal = new Date();
+  const minAhora = ahoraLocal.getHours() * 60 + ahoraLocal.getMinutes();
+  const aMin = (hhmm: string) => { const [h, m] = hhmm.split(':').map(Number); return h * 60 + m; };
+  const franjasHoy = (programas.data ?? [])
+    .flatMap((p) => p.franjas.map((f) => ({ ...f, nombre: p.name })))
+    .filter((f) => f.dayOfWeek === ahoraLocal.getDay())
+    .sort((a, b) => aMin(a.startTime) - aMin(b.startTime));
+  const programaActual = franjasHoy.find((f) => aMin(f.startTime) <= minAhora && minAhora < aMin(f.endTime)) ?? null;
+  const programaProximo = franjasHoy.find((f) => aMin(f.startTime) > minAhora) ?? null;
+  const enlaceOyentes = t?.hlsUrl ?? t?.streamUrl ?? null;
+
   return (
     <div className="space-y-6">
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
@@ -252,7 +265,8 @@ const Resumen: React.FC<{ estacion: ApiEmisora; cambiarPestana: (p: Pestana) => 
         <Metrica etiqueta="Audios en listas" valor={audiosActivos} detalle={`${(pistas.data?.archivoEmisora.length ?? 0) + (pistas.data?.pistas.length ?? 0)} audios en total`} />
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-2">
+      {/* Lo más importante primero: lo que suena; a la derecha, un resumen de cada sección */}
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
         <Card className="border-border">
           <CardHeader className="flex-row flex-wrap items-center justify-between gap-3 space-y-0">
             <CardTitle className="flex items-center gap-2 text-sm font-semibold"><Headphones className="h-4 w-4" /> Al aire ahora</CardTitle>
@@ -684,7 +698,7 @@ const TransmisionContenido: React.FC<{ estacion: ApiEmisora; admin: boolean; edi
     <div className="space-y-6">
       <Seccion titulo="Control" descripcion="Encender o apagar la estación, escucharla y copiar el enlace para los oyentes.">
         <EstacionControles emisora={estacion} transmision={t} />
-        <p className="text-xs text-muted-foreground">Límite de esta estación: <span className="font-medium text-foreground">{t.maxListeners}</span> oyentes a la vez (se cambia abajo, en «Máximo de oyentes»). Cada estación tiene su propio servidor de audio.</p>
+        <p className="text-xs text-muted-foreground">Límite de esta estación: <span className="font-medium text-foreground">{t.maxListeners === 0 ? 'sin límite' : `${t.maxListeners} oyentes a la vez`}</span> (se cambia abajo, en «Máximo de oyentes»). Cada estación tiene su propio servidor de audio.</p>
         {servicio.data && !servicio.data.encendida && (
           <p className="text-xs text-amber-500">La radio completa está apagada: ninguna estación suena hasta volver a encenderla.</p>
         )}

@@ -37,7 +37,9 @@ export function useFormularioTransmision(emisora: ApiEmisora, transmision: ApiTr
   const [calidadBaja, setCalidadBaja] = useState(transmision.calidadBajaKbps ?? 24);
   const [autodj, setAutodj] = useState(transmision.autodjEnabled);
   const [nombreSalida, setNombreSalida] = useState(transmision.streamName ?? '');
-  const [maxOyentes, setMaxOyentes] = useState(String(transmision.maxListeners ?? 100));
+  // 0 en la base = sin límite. Al quitar el interruptor se vuelve al número que había (o 100)
+  const [maxOyentes, setMaxOyentes] = useState(String(transmision.maxListeners || 100));
+  const [sinLimite, setSinLimite] = useState(transmision.maxListeners === 0);
   const [error, setError] = useState<string | null>(null);
   // La contraseña nueva se muestra una sola vez, después de guardar
   const [recien, setRecien] = useState<{ clave: string | null; mount: string } | null>(null);
@@ -57,7 +59,7 @@ export function useFormularioTransmision(emisora: ApiEmisora, transmision: ApiTr
       calidadBaja: Number(calidadBaja),
       autodjEnabled: autodj,
       streamName: nombreSalida.trim(),
-      maxListeners: Number(maxOyentes),
+      maxListeners: sinLimite ? 0 : Number(maxOyentes),
     });
     if (!parsed.success) {
       setError(parsed.error.issues[0]?.message ?? 'Revisa los datos.');
@@ -77,7 +79,7 @@ export function useFormularioTransmision(emisora: ApiEmisora, transmision: ApiTr
   const puedeEnviar = mount.trim().length > 1 && (Boolean(transmision.livePasswordConfigurada) || clave.length >= 8);
 
   return {
-    campos: { mount, setMount, clave, setClave, bitrate, setBitrate, calidadBaja, setCalidadBaja, autodj, setAutodj, nombreSalida, setNombreSalida, maxOyentes, setMaxOyentes },
+    campos: { mount, setMount, clave, setClave, bitrate, setBitrate, calidadBaja, setCalidadBaja, autodj, setAutodj, nombreSalida, setNombreSalida, maxOyentes, setMaxOyentes, sinLimite, setSinLimite },
     enviar,
     error,
     recien,
@@ -115,7 +117,8 @@ export const CamposTransmision: React.FC<{
   transmision: ApiTransmision;
   f: ReturnType<typeof useFormularioTransmision>['campos'];
 }> = ({ emisora, transmision, f }) => {
-  const oyentes = Number(f.maxOyentes) || 0;
+  // Sin límite: el consumo se calcula con el tope del servidor
+  const oyentes = f.sinLimite ? transmision.limiteServidorOyentes ?? 500 : Number(f.maxOyentes) || 0;
   return (
   <div className="space-y-6">
     <div className="grid gap-5 sm:grid-cols-2">
@@ -156,10 +159,18 @@ export const CamposTransmision: React.FC<{
         </p>
       </div>
       <div>
-        <EtiquetaCampo htmlFor="tr-oyentes">Máximo de oyentes a la vez</EtiquetaCampo>
-        <Input id="tr-oyentes" type="number" inputMode="numeric" min={1} max={2000} value={f.maxOyentes} onChange={(e) => f.setMaxOyentes(e.target.value)} className="text-xs" />
+        <div className="flex items-center justify-between gap-3">
+          <EtiquetaCampo htmlFor="tr-oyentes">Máximo de oyentes a la vez</EtiquetaCampo>
+          <label htmlFor="tr-sin-limite" className="flex cursor-pointer items-center gap-2 text-[11px] text-muted-foreground">
+            Sin límite
+            <Switch id="tr-sin-limite" checked={f.sinLimite} onCheckedChange={f.setSinLimite} />
+          </label>
+        </div>
+        <Input id="tr-oyentes" type="number" inputMode="numeric" min={1} max={2000} value={f.sinLimite ? '' : f.maxOyentes} placeholder={f.sinLimite ? 'Sin límite' : undefined} disabled={f.sinLimite} onChange={(e) => f.setMaxOyentes(e.target.value)} className="text-xs" />
         <p className="mt-1.5 text-[11px] text-muted-foreground">
-          Cuando se llena, los nuevos oyentes del stream MP3 no pueden entrar hasta que alguien salga. Cambiarlo no corta a nadie.
+          {f.sinLimite
+            ? `Entran todos los oyentes que el servidor aguante (tope de seguridad: ${transmision.limiteServidorOyentes ?? 500} por estación).`
+            : 'Cuando se llena, los nuevos oyentes del stream MP3 no pueden entrar hasta que alguien salga. Cambiarlo no corta a nadie.'}
         </p>
       </div>
     </div>

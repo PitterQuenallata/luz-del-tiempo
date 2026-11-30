@@ -480,7 +480,7 @@ export const stations = pgTable('stations', {
   tieneProgramacion: boolean('tiene_programacion').notNull().default(true),
   // Calidad baja del HLS (kbps): la que escucha quien tiene señal lenta o datos móviles
   calidadBajaKbps: integer('calidad_baja_kbps').notNull().default(24),
-  maxListeners: integer('max_listeners').notNull().default(100),
+  maxListeners: integer('max_listeners').notNull().default(100), // 0 = sin límite (solo el tope del servidor)
   storageQuotaMb: integer('storage_quota_mb').notNull().default(5120),
   // Qué suena en las franjas sin programa: música, historias, ambas o nada (configurable por emisora)
   // Interruptor de la emisora («al aire» / «apagada»). Con la radio completa apagada, no suena aunque esté en true.

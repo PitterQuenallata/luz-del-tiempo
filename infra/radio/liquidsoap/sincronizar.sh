@@ -127,19 +127,24 @@ while :; do
     mkdir -p "$RUN/icecast-$slug" "$RUN/cache/$slug" "$LOG/icecast-$slug"
     # Oyentes de la emisora (por defecto 100), con ICECAST_MAX_CLIENTS como tope de seguridad
     max=$(awk -v s="$slug" '$1==s && $2 ~ /^[0-9]+$/ {print $2}' "$OYENTES" 2>/dev/null)
-    max=${max:-100}
+    max=${max:-100}   # 0 = sin límite
     mount=$(awk -v s="$slug" '$1==s && $3 ~ /^\/[a-z0-9-]+$/ {print $3}' "$OYENTES" 2>/dev/null)
     mount=${mount:-/$slug}
     tope=${ICECAST_MAX_CLIENTS:-500}
-    [ "$max" -gt "$tope" ] && max=$tope
-    [ "$max" -lt 1 ] && max=1
+    if [ "$max" -eq 0 ]; then
+      # Sin límite: Icecast usa -1 en el mount; solo queda el tope de seguridad del servidor
+      oyentes_mount=-1; clientes=$((tope + 10))
+    else
+      [ "$max" -gt "$tope" ] && max=$tope
+      oyentes_mount=$max; clientes=$((max + 10))
+    fi
     xml="$RUN/icecast-$slug/icecast.xml"
     ICECAST_SOURCE_PASSWORD="$(clave_fuente "$slug")" ICE_PORT="$puerto" ICE_LOGDIR="$LOG/icecast-$slug" \
-      ICE_MAX_OYENTES="$max" ICE_MOUNT="$mount" ICE_CLIENTES="$((max + 10))" envsubst < "$PLANTILLA" > "$xml.nuevo"
+      ICE_MAX_OYENTES="$oyentes_mount" ICE_MOUNT="$mount" ICE_CLIENTES="$clientes" envsubst < "$PLANTILLA" > "$xml.nuevo"
     if [ -f "$xml" ] && ! cmp -s "$xml.nuevo" "$xml"; then
       mv "$xml.nuevo" "$xml"
       # Icecast relee su configuración con SIGHUP: los oyentes conectados y la fuente siguen
-      ctl signal HUP "$slug:icecast-$slug" >/dev/null 2>&1 && log "emisora $slug: máximo de $max oyentes (Icecast recargado, sin cortar)"
+      ctl signal HUP "$slug:icecast-$slug" >/dev/null 2>&1 && log "emisora $slug: máximo de oyentes $oyentes_mount (-1 = sin límite; Icecast recargado, sin cortar)"
     else
       mv "$xml.nuevo" "$xml"
     fi

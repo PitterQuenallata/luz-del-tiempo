@@ -13,7 +13,8 @@ export const estacionEntradaSchema = z.object({
   livePassword: z.string().min(8).max(128),
   autodj: z.boolean().default(true),
   enabled: z.boolean().default(true),
-  maxListeners: z.number().int().min(1).max(2000).default(100),
+  /** Oyentes a la vez de la estación; 0 = sin límite (solo el tope del servidor) */
+  maxListeners: z.number().int().min(0).max(2000).default(100),
   storageQuotaMb: z.number().int().min(1).max(10240).default(5120),
   /** Calidad baja del HLS (señal lenta o datos móviles) */
   calidadBaja: z.number().int().min(16).max(128).default(24),
