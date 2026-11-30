@@ -8,7 +8,8 @@ import { enlaceDe, type Calidad, type Station } from '@/lib/types';
  * - sigue sonando al cambiar de pestaña, con la pantalla bloqueada y con la app en segundo plano;
  * - muestra los controles del sistema (notificación de Android y pantalla de bloqueo de iOS/Android)
  *   con la emisora y el programa;
- * - la radio es en vivo: «Detener» corta, y al volver a escuchar se reconecta al directo (no queda atrasada).
+ * - la radio es en vivo: no hay pausa. «Detener» corta, y al volver a escuchar se reconecta al directo
+ *   (no queda atrasada). El botón de pausa que dibuja el sistema en la notificación también detiene.
  */
 
 type Info = { programa: string | null; conductor: string | null };
@@ -102,6 +103,16 @@ export function RadioProvider({ children }: { children: ReactNode }) {
     [activa, emisora, reproductor],
   );
 
+  // La radio es en vivo: no hay pausa. Si se pausa desde fuera de la app (botón de la notificación o de la
+  // pantalla de bloqueo, una llamada, otro audio), cuenta como Detener: corta y quita la notificación.
+  // Al volver a escuchar desde la app se reconecta al directo (no queda atrasada).
+  const sonabaAntes = useRef(false);
+  useEffect(() => {
+    const ahora = estado.playing;
+    if (activa && sonabaAntes.current && !ahora && estado.isLoaded && !estado.isBuffering) detener();
+    sonabaAntes.current = ahora;
+  }, [activa, estado.playing, estado.isLoaded, estado.isBuffering, detener]);
+
   // Programa nuevo: se actualiza lo que muestra la notificación
   useEffect(() => {
     if (!emisora || !enControles.current) return;
@@ -119,7 +130,6 @@ export function RadioProvider({ children }: { children: ReactNode }) {
   const valor = useMemo<Radio>(
     () => ({
       emisora,
-      // Pausado desde la notificación o por una llamada: cuenta como detenido
       sonando: activa && estado.playing,
       cargando: activa && !estado.playing && (estado.isBuffering || !estado.isLoaded),
       calidad,
