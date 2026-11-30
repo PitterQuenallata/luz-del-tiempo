@@ -66,7 +66,12 @@ const AuthCardFullscreenPage = withSuspense(lazy(() => import('../../modules/aut
 const NewPasswordPage = withSuspense(lazy(() => import('../../modules/auth/pages/new-password-page').then((m) => ({ default: m.NewPasswordPage }))));
 const SitioPage = withSuspense(lazy(() => import('../../modules/sitio/pages/sitio-page').then((m) => ({ default: m.SitioPage }))));
 const EmisorasPage = withSuspense(lazy(() => import('../../modules/radio/pages/emisoras-page').then((m) => ({ default: m.EmisorasPage }))));
-const ConfiguracionRadioPage = withSuspense(lazy(() => import('../../modules/radio/pages/configuracion-radio-page').then((m) => ({ default: m.ConfiguracionRadioPage }))));
+const ServidorRadioPage = withSuspense(lazy(() => import('../../modules/radio/pages/servidor-radio-page').then((m) => ({ default: m.ServidorRadioPage }))));
+// Ruta antigua (#/configuracion-radio): lleva a la nueva para no romper enlaces guardados
+const RedirigirServidorRadio: React.FC = () => {
+  React.useEffect(() => { window.location.replace('#/servidor-radio'); }, []);
+  return null;
+};
 const ArchivosPage = withSuspense(lazy(() => import('../../modules/radio/pages/archivos-page').then((m) => ({ default: m.ArchivosPage }))));
 const EstacionPage = withSuspense(lazy(() => import('../../modules/radio/pages/estacion-page').then((m) => ({ default: m.EstacionPage }))));
 const PlaylistEditorPage = withSuspense(lazy(() => import('../../modules/radio/pages/playlist-editor-page').then((m) => ({ default: m.PlaylistEditorPage }))));
@@ -225,7 +230,8 @@ const rutasGestion = [
   { path: '/estacion/$id', component: EstacionPage, permiso: RADIO_ACCESO },
   { path: '/playlists/nueva', component: PlaylistEditorPage, permiso: RADIO_ACCESO },
   { path: '/playlists/$id', component: PlaylistEditorPage, permiso: RADIO_ACCESO },
-  { path: '/configuracion-radio', component: ConfiguracionRadioPage, permiso: RADIO_ACCESO },
+  { path: '/servidor-radio', component: ServidorRadioPage, permiso: RADIO_ACCESO },
+  { path: '/configuracion-radio', component: RedirigirServidorRadio, permiso: RADIO_ACCESO },
   { path: '/emisoras/nueva', component: paginaEdicion('RadioEdicionPage'), permiso: 'estaciones:todas' },
   { path: '/emisoras/$id', component: paginaEdicion('RadioEdicionPage'), permiso: 'estaciones:todas' },
   { path: '/estaciones/nueva', component: paginaEdicion('EstacionEdicionPage'), permiso: 'estaciones:todas' },

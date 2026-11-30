@@ -31,7 +31,7 @@ export const navItems: NavItem[] = [
   { id: 'emisoras', title: 'Emisoras y estaciones', path: '/emisoras', icon: Radio, category: 'radio', permiso: ['estaciones:todas', 'estacion:propia'] },
   { id: 'archivos', title: 'Medios', path: '/archivos', icon: FolderOpen, category: 'radio', permiso: ['estaciones:todas', 'estacion:propia'] },
   { id: 'informes', title: 'Informes', path: '/informes', icon: BarChart3, category: 'radio', permiso: 'estaciones:todas' },
-  { id: 'configuracion-radio', title: 'Servidor de radio', path: '/configuracion-radio', icon: Settings2, category: 'radio', permiso: ['estaciones:todas', 'estacion:propia'] },
+  { id: 'servidor-radio', title: 'Servidor de radio', path: '/servidor-radio', icon: Settings2, category: 'radio', permiso: ['estaciones:todas', 'estacion:propia'] },
   { id: 'usuarios', title: 'Usuarios y roles', path: '/usuarios', icon: Users, category: 'administracion', permiso: 'usuarios:gestionar' },
   { id: 'pagos', title: 'Pagos', path: '/pagos', icon: HandCoins, category: 'administracion', permiso: 'pagos:gestionar' },
   { id: 'notificaciones', title: 'Notificaciones', path: '/notificaciones', icon: Bell, category: 'administracion', permiso: 'contenido:editar' },
