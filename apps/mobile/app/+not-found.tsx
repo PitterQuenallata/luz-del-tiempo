@@ -1,9 +1,11 @@
+import { useEstilos } from '@/lib/tema';
 import { Link, Stack } from 'expo-router';
 import { StyleSheet, Text, View } from 'react-native';
 
-import { colores } from '@/lib/theme';
+import { type Paleta } from '@/lib/theme';
 
 export default function NoEncontradaScreen() {
+  const styles = useEstilos(hacerStyles);
   return (
     <>
       <Stack.Screen options={{ title: 'No encontrada' }} />
@@ -17,7 +19,8 @@ export default function NoEncontradaScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const hacerStyles = (colores: Paleta) =>
+  StyleSheet.create({
   contenedor: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 20, backgroundColor: colores.noche900 },
   titulo: { fontSize: 20, fontWeight: 'bold', color: colores.niebla100 },
   enlace: { marginTop: 15, paddingVertical: 15 },

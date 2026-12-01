@@ -1,3 +1,4 @@
+import { useColores, useEstilos } from '@/lib/tema';
 import { Ionicons } from '@expo/vector-icons';
 import { useQuery } from '@tanstack/react-query';
 import { router, useLocalSearchParams } from 'expo-router';
@@ -9,11 +10,13 @@ import { Reproductor } from '@/components/Reproductor';
 import { Cuerpo, Etiqueta, Titulo } from '@/components/ui/Tipo';
 import { api } from '@/lib/api';
 import { useRadio } from '@/lib/radio';
-import { colores, fuentes, radios } from '@/lib/theme';
+import { fuentes, radios, type Paleta } from '@/lib/theme';
 import { alturaBarra } from '@/components/BarraNavegacion';
 
 /** Radio: la emisora que suena, las emisoras y la programación de hoy. */
 export default function RadioScreen() {
+  const colores = useColores();
+  const styles = useEstilos(hacerStyles);
   const radio = useRadio();
   // Cada 15 s: lo que suena cambia con cada audio (título y artista)
   const emisoras = useQuery({ queryKey: ['stations'], queryFn: api.stations, refetchInterval: 15_000 });
@@ -83,7 +86,7 @@ export default function RadioScreen() {
                     )}
                     {suena ? (
                       <View style={styles.sonandoMarca}>
-                        <Ionicons name="volume-high" size={12} color={colores.noche900} />
+                        <Ionicons name="volume-high" size={12} color={colores.sobreOro} />
                         <Text style={styles.sonandoTexto}>Sonando</Text>
                       </View>
                     ) : null}
@@ -130,7 +133,8 @@ export default function RadioScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const hacerStyles = (colores: Paleta) =>
+  StyleSheet.create({
   contenido: { padding: 16, gap: 28, paddingBottom: alturaBarra },
   bloque: { gap: 12 },
   cabecera: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: 12 },
@@ -162,7 +166,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 8,
     paddingVertical: 3,
   },
-  sonandoTexto: { color: colores.noche900, fontFamily: fuentes.cuerpoFuerte, fontSize: 11 },
+  sonandoTexto: { color: colores.sobreOro, fontFamily: fuentes.cuerpoFuerte, fontSize: 11 },
   emisoraTextos: { padding: 10, gap: 2 },
   emisoraNombre: { color: colores.niebla100, fontFamily: fuentes.cuerpoFuerte, fontSize: 14 },
   emisoraGenero: { color: colores.niebla400, fontFamily: fuentes.cuerpo, fontSize: 12 },

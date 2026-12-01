@@ -1,10 +1,12 @@
+import { useColores } from '@/lib/tema';
 import { Stack } from 'expo-router';
 
 import { Encabezado } from '@/components/Encabezado';
-import { colores } from '@/lib/theme';
+
 
 /** Áreas: la lista y, desde ella, la página de cada área (con su botón de regreso). */
 export default function AreasLayout() {
+  const colores = useColores();
   return (
     <Stack
       screenOptions={{

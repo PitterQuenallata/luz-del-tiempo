@@ -1,3 +1,4 @@
+import { useEstilos } from '@/lib/tema';
 import { useQuery } from '@tanstack/react-query';
 import { Stack, useLocalSearchParams } from 'expo-router';
 import { Image, ScrollView, StyleSheet, Text, View } from 'react-native';
@@ -7,12 +8,13 @@ import { BotonCompartir } from '@/components/Compartir';
 import { EstadoLista } from '@/components/EstadoLista';
 import { Cuerpo, Etiqueta, Titulo } from '@/components/ui/Tipo';
 import { api } from '@/lib/api';
-import { colores, fuentes, radios } from '@/lib/theme';
+import { fuentes, radios, type Paleta } from '@/lib/theme';
 
 const minutosLectura = (parrafos: string[]) => Math.max(1, Math.round(parrafos.join(' ').split(/\s+/).length / 200));
 
 /** Una noticia completa (igual que /noticias/:slug en la web), con botón para compartir. */
 export default function NoticiaScreen() {
+  const styles = useEstilos(hacerStyles);
   const { slug = '' } = useLocalSearchParams<{ slug: string }>();
   const consulta = useQuery({ queryKey: ['post', slug], queryFn: () => api.post(slug) });
   const n = consulta.data;
@@ -57,7 +59,8 @@ export default function NoticiaScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const hacerStyles = (colores: Paleta) =>
+  StyleSheet.create({
   pantalla: { padding: 16, gap: 12, paddingBottom: alturaBarra + 16 },
   portada: { width: '100%', height: 210, borderRadius: radios.tarjeta },
   titulo: { fontSize: 26, lineHeight: 31 },

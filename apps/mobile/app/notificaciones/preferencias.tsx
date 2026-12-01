@@ -1,12 +1,15 @@
+import { useColores, useEstilos } from '@/lib/tema';
 import { Stack } from 'expo-router';
 import { ActivityIndicator, StyleSheet, Switch, Text, View } from 'react-native';
 import { useState } from 'react';
 
 import { TIPOS, type TipoAviso, useAvisos, useGuardarTipos } from '@/lib/notificaciones';
-import { colores } from '@/lib/theme';
+import { type Paleta } from '@/lib/theme';
 
 /** Qué tipos de aviso quiere recibir este teléfono. */
 export default function Preferencias() {
+  const colores = useColores();
+  const styles = useEstilos(hacerStyles);
   const avisos = useAvisos();
   const guardar = useGuardarTipos();
   const [elegidos, setElegidos] = useState<TipoAviso[] | null>(null);
@@ -45,7 +48,8 @@ export default function Preferencias() {
   );
 }
 
-const styles = StyleSheet.create({
+const hacerStyles = (colores: Paleta) =>
+  StyleSheet.create({
   fondo: { flex: 1, backgroundColor: colores.noche900, padding: 16, gap: 14 },
   fila: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
   textos: { flex: 1, gap: 2 },

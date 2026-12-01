@@ -1,3 +1,4 @@
+import { useColores, useEstilos } from '@/lib/tema';
 import { Ionicons } from '@expo/vector-icons';
 import * as Clipboard from 'expo-clipboard';
 import { useQuery } from '@tanstack/react-query';
@@ -9,11 +10,13 @@ import { EstadoLista } from '@/components/EstadoLista';
 import { Tarjeta } from '@/components/ui/Tarjeta';
 import { Cuerpo, Etiqueta, Titulo } from '@/components/ui/Tipo';
 import { api } from '@/lib/api';
-import { colores, fuentes, radios } from '@/lib/theme';
+import { fuentes, radios, type Paleta } from '@/lib/theme';
 import type { DonationMethod } from '@/lib/types';
 
 /** Donar: formas de donación y en qué se usa. Todo viene de la API. */
 export default function DonarScreen() {
+  const colores = useColores();
+  const styles = useEstilos(hacerStyles);
   const metodos = useQuery({ queryKey: ['donation-methods'], queryFn: api.donationMethods });
   const necesidades = useQuery({ queryKey: ['donation-needs'], queryFn: api.needs });
 
@@ -48,6 +51,7 @@ export default function DonarScreen() {
 }
 
 function MetodoDonacion({ metodo }: { metodo: DonationMethod }) {
+  const styles = useEstilos(hacerStyles);
   const [copiado, setCopiado] = useState(false);
   const [verQr, setVerQr] = useState(false);
   const esQr = metodo.id === 'qr';
@@ -100,13 +104,15 @@ function BotonAccion({
   etiqueta: string;
   onPress: () => void;
 }) {
+  const colores = useColores();
+  const styles = useEstilos(hacerStyles);
   return (
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
       accessibilityLabel={etiqueta}
       style={({ pressed }) => [styles.boton, pressed && { opacity: 0.8 }]}>
-      <Ionicons name={icono} size={18} color={colores.noche900} />
+      <Ionicons name={icono} size={18} color={colores.sobreOro} />
       <Text style={styles.botonTexto}>{texto}</Text>
     </Pressable>
   );
@@ -114,6 +120,8 @@ function BotonAccion({
 
 /** Diálogo modal con el QR para donar desde el banco. */
 function DialogoQr({ visible, onCerrar }: { visible: boolean; onCerrar: () => void }) {
+  const colores = useColores();
+  const styles = useEstilos(hacerStyles);
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onCerrar}>
       <View style={styles.velo}>
@@ -139,7 +147,8 @@ function DialogoQr({ visible, onCerrar }: { visible: boolean; onCerrar: () => vo
   );
 }
 
-const styles = StyleSheet.create({
+const hacerStyles = (colores: Paleta) =>
+  StyleSheet.create({
   contenido: { padding: 16, gap: 16, paddingBottom: alturaBarra },
   bloque: { gap: 10 },
   tituloNecesidad: { fontSize: 17 },
@@ -154,7 +163,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: 8,
   },
-  botonTexto: { color: colores.noche900, fontFamily: fuentes.cuerpoFuerte, fontSize: 15 },
+  botonTexto: { color: colores.sobreOro, fontFamily: fuentes.cuerpoFuerte, fontSize: 15 },
   velo: { flex: 1, backgroundColor: 'rgba(7, 13, 26, 0.75)', alignItems: 'center', justifyContent: 'center', padding: 20 },
   dialogo: {
     width: '100%',

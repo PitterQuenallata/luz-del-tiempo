@@ -1,3 +1,4 @@
+import { useEstilos } from '@/lib/tema';
 import { useQuery } from '@tanstack/react-query';
 import { Image, ScrollView, StyleSheet, Text, View } from 'react-native';
 
@@ -6,9 +7,10 @@ import { EstadoLista } from '@/components/EstadoLista';
 import { Tarjeta } from '@/components/ui/Tarjeta';
 import { Cuerpo, Etiqueta } from '@/components/ui/Tipo';
 import { api } from '@/lib/api';
-import { colores, fuentes } from '@/lib/theme';
+import { fuentes, type Paleta } from '@/lib/theme';
 
 export default function QuienesSomosScreen() {
+  const styles = useEstilos(hacerStyles);
   const personas = useQuery({ queryKey: ['people'], queryFn: api.people });
 
   if (!personas.data) {
@@ -33,7 +35,8 @@ export default function QuienesSomosScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const hacerStyles = (colores: Paleta) =>
+  StyleSheet.create({
   contenido: { padding: 16, gap: 14, paddingBottom: alturaBarra },
   persona: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   foto: { width: 56, height: 56, borderRadius: 28, backgroundColor: colores.noche700 },

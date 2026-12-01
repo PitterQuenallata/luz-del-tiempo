@@ -1,3 +1,4 @@
+import { useColores, useEstilos } from '@/lib/tema';
 import { useQuery } from '@tanstack/react-query';
 import { Stack, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
@@ -7,12 +8,14 @@ import { alturaBarra } from '@/components/BarraNavegacion';
 import { Chips } from '@/components/ui/Chips';
 import { Cuerpo, Etiqueta } from '@/components/ui/Tipo';
 import { api } from '@/lib/api';
-import { colores, fuentes, radios } from '@/lib/theme';
+import { fuentes, radios, type Paleta } from '@/lib/theme';
 
 const DIAS = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
 
 /** Programación de la semana (igual que /programacion en la web): un día a la vez, hoy primero. */
 export default function ProgramacionScreen() {
+  const colores = useColores();
+  const styles = useEstilos(hacerStyles);
   const { dia: diaParam } = useLocalSearchParams<{ dia?: string }>();
   const hoy = new Date().getDay();
   const inicial = diaParam !== undefined && /^[0-6]$/.test(diaParam) ? Number(diaParam) : hoy;
@@ -58,7 +61,8 @@ export default function ProgramacionScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const hacerStyles = (colores: Paleta) =>
+  StyleSheet.create({
   pantalla: { padding: 16, gap: 12, paddingBottom: alturaBarra + 16 },
   dia: { color: colores.niebla100, fontFamily: fuentes.tituloFuerte, fontSize: 22, marginTop: 4 },
   programa: {

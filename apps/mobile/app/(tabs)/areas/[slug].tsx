@@ -1,3 +1,4 @@
+import { useColores, useEstilos } from '@/lib/tema';
 import { Ionicons } from '@expo/vector-icons';
 import { useQuery } from '@tanstack/react-query';
 import { Stack, router, useLocalSearchParams } from 'expo-router';
@@ -8,10 +9,12 @@ import { EstadoLista } from '@/components/EstadoLista';
 import { Tarjeta } from '@/components/ui/Tarjeta';
 import { Cuerpo, Etiqueta, Titulo } from '@/components/ui/Tipo';
 import { api, enlaceYoutube, miniaturaYoutube } from '@/lib/api';
-import { colores, fuentes, radios } from '@/lib/theme';
+import { fuentes, radios, type Paleta } from '@/lib/theme';
 
 /** Página de un área: su resumen, contacto, emisora, videos, actividades y noticias. */
 export default function AreaScreen() {
+  const colores = useColores();
+  const styles = useEstilos(hacerStyles);
   const { slug } = useLocalSearchParams<{ slug: string }>();
   const areas = useQuery({ queryKey: ['areas'], queryFn: api.areas });
   const emisoras = useQuery({ queryKey: ['stations'], queryFn: api.stations });
@@ -52,7 +55,7 @@ export default function AreaScreen() {
           accessibilityRole="button"
           accessibilityLabel={`Escribir al área de ${area.name} por WhatsApp`}
           style={({ pressed }) => [styles.boton, pressed && { opacity: 0.85 }]}>
-          <Ionicons name="logo-whatsapp" size={18} color={colores.noche900} />
+          <Ionicons name="logo-whatsapp" size={18} color={colores.sobreOro} />
           <Text style={styles.botonTexto}>Escribir por WhatsApp</Text>
         </Pressable>
       ) : null}
@@ -110,7 +113,8 @@ export default function AreaScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const hacerStyles = (colores: Paleta) =>
+  StyleSheet.create({
   contenido: { padding: 16, gap: 18, paddingBottom: alturaBarra },
   portada: { width: '100%', height: 180, borderRadius: radios.tarjeta },
   nombre: { fontSize: 28 },
@@ -125,7 +129,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: 8,
   },
-  botonTexto: { color: colores.noche900, fontFamily: fuentes.cuerpoFuerte, fontSize: 15 },
+  botonTexto: { color: colores.sobreOro, fontFamily: fuentes.cuerpoFuerte, fontSize: 15 },
   enlace: { color: colores.oro400, fontFamily: fuentes.cuerpoMedio, fontSize: 14 },
   miniatura: { width: '100%', aspectRatio: 16 / 9 },
   pie: { padding: 12 },

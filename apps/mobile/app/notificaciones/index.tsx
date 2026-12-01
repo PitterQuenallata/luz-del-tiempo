@@ -1,10 +1,11 @@
+import { useColores, useEstilos } from '@/lib/tema';
 import { Ionicons } from '@expo/vector-icons';
 import { router, Stack } from 'expo-router';
 import { useEffect } from 'react';
 import { Alert, FlatList, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
 
 import { type Aviso, TIPOS, useAvisos, useMarcarLeidas, useVaciarAvisos } from '@/lib/notificaciones';
-import { colores } from '@/lib/theme';
+import { type Paleta } from '@/lib/theme';
 import { abrirEnlace } from '@/lib/enlaces';
 
 const fecha = (iso: string) => new Date(iso).toLocaleString('es', { dateStyle: 'medium', timeStyle: 'short' });
@@ -12,6 +13,8 @@ const etiqueta = (tipo: Aviso['tipo']) => TIPOS.find((t) => t.valor === tipo)?.t
 
 /** Centro de notificaciones: todos los avisos de los tipos que elegiste, leer y vaciar. */
 export default function Notificaciones() {
+  const colores = useColores();
+  const styles = useEstilos(hacerStyles);
   const avisos = useAvisos();
   const marcar = useMarcarLeidas();
   const vaciar = useVaciarAvisos();
@@ -80,7 +83,8 @@ export default function Notificaciones() {
   );
 }
 
-const styles = StyleSheet.create({
+const hacerStyles = (colores: Paleta) =>
+  StyleSheet.create({
   fondo: { flex: 1, backgroundColor: colores.noche900 },
   lista: { padding: 16, gap: 12 },
   vacio: { flexGrow: 1 },

@@ -1,14 +1,17 @@
+import { useColores, useEstilos } from '@/lib/tema';
 import { Ionicons } from '@expo/vector-icons';
 import { ActivityIndicator, Image, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { useRadio } from '@/lib/radio';
-import { colores, fuentes } from '@/lib/theme';
+import { fuentes, type Paleta } from '@/lib/theme';
 
 /**
  * Mini reproductor sobre la barra de abajo: aparece mientras suena la radio y estás en otra pestaña.
  * Tocarlo abre Radio; el botón detiene.
  */
 export function MiniReproductor({ onAbrir }: { onAbrir: () => void }) {
+  const colores = useColores();
+  const styles = useEstilos(hacerStyles);
   const radio = useRadio();
   const e = radio.emisora;
   if (!e || !(radio.sonando || radio.cargando)) return null;
@@ -31,13 +34,14 @@ export function MiniReproductor({ onAbrir }: { onAbrir: () => void }) {
         {radio.info.programa ? <Text style={styles.sub} numberOfLines={1}>{e.name}</Text> : null}
       </View>
       <Pressable onPress={radio.detener} hitSlop={10} accessibilityRole="button" accessibilityLabel="Detener la radio" style={styles.boton}>
-        {radio.cargando ? <ActivityIndicator size="small" color={colores.noche900} /> : <Ionicons name="stop" size={18} color={colores.noche900} />}
+        {radio.cargando ? <ActivityIndicator size="small" color={colores.sobreOro} /> : <Ionicons name="stop" size={18} color={colores.sobreOro} />}
       </Pressable>
     </Pressable>
   );
 }
 
-const styles = StyleSheet.create({
+const hacerStyles = (colores: Paleta) =>
+  StyleSheet.create({
   mini: {
     flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 10, padding: 8, paddingRight: 10,
     borderRadius: 18, backgroundColor: colores.noche800, borderWidth: 1, borderColor: colores.borde,

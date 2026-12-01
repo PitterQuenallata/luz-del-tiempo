@@ -1,6 +1,7 @@
+import { useEstilos } from '@/lib/tema';
 import { Pressable, ScrollView, StyleSheet, Text } from 'react-native';
 
-import { colores, fuentes, radios } from '@/lib/theme';
+import { fuentes, radios, type Paleta } from '@/lib/theme';
 
 type Opcion = { id: string; titulo: string };
 
@@ -13,6 +14,7 @@ type Props = {
 
 /** Filtros en píldora, como los de la web (.chips). Una sola opción activa a la vez. */
 export function Chips({ opciones, valor, onCambiar, etiqueta }: Props) {
+  const styles = useEstilos(hacerStyles);
   return (
     <ScrollView
       horizontal
@@ -36,7 +38,8 @@ export function Chips({ opciones, valor, onCambiar, etiqueta }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+const hacerStyles = (colores: Paleta) =>
+  StyleSheet.create({
   fila: { gap: 8, paddingVertical: 4 },
   pildora: {
     paddingVertical: 8,
@@ -48,5 +51,5 @@ const styles = StyleSheet.create({
   },
   pildoraActiva: { backgroundColor: colores.oro500, borderColor: colores.oro500 },
   texto: { color: colores.niebla200, fontFamily: fuentes.cuerpoMedio, fontSize: 14 },
-  textoActivo: { color: colores.noche900, fontFamily: fuentes.cuerpoFuerte },
+  textoActivo: { color: colores.sobreOro, fontFamily: fuentes.cuerpoFuerte },
 });

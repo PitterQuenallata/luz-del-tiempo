@@ -1,6 +1,7 @@
+import { useColores, useEstilos } from '@/lib/tema';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { colores } from '@/lib/theme';
+import { type Paleta } from '@/lib/theme';
 
 type Props = {
   cargando: boolean;
@@ -12,6 +13,8 @@ type Props = {
 
 /** Estado de carga, error o lista vacía. Se muestra en lugar de la lista. */
 export function EstadoLista({ cargando, error, vacia, textoVacia, onReintentar }: Props) {
+  const colores = useColores();
+  const styles = useEstilos(hacerStyles);
   if (cargando) {
     return (
       <View style={styles.centro}>
@@ -39,7 +42,8 @@ export function EstadoLista({ cargando, error, vacia, textoVacia, onReintentar }
   return null;
 }
 
-const styles = StyleSheet.create({
+const hacerStyles = (colores: Paleta) =>
+  StyleSheet.create({
   centro: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24, gap: 16 },
   texto: { color: colores.niebla400, textAlign: 'center', fontSize: 15 },
   boton: { borderWidth: 1, borderColor: colores.oro500, borderRadius: 999, paddingVertical: 8, paddingHorizontal: 20 },

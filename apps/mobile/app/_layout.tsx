@@ -1,16 +1,18 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { Fraunces_600SemiBold, useFonts } from '@expo-google-fonts/fraunces';
-import { DarkTheme, router, Stack, ThemeProvider } from 'expo-router';
+import { DarkTheme, DefaultTheme, router, Stack, ThemeProvider } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
 import * as SplashScreen from 'expo-splash-screen';
 import * as Notifications from 'expo-notifications';
 import { useEffect, useState } from 'react';
 import 'react-native-reanimated';
 
-import { colores } from '@/lib/theme';
+
 import { ActualizacionApp } from '@/components/ActualizacionApp';
 import { registrarAvisosPush } from '@/lib/push';
 import { abrirEnlace } from '@/lib/enlaces';
 import { RadioProvider } from '@/lib/radio';
+import { TemaProvider, useTema } from '@/lib/tema';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { CLAVE_BIENVENIDA } from '@/lib/bienvenida';
 
@@ -23,15 +25,22 @@ export const unstable_settings = {
   anchor: '(tabs)',
 };
 
-// La app usa el tema oscuro de la marca (azul noche) en todas las pantallas.
-const tema = {
-  ...DarkTheme,
-  colors: { ...DarkTheme.colors, background: colores.noche900, card: colores.noche900, primary: colores.oro500 },
-};
-
 SplashScreen.preventAutoHideAsync();
 
+// Tema claro, oscuro o el del sistema (Más → Apariencia): lo elige cada persona
 export default function RootLayout() {
+  return (
+    <TemaProvider>
+      <Raiz />
+    </TemaProvider>
+  );
+}
+
+function Raiz() {
+  const { colores, esOscuro } = useTema();
+  // Navegación con los colores de la marca: fondo y barras de la paleta activa
+  const base = esOscuro ? DarkTheme : DefaultTheme;
+  const tema = { ...base, colors: { ...base.colors, background: colores.noche900, card: colores.noche900, text: colores.niebla100, border: colores.bordeSuave, primary: colores.oro500 } };
   const [clienteConsultas] = useState(
     () => new QueryClient({ defaultOptions: { queries: { retry: 1, staleTime: 60_000 } } }),
   );
@@ -87,6 +96,7 @@ export default function RootLayout() {
   return (
     <QueryClientProvider client={clienteConsultas}>
       <ThemeProvider value={tema}>
+        <StatusBar style={esOscuro ? 'light' : 'dark'} />
         <RadioProvider>
         <ActualizacionApp />
         <Stack

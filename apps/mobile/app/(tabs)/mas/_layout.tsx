@@ -1,9 +1,11 @@
+import { useColores } from '@/lib/tema';
 import { Stack } from 'expo-router';
 
-import { colores } from '@/lib/theme';
+
 
 /** Más: una página de menú y, desde ella, una página propia por sección. */
 export default function MasLayout() {
+  const colores = useColores();
   return (
     <Stack
       screenOptions={{
@@ -17,6 +19,7 @@ export default function MasLayout() {
       <Stack.Screen name="contacto" options={{ title: 'Contacto' }} />
       <Stack.Screen name="donar" options={{ title: 'Donar' }} />
       <Stack.Screen name="acerca" options={{ title: 'Acerca de la app' }} />
+      <Stack.Screen name="apariencia" options={{ title: 'Apariencia' }} />
     </Stack>
   );
 }

@@ -1,3 +1,4 @@
+import { useColores, useEstilos } from '@/lib/tema';
 import { Ionicons } from '@expo/vector-icons';
 import { useEffect } from 'react';
 import { ActivityIndicator, Image, Pressable, StyleSheet, Text, View } from 'react-native';
@@ -14,7 +15,7 @@ import Animated, {
 } from 'react-native-reanimated';
 
 import { BotonCompartir } from '@/components/Compartir';
-import { colores, fuentes } from '@/lib/theme';
+import { fuentes, type Paleta } from '@/lib/theme';
 import { useRadio } from '@/lib/radio';
 import { enlaceDe, type ScheduleItem, type Station } from '@/lib/types';
 
@@ -33,6 +34,8 @@ const BOTON = 168;
  * pantalla bloqueada. Sin enlace de audio, el botón queda deshabilitado.
  */
 export function Reproductor({ emisora, programaActual, enVivo, escucharAlAbrir }: Props & { escucharAlAbrir?: boolean }) {
+  const colores = useColores();
+  const styles = useEstilos(hacerStyles);
   const radio = useRadio();
   const { calidad } = radio;
   const conAudio = enlaceDe(emisora, calidad).length > 0;
@@ -111,12 +114,12 @@ export function Reproductor({ emisora, programaActual, enVivo, escucharAlAbrir }
           accessibilityLabel={etiquetaBoton}
           style={({ pressed }) => [styles.boton, !conAudio && styles.botonDeshabilitado, pressed && styles.botonPresionado]}>
           {cargando ? (
-            <ActivityIndicator size="large" color={colores.noche900} />
+            <ActivityIndicator size="large" color={colores.sobreOro} />
           ) : (
             <Ionicons
               name={!conAudio ? 'time-outline' : sonando ? 'stop' : 'play'}
               size={sonando ? 56 : 68}
-              color={conAudio ? colores.noche900 : colores.niebla400}
+              color={conAudio ? colores.sobreOro : colores.niebla400}
               // El triángulo de play se ve corrido a la izquierda: se compensa
               style={!sonando && conAudio ? { marginLeft: 8 } : undefined}
             />
@@ -207,6 +210,7 @@ function Ondas({ activas }: { activas: boolean }) {
 }
 
 function Onda({ valor }: { valor: SharedValue<number> }) {
+  const styles = useEstilos(hacerStyles);
   const estilo = useAnimatedStyle(() => ({
     opacity: valor.value === 0 ? 0 : 0.55 * (1 - valor.value),
     transform: [{ scale: 1 + valor.value * 0.65 }],
@@ -216,6 +220,7 @@ function Onda({ valor }: { valor: SharedValue<number> }) {
 
 /** Barras de ecualizador: se mueven mientras suena y quedan bajas cuando no. */
 function Ecualizador({ activo }: { activo: boolean }) {
+  const styles = useEstilos(hacerStyles);
   return (
     <View style={styles.ecualizador} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
       {[460, 320, 540, 380].map((duracion, i) => (
@@ -226,6 +231,7 @@ function Ecualizador({ activo }: { activo: boolean }) {
 }
 
 function Barra({ activo, duracion }: { activo: boolean; duracion: number }) {
+  const styles = useEstilos(hacerStyles);
   const alto = useSharedValue(0.25);
   useEffect(() => {
     if (activo) {
@@ -243,7 +249,8 @@ function Barra({ activo, duracion }: { activo: boolean; duracion: number }) {
   return <Animated.View style={[styles.barra, activo && styles.barraActiva, estilo]} />;
 }
 
-const styles = StyleSheet.create({
+const hacerStyles = (colores: Paleta) =>
+  StyleSheet.create({
   tarjeta: {
     borderRadius: 24,
     paddingHorizontal: 18,

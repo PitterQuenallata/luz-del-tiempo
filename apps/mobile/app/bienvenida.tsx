@@ -1,14 +1,15 @@
+import { useColores, useEstilos } from '@/lib/tema';
 import { Ionicons } from '@expo/vector-icons';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router, Stack } from 'expo-router';
-import React, { useRef, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import { FlatList, Image, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { CLAVE_BIENVENIDA } from '@/lib/bienvenida';
 import { registrarAvisosPush } from '@/lib/push';
-import { colores, fuentes, radios } from '@/lib/theme';
+import { fuentes, radios, type Paleta, oscuro } from '@/lib/theme';
 
 /**
  * Recorrido de bienvenida (una sola vez). Cada paso muestra una pieza real de la app
@@ -48,6 +49,8 @@ const PASOS: Paso[] = [
 ];
 
 export default function Bienvenida() {
+  const colores = useColores();
+  const styles = useEstilos(hacerStyles);
   const { width } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const [indice, setIndice] = useState(0);
@@ -124,7 +127,7 @@ export default function Bienvenida() {
           ) : (
             <Pressable onPress={() => ir(indice + 1)} style={({ pressed }) => [styles.boton, styles.botonFlex, pressed && styles.botonPresionado]} accessibilityRole="button">
               <Text style={styles.botonTexto}>Siguiente</Text>
-              <Ionicons name="arrow-forward" size={18} color={colores.noche900} />
+              <Ionicons name="arrow-forward" size={18} color={colores.sobreOro} />
             </Pressable>
           )}
         </View>
@@ -136,6 +139,7 @@ export default function Bienvenida() {
 // ---------- Ilustraciones: piezas de la app ----------
 
 function Portada() {
+  const ilus = useEstilos(hacerIlus);
   return (
     <View style={ilus.portada}>
       <View style={ilus.aro3} />
@@ -147,24 +151,29 @@ function Portada() {
   );
 }
 
+// La tarjeta de ejemplo es siempre azul noche (como la de la radio): sus textos usan la paleta oscura en los dos temas
+
 function TarjetaRadio() {
+  const colores = useColores();
+  const ilus = useEstilos(hacerIlus);
+  const ilusFija = useMemo(() => hacerIlus(oscuro), []);
   return (
     <View style={ilus.pila}>
       <LinearGradient colors={['#0f1c3a', '#17337a', '#0f1c3a']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={ilus.radio}>
-        <View style={ilus.pastilla}>
-          <View style={ilus.puntoVivo} />
-          <Text style={ilus.pastillaTexto}>En vivo</Text>
+        <View style={ilusFija.pastilla}>
+          <View style={ilusFija.puntoVivo} />
+          <Text style={ilusFija.pastillaTexto}>En vivo</Text>
         </View>
-        <Text style={ilus.radioNombre}>Luz del Tiempo</Text>
-        <Text style={ilus.radioPrograma}>Mañanas de esperanza</Text>
-        <View style={ilus.ondas}>
+        <Text style={ilusFija.radioNombre}>Luz del Tiempo</Text>
+        <Text style={ilusFija.radioPrograma}>Mañanas de esperanza</Text>
+        <View style={ilusFija.ondas}>
           {[10, 22, 14, 30, 18, 26, 12, 20, 28, 16, 24, 11].map((h, i) => (
-            <View key={i} style={[ilus.onda, { height: h }]} />
+            <View key={i} style={[ilusFija.onda, { height: h }]} />
           ))}
         </View>
-        <View style={ilus.radioBoton}>
-          <Ionicons name="stop" size={16} color={colores.noche900} />
-          <Text style={ilus.radioBotonTexto}>Detener</Text>
+        <View style={ilusFija.radioBoton}>
+          <Ionicons name="stop" size={16} color={colores.sobreOro} />
+          <Text style={ilusFija.radioBotonTexto}>Detener</Text>
         </View>
       </LinearGradient>
       {/* Mini reproductor, como aparece sobre la barra de abajo */}
@@ -175,7 +184,7 @@ function TarjetaRadio() {
           <Text style={ilus.miniTitulo}>Mañanas de esperanza</Text>
         </View>
         <View style={ilus.miniBoton}>
-          <Ionicons name="stop" size={12} color={colores.noche900} />
+          <Ionicons name="stop" size={12} color={colores.sobreOro} />
         </View>
       </View>
     </View>
@@ -183,6 +192,7 @@ function TarjetaRadio() {
 }
 
 function TarjetaActividad() {
+  const ilus = useEstilos(hacerIlus);
   return (
     <View style={ilus.actividad}>
       <View style={ilus.actividadCabecera}>
@@ -210,6 +220,7 @@ function TarjetaActividad() {
 }
 
 function AvisoBloqueo() {
+  const ilus = useEstilos(hacerIlus);
   return (
     <View style={ilus.telefono}>
       <Text style={ilus.hora}>9:41</Text>
@@ -230,12 +241,13 @@ function AvisoBloqueo() {
   );
 }
 
-const styles = StyleSheet.create({
+const hacerStyles = (colores: Paleta) =>
+  StyleSheet.create({
   fondo: { flex: 1, backgroundColor: colores.noche900 },
   brillo: { position: 'absolute', top: 0, left: 0, right: 0, height: 420 },
   cabecera: { flexDirection: 'row', alignItems: 'center', gap: 16, paddingHorizontal: 24, minHeight: 32 },
   progreso: { flex: 1, flexDirection: 'row', gap: 6 },
-  segmento: { flex: 1, height: 4, borderRadius: 2, backgroundColor: 'rgba(219,227,243,0.14)' },
+  segmento: { flex: 1, height: 4, borderRadius: 2, backgroundColor: colores.noche600 },
   segmentoActivo: { backgroundColor: colores.oro500 },
   saltar: { color: colores.niebla400, fontFamily: fuentes.cuerpoMedio, fontSize: 15 },
   paso: { flex: 1, paddingHorizontal: 24 },
@@ -250,11 +262,12 @@ const styles = StyleSheet.create({
   boton: { height: 52, borderRadius: radios.boton, backgroundColor: colores.oro500, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, paddingHorizontal: 24, alignSelf: 'stretch' },
   botonFlex: { flex: 1 },
   botonPresionado: { backgroundColor: colores.oro400, transform: [{ scale: 0.98 }] },
-  botonTexto: { color: colores.noche900, fontFamily: fuentes.cuerpoFuerte, fontSize: 16 },
+  botonTexto: { color: colores.sobreOro, fontFamily: fuentes.cuerpoFuerte, fontSize: 16 },
   ahoraNo: { color: colores.niebla400, fontFamily: fuentes.cuerpoMedio, fontSize: 15 },
 });
 
-const ilus = StyleSheet.create({
+const hacerIlus = (colores: Paleta) =>
+  StyleSheet.create({
   // Portada: logo con anillos de luz
   portada: { width: 260, height: 260, alignItems: 'center', justifyContent: 'center' },
   aro3: { position: 'absolute', width: 260, height: 260, borderRadius: 130, borderWidth: 1, borderColor: 'rgba(226,169,39,0.10)' },
@@ -272,7 +285,7 @@ const ilus = StyleSheet.create({
   ondas: { flexDirection: 'row', alignItems: 'flex-end', gap: 5, height: 32, marginVertical: 6 },
   onda: { width: 5, borderRadius: 3, backgroundColor: 'rgba(240,195,90,0.75)' },
   radioBoton: { height: 42, borderRadius: 12, backgroundColor: colores.oro500, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
-  radioBotonTexto: { color: colores.noche900, fontFamily: fuentes.cuerpoFuerte, fontSize: 14 },
+  radioBotonTexto: { color: colores.sobreOro, fontFamily: fuentes.cuerpoFuerte, fontSize: 14 },
   mini: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 8, borderRadius: 16, backgroundColor: colores.noche800, borderWidth: 1, borderColor: colores.borde, marginHorizontal: 18 },
   miniPortada: { width: 34, height: 34, borderRadius: 10, backgroundColor: colores.noche600 },
   miniEstado: { color: colores.oro400, fontFamily: fuentes.cuerpoMedio, fontSize: 10, letterSpacing: 0.4 },
@@ -292,7 +305,7 @@ const ilus = StyleSheet.create({
   cuposRelleno: { height: 6, backgroundColor: colores.oro500 },
   cuposTexto: { color: colores.niebla400, fontFamily: fuentes.cuerpoMedio, fontSize: 12 },
   inscribir: { height: 44, borderRadius: 12, backgroundColor: colores.oro500, alignItems: 'center', justifyContent: 'center' },
-  inscribirTexto: { color: colores.noche900, fontFamily: fuentes.cuerpoFuerte, fontSize: 15 },
+  inscribirTexto: { color: colores.sobreOro, fontFamily: fuentes.cuerpoFuerte, fontSize: 15 },
   // Aviso en la pantalla de bloqueo
   telefono: { width: '100%', maxWidth: 320, borderRadius: 32, padding: 16, paddingTop: 22, backgroundColor: colores.noche950, borderWidth: 1, borderColor: colores.bordeSuave, alignItems: 'center' },
   hora: { color: colores.niebla100, fontFamily: fuentes.titulo, fontSize: 48 },
@@ -303,6 +316,6 @@ const ilus = StyleSheet.create({
   avisoIcono: { width: 16, height: 16, borderRadius: 4 },
   avisoApp: { flex: 1, color: 'rgba(11,19,36,0.6)', fontFamily: fuentes.cuerpoFuerte, fontSize: 10, letterSpacing: 0.6 },
   avisoAhora: { color: 'rgba(11,19,36,0.55)', fontFamily: fuentes.cuerpoMedio, fontSize: 11 },
-  avisoTitulo: { color: colores.noche900, fontFamily: fuentes.cuerpoFuerte, fontSize: 14 },
+  avisoTitulo: { color: colores.sobreOro, fontFamily: fuentes.cuerpoFuerte, fontSize: 14 },
   avisoTexto: { color: 'rgba(11,19,36,0.75)', fontFamily: fuentes.cuerpo, fontSize: 13, lineHeight: 18 },
 });

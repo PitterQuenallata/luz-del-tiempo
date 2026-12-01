@@ -1,3 +1,4 @@
+import { useEstilos } from '@/lib/tema';
 import { useQuery } from '@tanstack/react-query';
 import { router } from 'expo-router';
 import { FlatList, Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
@@ -7,13 +8,14 @@ import { EstadoLista } from '@/components/EstadoLista';
 import { Cuerpo, Etiqueta, Titulo } from '@/components/ui/Tipo';
 import { Tarjeta } from '@/components/ui/Tarjeta';
 import { api } from '@/lib/api';
-import { colores, fuentes, radios } from '@/lib/theme';
+import { fuentes, radios, type Paleta } from '@/lib/theme';
 import { alturaBarra } from '@/components/BarraNavegacion';
 
 type Estado = 'proximas' | 'pasadas';
 
 /** Agenda: campañas, escuelas, talleres, cursos y eventos. Filtros arriba; toca una actividad para verla e inscribirte. */
 export default function AgendaScreen() {
+  const styles = useEstilos(hacerStyles);
   const [estado, setEstado] = useState<Estado>('proximas');
   const [tipo, setTipo] = useState<string>('todas');
   const [area, setArea] = useState<string>('todas');
@@ -102,6 +104,7 @@ export default function AgendaScreen() {
 }
 
 function Pastilla({ activo, onPress, children }: { activo: boolean; onPress: () => void; children: string }) {
+  const styles = useEstilos(hacerStyles);
   return (
     <Pressable
       onPress={onPress}
@@ -114,7 +117,8 @@ function Pastilla({ activo, onPress, children }: { activo: boolean; onPress: () 
   );
 }
 
-const styles = StyleSheet.create({
+const hacerStyles = (colores: Paleta) =>
+  StyleSheet.create({
   lista: { padding: 16, gap: 16, flexGrow: 1, paddingBottom: alturaBarra },
   filtros: { gap: 10, marginBottom: 6 },
   fila: { flexDirection: 'row', gap: 8, flexWrap: 'wrap' },

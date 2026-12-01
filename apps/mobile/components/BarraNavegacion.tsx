@@ -1,8 +1,9 @@
+import { useColores, useEstilos } from '@/lib/tema';
 import { Ionicons } from '@expo/vector-icons';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { colores, fuentes } from '@/lib/theme';
+import { fuentes, type Paleta } from '@/lib/theme';
 import { MiniReproductor } from './MiniReproductor';
 
 type Icono = React.ComponentProps<typeof Ionicons>['name'];
@@ -28,6 +29,8 @@ const ITEMS: { nombre: string; titulo: string; icono: Icono }[] = [
  * y el botón de Radio elevado en el centro.
  */
 export function BarraNavegacion({ state, emitter, navigateToTab }: BottomTabBarProps) {
+  const colores = useColores();
+  const styles = useEstilos(hacerStyles);
   const insets = useSafeAreaInsets();
   const activa = state.routes[state.index]?.name;
 
@@ -61,7 +64,7 @@ export function BarraNavegacion({ state, emitter, navigateToTab }: BottomTabBarP
                   accessibilityLabel="Radio en vivo"
                   accessibilityState={{ selected: seleccionada }}
                   style={({ pressed }) => [styles.botonCentral, pressed && { transform: [{ scale: 0.96 }] }]}>
-                  <Ionicons name={item.icono} size={28} color={colores.noche900} />
+                  <Ionicons name={item.icono} size={28} color={colores.sobreOro} />
                 </Pressable>
                 <Text style={[styles.titulo, { color: seleccionada ? colores.oro400 : colores.niebla400 }]}>{item.titulo}</Text>
               </View>
@@ -95,7 +98,8 @@ export function BarraNavegacion({ state, emitter, navigateToTab }: BottomTabBarP
 /** Espacio que deben dejar libre las pantallas para que la barra no tape el contenido. */
 export const alturaBarra = 104;
 
-const styles = StyleSheet.create({
+const hacerStyles = (colores: Paleta) =>
+  StyleSheet.create({
   contenedor: { position: 'absolute', left: 12, right: 12 },
   barra: {
     height: 74,

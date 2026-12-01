@@ -1,7 +1,8 @@
+import { useEstilos, useTema } from '@/lib/tema';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Pressable, StyleSheet, View, type ViewStyle } from 'react-native';
 
-import { colores, radios } from '@/lib/theme';
+import { radios, type Paleta } from '@/lib/theme';
 
 type Props = {
   children: React.ReactNode;
@@ -16,10 +17,13 @@ type Props = {
 
 /** Tarjeta base: superficie noche-800 con borde dorado suave. */
 export function Tarjeta({ children, onPress, style, destacada, accesible, sinRelleno }: Props) {
+  const styles = useEstilos(hacerStyles);
+  const { esOscuro } = useTema();
   const relleno = sinRelleno ? styles.sinPadding : undefined;
   const contenido = destacada ? (
     <LinearGradient
-      colors={['#0f1c3a', '#17337a', '#0f1c3a']}
+      // En claro, el mismo degradado en tonos dorados suaves (el texto oscuro se lee encima)
+      colors={esOscuro ? ['#0f1c3a', '#17337a', '#0f1c3a'] : ['#fff8e8', '#f8e9c4', '#fff8e8']}
       start={{ x: 0, y: 0 }}
       end={{ x: 1, y: 0 }}
       style={[styles.interior, relleno]}>
@@ -42,7 +46,8 @@ export function Tarjeta({ children, onPress, style, destacada, accesible, sinRel
   );
 }
 
-const styles = StyleSheet.create({
+const hacerStyles = (colores: Paleta) =>
+  StyleSheet.create({
   base: { borderRadius: radios.tarjeta, overflow: 'hidden', borderWidth: 1, borderColor: colores.bordeSuave },
   interior: { padding: 16, gap: 10 },
   superficie: { backgroundColor: colores.noche800 },

@@ -1,8 +1,9 @@
+import { useColores, useEstilos } from '@/lib/tema';
 import { Ionicons } from '@expo/vector-icons';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { Cuerpo, Titulo } from '@/components/ui/Tipo';
-import { colores, radios } from '@/lib/theme';
+import { radios, type Paleta } from '@/lib/theme';
 
 type Props = {
   icono: React.ComponentProps<typeof Ionicons>['name'];
@@ -13,6 +14,8 @@ type Props = {
 
 /** Fila de menú estándar: ícono, título, descripción y flecha. Lleva a su propia página. */
 export function FilaMenu({ icono, titulo, descripcion, onPress }: Props) {
+  const colores = useColores();
+  const styles = useEstilos(hacerStyles);
   return (
     <Pressable
       onPress={onPress}
@@ -31,7 +34,8 @@ export function FilaMenu({ icono, titulo, descripcion, onPress }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+const hacerStyles = (colores: Paleta) =>
+  StyleSheet.create({
   fila: {
     flexDirection: 'row',
     alignItems: 'center',

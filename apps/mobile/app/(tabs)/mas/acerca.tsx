@@ -1,3 +1,4 @@
+import { useEstilos } from '@/lib/tema';
 import Constants from 'expo-constants';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 
@@ -5,10 +6,11 @@ import { alturaBarra } from '@/components/BarraNavegacion';
 import { Tarjeta } from '@/components/ui/Tarjeta';
 import { Titulo } from '@/components/ui/Tipo';
 import { API_URL } from '@/lib/api';
-import { colores, fuentes } from '@/lib/theme';
+import { fuentes, type Paleta } from '@/lib/theme';
 
 /** Datos de la app: versión, compilación y conexión. Útil para soporte. */
 export default function AcercaScreen() {
+  const styles = useEstilos(hacerStyles);
   const config = Constants.expoConfig;
   const filas: [string, string][] = [
     ['Versión', config?.version ?? '—'],
@@ -36,7 +38,8 @@ export default function AcercaScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const hacerStyles = (colores: Paleta) =>
+  StyleSheet.create({
   contenido: { padding: 16, gap: 16, paddingBottom: alturaBarra },
   fila: { gap: 2, paddingVertical: 8, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colores.bordeSuave },
   etiqueta: { color: colores.niebla400, fontFamily: fuentes.cuerpo, fontSize: 13 },

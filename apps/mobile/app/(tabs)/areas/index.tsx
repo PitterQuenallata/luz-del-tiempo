@@ -1,3 +1,4 @@
+import { useColores, useEstilos } from '@/lib/tema';
 import { useQuery } from '@tanstack/react-query';
 import { router } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
@@ -8,10 +9,12 @@ import { EstadoLista } from '@/components/EstadoLista';
 import { Tarjeta } from '@/components/ui/Tarjeta';
 import { Cuerpo, Titulo } from '@/components/ui/Tipo';
 import { api } from '@/lib/api';
-import { colores, fuentes } from '@/lib/theme';
+import { fuentes, type Paleta } from '@/lib/theme';
 
 /** Áreas del ministerio. Cada una tiene su página con videos, actividades, noticias y contacto. */
 export default function AreasScreen() {
+  const colores = useColores();
+  const styles = useEstilos(hacerStyles);
   const areas = useQuery({ queryKey: ['areas'], queryFn: api.areas });
 
   if (!areas.data) {
@@ -42,7 +45,8 @@ export default function AreasScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const hacerStyles = (colores: Paleta) =>
+  StyleSheet.create({
   contenido: { padding: 16, gap: 16, paddingBottom: alturaBarra },
   portada: { width: '100%', height: 150 },
   cuerpo: { padding: 16, gap: 6 },

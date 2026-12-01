@@ -1,3 +1,4 @@
+import { useEstilos } from '@/lib/tema';
 import { useQuery } from '@tanstack/react-query';
 import { useMemo, useState } from 'react';
 import { Image, Linking, SectionList, StyleSheet, Text, View } from 'react-native';
@@ -8,13 +9,14 @@ import { Chips } from '@/components/ui/Chips';
 import { Tarjeta } from '@/components/ui/Tarjeta';
 import { Etiqueta, Titulo } from '@/components/ui/Tipo';
 import { api, enlaceYoutube, miniaturaYoutube } from '@/lib/api';
-import { colores, fuentes } from '@/lib/theme';
+import { fuentes, type Paleta } from '@/lib/theme';
 import type { Video } from '@/lib/types';
 
 const TODAS = 'todas';
 
 /** Videos: filtro por área (como en la web) y agrupados por serie. */
 export default function VideosScreen() {
+  const styles = useEstilos(hacerStyles);
   const videos = useQuery({ queryKey: ['videos'], queryFn: api.videos });
   const areas = useQuery({ queryKey: ['areas'], queryFn: api.areas });
   const [area, setArea] = useState<string>(TODAS);
@@ -75,7 +77,8 @@ export default function VideosScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const hacerStyles = (colores: Paleta) =>
+  StyleSheet.create({
   lista: { padding: 16, gap: 14, paddingBottom: alturaBarra },
   filtros: { marginBottom: 10 },
   serie: { fontSize: 18, marginTop: 10, marginBottom: 4 },

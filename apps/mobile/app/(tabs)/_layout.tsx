@@ -1,15 +1,17 @@
+import { useColores } from '@/lib/tema';
 import { Tabs } from 'expo-router';
 
 import { BarraNavegacion } from '@/components/BarraNavegacion';
 import { CampanaNotificaciones } from '@/components/CampanaNotificaciones';
 import { Encabezado } from '@/components/Encabezado';
-import { colores } from '@/lib/theme';
+
 
 /**
  * Cinco secciones, cada una con su página. La barra visible la dibuja BarraNavegacion
  * (diseño de Claude Design). Donar vive dentro de Más.
  */
 export default function TabLayout() {
+  const colores = useColores();
   return (
     <Tabs
       tabBar={(props) => <BarraNavegacion {...props} />}

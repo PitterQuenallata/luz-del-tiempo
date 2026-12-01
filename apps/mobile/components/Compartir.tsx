@@ -1,10 +1,11 @@
+import { useColores, useEstilos } from '@/lib/tema';
 import { FontAwesome, Ionicons } from '@expo/vector-icons';
 import { useEffect, useState } from 'react';
 import { Image, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { copiarEnlace, enlaceWeb, porOtrasApps, porWhatsApp, type Contenido } from '@/lib/compartir';
-import { colores, fuentes, radios } from '@/lib/theme';
+import { fuentes, radios, type Paleta } from '@/lib/theme';
 
 const TITULOS: Record<Contenido['tipo'], string> = {
   emisora: 'Compartir emisora',
@@ -15,7 +16,9 @@ const TITULOS: Record<Contenido['tipo'], string> = {
 const VERDE_WHATSAPP = '#25D366';
 
 /** Botón de compartir (ícono) que abre la hoja con WhatsApp, copiar enlace y otras apps. */
-export function BotonCompartir({ contenido, color = colores.niebla100, tamano = 22 }: { contenido: Contenido; color?: string; tamano?: number }) {
+export function BotonCompartir({ contenido, color, tamano = 22 }: { contenido: Contenido; color?: string; tamano?: number }) {
+  const colores = useColores();
+  const styles = useEstilos(hacerStyles);
   const [abierta, setAbierta] = useState(false);
   return (
     <>
@@ -25,7 +28,7 @@ export function BotonCompartir({ contenido, color = colores.niebla100, tamano = 
         accessibilityRole="button"
         accessibilityLabel={TITULOS[contenido.tipo]}
         style={({ pressed }) => [styles.icono, pressed && { opacity: 0.6 }]}>
-        <Ionicons name="share-social-outline" size={tamano} color={color} />
+        <Ionicons name="share-social-outline" size={tamano} color={color ?? colores.niebla100} />
       </Pressable>
       <HojaCompartir contenido={contenido} visible={abierta} onCerrar={() => setAbierta(false)} />
     </>
@@ -33,6 +36,8 @@ export function BotonCompartir({ contenido, color = colores.niebla100, tamano = 
 }
 
 export function HojaCompartir({ contenido, visible, onCerrar }: { contenido: Contenido; visible: boolean; onCerrar: () => void }) {
+  const colores = useColores();
+  const styles = useEstilos(hacerStyles);
   const abajo = useSafeAreaInsets().bottom;
   const [copiado, setCopiado] = useState(false);
   useEffect(() => {
@@ -105,7 +110,8 @@ export function HojaCompartir({ contenido, visible, onCerrar }: { contenido: Con
   );
 }
 
-const styles = StyleSheet.create({
+const hacerStyles = (colores: Paleta) =>
+  StyleSheet.create({
   icono: { padding: 4 },
   fondo: { flex: 1, backgroundColor: 'rgba(3, 7, 15, 0.6)' },
   hoja: {

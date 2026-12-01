@@ -1,3 +1,4 @@
+import { useColores, useEstilos } from '@/lib/tema';
 import { useQuery, useMutation } from '@tanstack/react-query';
 import { Stack, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
@@ -9,7 +10,7 @@ import { EstadoLista } from '@/components/EstadoLista';
 import { Tarjeta } from '@/components/ui/Tarjeta';
 import { Cuerpo, Etiqueta, Titulo } from '@/components/ui/Tipo';
 import { api } from '@/lib/api';
-import { colores, fuentes, radios } from '@/lib/theme';
+import { fuentes, radios, type Paleta } from '@/lib/theme';
 
 const PAISES: [string, string][] = [['+591', 'Bolivia'], ['+51', 'Perú'], ['+54', 'Argentina'], ['+55', 'Brasil'], ['+56', 'Chile'], ['+57', 'Colombia'], ['+1', 'EE. UU.'], ['+34', 'España']];
 
@@ -18,6 +19,7 @@ const fecha = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString('e
 
 /** Ficha de una actividad: fechas y programa, personas, precio, inscripción y contacto. */
 export default function ActividadScreen() {
+  const styles = useEstilos(hacerStyles);
   const { slug = '' } = useLocalSearchParams<{ slug: string }>();
   const consulta = useQuery({ queryKey: ['activity', slug], queryFn: () => api.activity(slug) });
   const a = consulta.data;
@@ -158,6 +160,7 @@ export default function ActividadScreen() {
 }
 
 function Dato({ etiqueta, valor }: { etiqueta: string; valor: string }) {
+  const styles = useEstilos(hacerStyles);
   return (
     <View style={styles.dato}>
       <Text style={styles.datoEtiqueta}>{etiqueta}</Text>
@@ -167,6 +170,7 @@ function Dato({ etiqueta, valor }: { etiqueta: string; valor: string }) {
 }
 
 function Seccion({ titulo, children }: { titulo: string; children: React.ReactNode }) {
+  const styles = useEstilos(hacerStyles);
   return (
     <View style={styles.seccion}>
       <Titulo style={styles.subtituloSeccion}>{titulo}</Titulo>
@@ -178,6 +182,8 @@ function Seccion({ titulo, children }: { titulo: string; children: React.ReactNo
 function Inscripcion({
   slug, titulo, inscripcionWeb, pasada, lleno, gratis, precio,
 }: { slug: string; titulo: string; inscripcionWeb: boolean; pasada: boolean; lleno: boolean; gratis: boolean; precio: string }) {
+  const colores = useColores();
+  const styles = useEstilos(hacerStyles);
   const [datos, setDatos] = useState({ fullName: '', phoneCode: '+591', phone: '', email: '' });
   const [error, setError] = useState<string | null>(null);
   const [listo, setListo] = useState<string | null>(null);
@@ -216,7 +222,8 @@ function Inscripcion({
   );
 }
 
-const styles = StyleSheet.create({
+const hacerStyles = (colores: Paleta) =>
+  StyleSheet.create({
   pantalla: { padding: 16, gap: 14, paddingBottom: alturaBarra + 16 },
   portada: { width: '100%', height: 200, borderRadius: radios.tarjeta },
   titulo: { fontSize: 26 },
@@ -239,8 +246,8 @@ const styles = StyleSheet.create({
   boton: { borderWidth: 1, borderColor: colores.oro500, borderRadius: radios.boton, paddingVertical: 12, alignItems: 'center' },
   botonOro: { backgroundColor: colores.oro500, borderColor: colores.oro500 },
   botonTexto: { color: colores.oro400, fontFamily: fuentes.cuerpoMedio, fontSize: 15 },
-  botonOroTexto: { color: colores.noche900 },
-  error: { color: '#fca5a5', fontSize: 14 },
+  botonOroTexto: { color: colores.sobreOro },
+  error: { color: '#e5484d', fontSize: 14 },
   exito: { color: colores.oro400, fontFamily: fuentes.cuerpoMedio, fontSize: 16 },
   foto: { width: "100%", height: 220, borderRadius: radios.tarjeta },
   filaQr: { flexDirection: "row", flexWrap: "wrap", gap: 16 },

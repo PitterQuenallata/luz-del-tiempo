@@ -1,13 +1,15 @@
+import { useEstilos } from '@/lib/tema';
 import { useEffect, useState } from 'react';
 import { Linking, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 import { consultarVersion, compararVersiones, versionInstalada, type VersionApp } from '@/lib/version';
-import { colores } from '@/lib/theme';
+import { type Paleta } from '@/lib/theme';
 
 /**
  * Control de versiones: si la app instalada es menor que la mínima, obliga a actualizar (no se puede cerrar).
  * Si hay una versión más nueva pero no es obligatoria, avisa y se puede seguir usando la app.
  */
 export function ActualizacionApp() {
+  const styles = useEstilos(hacerStyles);
   const [info, setInfo] = useState<VersionApp | null>(null);
   const [cerrada, setCerrada] = useState(false);
 
@@ -47,13 +49,14 @@ export function ActualizacionApp() {
   );
 }
 
-const styles = StyleSheet.create({
+const hacerStyles = (colores: Paleta) =>
+  StyleSheet.create({
   fondo: { flex: 1, backgroundColor: 'rgba(0,0,0,0.7)', alignItems: 'center', justifyContent: 'center', padding: 24 },
   caja: { width: '100%', maxWidth: 380, backgroundColor: colores.noche900, borderRadius: 16, padding: 24, gap: 14, borderWidth: 1, borderColor: colores.oro500 },
   titulo: { color: colores.oro500, fontSize: 20, fontWeight: '700' },
   texto: { color: colores.niebla200, fontSize: 15, lineHeight: 21 },
   boton: { backgroundColor: colores.oro500, borderRadius: 12, paddingVertical: 12, alignItems: 'center' },
-  botonTexto: { color: colores.noche900, fontWeight: '700', fontSize: 16 },
+  botonTexto: { color: colores.sobreOro, fontWeight: '700', fontSize: 16 },
   secundario: { paddingVertical: 10, alignItems: 'center' },
   secundarioTexto: { color: colores.niebla400, fontSize: 15 },
 });
