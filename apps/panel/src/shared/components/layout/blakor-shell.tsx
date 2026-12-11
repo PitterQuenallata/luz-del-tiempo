@@ -32,6 +32,19 @@ export const BlakorShell: React.FC<BlakorShellProps> = ({
   const esSuperadmin = (sesion?.permisos ?? []).includes('sistema:respaldos');
   const [isSearchOpen, setIsSearchOpen] = useState(false);
 
+  // Una imagen soltada fuera de un recuadro de subida no debe abrirse en el navegador (se perdería lo editado)
+  React.useEffect(() => {
+    const evitar = (e: DragEvent) => {
+      if (e.dataTransfer?.types.includes('Files')) e.preventDefault();
+    };
+    window.addEventListener('dragover', evitar);
+    window.addEventListener('drop', evitar);
+    return () => {
+      window.removeEventListener('dragover', evitar);
+      window.removeEventListener('drop', evitar);
+    };
+  }, []);
+
   // Handle keyboard shortcut Cmd+K (Spotlight)
   React.useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {

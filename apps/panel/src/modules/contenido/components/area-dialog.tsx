@@ -257,12 +257,13 @@ export const AreaDialog: React.FC<AreaDialogProps> = ({ area, siguienteOrden, on
             ))}
           </div>
           <ImagenCampo
-            etiqueta="Agregar foto" carpeta="galeria"
+            etiqueta="Agregar fotos" carpeta="galeria"
             valor={null}
+            multiple
             ratio={4 / 3}
             etiquetaRatio="4:3"
             onChange={(url) => { if (url) agregarFoto.mutate({ areaId: area.id, url }); }}
-            recomendacion="Se recorta sola a 4:3. Se recomiendan 4 fotos."
+            recomendacion="Puedes arrastrar varias a la vez. Cada una se recorta sola a 4:3. Se recomiendan 4 fotos."
           />
         </div>
       )}

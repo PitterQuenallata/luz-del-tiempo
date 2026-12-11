@@ -5,6 +5,7 @@ import { luzApi } from '../../../shared/api/luz-api';
 import { pillToast } from '../../../shared/components/ui/pill-toast';
 import { EditorImagen } from './editor-imagen';
 import { urlMedia } from '../../../shared/api/luz-api';
+import { cn } from '../../../shared/lib/utils';
 
 interface ImagenCampoProps {
   etiqueta: string;
@@ -18,18 +19,21 @@ interface ImagenCampoProps {
   etiquetaRatio?: string; // p. ej. "16:9", para mostrarlo al usuario
   /** Al elegir un archivo, abre primero el editor (recorte) en vez de subirlo directo. */
   editarAlSubir?: boolean;
+  /** Acepta varias imágenes a la vez (p. ej. la galería): onChange se llama una vez por cada una. */
+  multiple?: boolean;
 }
 
 // Imagen con proporción fija: al subirla se recorta al centro en esa proporción y se reduce.
-// El botón "Editar" abre el editor (recorte bloqueado a la misma proporción).
+// Se elige con el botón o arrastrando la imagen al recuadro. "Editar" abre el editor (recorte bloqueado a la misma proporción).
 export const ImagenCampo: React.FC<ImagenCampoProps> = ({
-  etiqueta, carpeta, valor, onChange, recomendacion, ratio = 16 / 9, maxAncho = 1600, etiquetaRatio = '16:9', editarAlSubir = false,
+  etiqueta, carpeta, valor, onChange, recomendacion, ratio = 16 / 9, maxAncho = 1600, etiquetaRatio = '16:9', editarAlSubir = false, multiple = false,
 }) => {
   const input = useRef<HTMLInputElement>(null);
   const [subiendo, setSubiendo] = useState(false);
   const [editando, setEditando] = useState(false);
   // Archivo elegido que primero pasa por el editor (object URL temporal)
   const [pendiente, setPendiente] = useState<string | null>(null);
+  const [encima, setEncima] = useState(false);
 
   const subirArchivo = async (archivo: File) => {
     if (!['image/jpeg', 'image/png', 'image/webp'].includes(archivo.type)) {
@@ -50,17 +54,71 @@ export const ImagenCampo: React.FC<ImagenCampoProps> = ({
     }
   };
 
+  // Archivos elegidos con el botón o soltados en el recuadro
+  const recibir = async (lista: FileList | File[]) => {
+    const archivos = Array.from(lista).filter((f) => f.type.startsWith('image/') || /\.(jpe?g|png|webp)$/i.test(f.name));
+    if (archivos.length === 0) {
+      pillToast.error('Imagen no válida', 'Suelta una imagen JPG, PNG o WebP.');
+      return;
+    }
+    if (!multiple || archivos.length === 1) {
+      if (editarAlSubir) setPendiente(URL.createObjectURL(archivos[0]!));
+      else await subirArchivo(archivos[0]!);
+      return;
+    }
+    // Varias a la vez: una tras otra, en el orden soltado
+    for (const archivo of archivos) await subirArchivo(archivo);
+  };
+
   return (
     <div className="space-y-1.5">
       <div className="flex items-center justify-between">
         <span className="font-medium block">{etiqueta}</span>
         <span className="text-[11px] font-mono text-muted-foreground">Proporción {etiquetaRatio}</span>
       </div>
-      <div className="relative w-full overflow-hidden rounded-xl border border-border bg-muted/40 flex items-center justify-center" style={{ aspectRatio: String(ratio) }}>
+      <div
+        className={cn(
+          'relative w-full overflow-hidden rounded-xl border bg-muted/40 flex items-center justify-center transition-colors',
+          encima ? 'border-2 border-dashed border-primary bg-primary/10' : 'border-border',
+          !subiendo && 'cursor-pointer',
+        )}
+        style={{ aspectRatio: String(ratio) }}
+        role="button"
+        tabIndex={0}
+        aria-label={`${etiqueta}: haz clic o arrastra una imagen`}
+        onClick={() => !subiendo && input.current?.click()}
+        onKeyDown={(e) => {
+          if ((e.key === 'Enter' || e.key === ' ') && !subiendo) {
+            e.preventDefault();
+            input.current?.click();
+          }
+        }}
+        onDragOver={(e) => {
+          e.preventDefault();
+          e.dataTransfer.dropEffect = 'copy';
+          if (!encima) setEncima(true);
+        }}
+        onDragLeave={(e) => {
+          if (!e.currentTarget.contains(e.relatedTarget as Node)) setEncima(false);
+        }}
+        onDrop={(e) => {
+          e.preventDefault();
+          setEncima(false);
+          if (!subiendo && e.dataTransfer.files.length) recibir(e.dataTransfer.files);
+        }}
+      >
         {valor ? (
           <img src={urlMedia(valor)} alt="" className="h-full w-full object-cover" />
         ) : (
-          <span className="text-[11px] text-muted-foreground">Sin imagen</span>
+          <span className="flex flex-col items-center gap-1.5 px-3 text-center text-[11px] text-muted-foreground">
+            <ImagePlus className="h-5 w-5" />
+            {multiple ? 'Arrastra aquí una o varias imágenes, o haz clic' : 'Arrastra aquí la imagen o haz clic'}
+          </span>
+        )}
+        {encima && valor && (
+          <div className="absolute inset-0 bg-background/70 flex items-center justify-center text-xs font-medium text-primary">
+            Suelta para reemplazar
+          </div>
         )}
         {subiendo && (
           <div className="absolute inset-0 bg-background/70 flex items-center justify-center gap-2 text-xs text-muted-foreground" role="status">
@@ -92,13 +150,10 @@ export const ImagenCampo: React.FC<ImagenCampoProps> = ({
         ref={input}
         type="file"
         accept="image/jpeg,image/png,image/webp"
+        multiple={multiple}
         className="hidden"
         onChange={(e) => {
-          const archivo = e.target.files?.[0];
-          if (archivo) {
-            if (editarAlSubir) setPendiente(URL.createObjectURL(archivo));
-            else subirArchivo(archivo);
-          }
+          if (e.target.files?.length) recibir(e.target.files);
           e.target.value = '';
         }}
       />
