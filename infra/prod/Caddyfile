@@ -1,0 +1,27 @@
+# Proxy de producción. Los dominios vienen de infra/prod/.env (sin tocar este archivo al pasar a dominios reales).
+# Web pública
+{$DOMINIO} {
+	encode zstd gzip
+	reverse_proxy web:80
+}
+
+# Panel de administración
+{$PANEL_DOMINIO} {
+	encode zstd gzip
+	reverse_proxy panel:80
+}
+
+# API. Sin límite de tamaño de petición: los audios llegan a 300 MB.
+{$API_DOMINIO} {
+	reverse_proxy api:4000
+}
+
+# Radio: solo el HLS público (sin token). Todo lo demás de radio-api (/v1/*, /docs) queda sin exponer.
+{$RADIO_DOMINIO} {
+	handle /hls/* {
+		reverse_proxy radio-api:4100
+	}
+	handle {
+		respond "No encontrado" 404
+	}
+}

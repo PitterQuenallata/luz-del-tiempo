@@ -84,7 +84,7 @@ curl -H "Authorization: Bearer $RADIO_API_TOKEN" -F file=@cancion.mp3 \
 |---|---|
 | **PC Windows (desarrollo)** | ❌ **No se pudo levantar.** Esa PC tiene un Windows 11 modificado (MiniOS, build Insider 26300). WSL falla al crear su máquina virtual (`Wsl/Service/RegisterDistro/CreateVm/0x8007273f`, "dirección incompatible con el protocolo"), así que Docker Desktop no arranca. Se probó `wsl --shutdown`, reiniciar Docker y `netsh winsock reset` + reinicio, sin éxito. Problema del sistema operativo, no del proyecto: no volver a intentarlo en esa PC. |
 | **Mac M1 (desarrollo)** | Recomendado. OrbStack/Colima/Docker Desktop. Las imágenes tienen versión ARM. |
-| **VPS (producción)** | Contabo Cloud VPS 4: 4 vCPU, 8 GB RAM, 100 GB SSD, puerto 200 Mbit/s, tráfico ilimitado. Ubuntu 24.04 LTS. A 128 kbps, el puerto alcanza para ~1.000+ oyentes simultáneos. |
+| **VPS (producción)** | Contabo Cloud VPS 4: 4 vCPU, 8 GB RAM, 100 GB SSD, puerto 200 Mbit/s, tráfico ilimitado. Debian 13 (trixie). A 128 kbps, el puerto alcanza para ~1.000+ oyentes simultáneos. |
 
 ## 5. Pendientes
 

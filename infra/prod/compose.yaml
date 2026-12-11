@@ -1,12 +1,14 @@
-# Producción de La Luz del Tiempo (un VPS con Docker). Uso, desde la raíz del repo:
-#   cp infra/prod/prod.env.example infra/prod/.env     (y completar todo)
-#   docker compose -f infra/prod/compose.yaml --env-file infra/prod/.env up -d --build
+# Producción de La Luz del Tiempo: un VPS con Docker (sin Dokploy ni Traefik). Caddy pone el HTTPS.
+# Orden de arranque, desde la raíz del repo:
+#   1. La radio primero (crea la red `luz-interna`):
+#        docker compose -f infra/radio/compose.yaml --env-file infra/radio/.env up -d --build
+#   2. La app (web, panel, API, Postgres y Caddy):
+#        cp infra/prod/prod.env.example infra/prod/.env     (y completar todo)
+#        docker compose -f infra/prod/compose.yaml --env-file infra/prod/.env up -d --build
 #
-# La radio (Icecast + Liquidsoap + radio-api) tiene su propio compose: infra/radio/compose.yaml.
-# La API le habla por la IP del host (host.docker.internal:4100), así que la radio se levanta aparte.
-#
-# Despliegue en Dokploy (Traefik): el proxy y los dominios los pone Dokploy, no este archivo.
-# Por eso no se publican puertos aquí: Postgres, la API, la web y el panel quedan solo dentro de la red de Docker.
+# Solo Caddy publica puertos (80, 443): Postgres, API, web y panel quedan dentro de la red de Docker.
+# Los dominios salen de .env (DOMINIO, API_DOMINIO, PANEL_DOMINIO, RADIO_DOMINIO); con sslip.io basta la IP.
+# La API habla con la radio-api por la red `luz-interna` (http://radio-api:4100).
 
 name: luz-prod
 
@@ -37,19 +39,20 @@ services:
     # La URL de la base sale de las variables de Postgres (así no hay que repetir la contraseña)
     environment:
       DATABASE_URL: postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
-      RADIO_API_URL: http://host.docker.internal:4100
+      RADIO_API_URL: http://radio-api:4100
       RADIO_CONFIG_DIR: /radio-config
       FIREBASE_ADMIN_JSON: /secrets/firebase-admin.json
-    extra_hosts:
-      - "host.docker.internal:host-gateway"
     depends_on:
       postgres:
         condition: service_healthy
+    networks:
+      - default
+      - luz-interna
     volumes:
       - api_uploads:/repo/apps/api/uploads
       - api_respaldos:/repo/apps/api/respaldos
       # Configuración de la radio (solo lectura): la copia de seguridad la incluye
-      - ../radio/data/config:/radio-config:ro
+      - ${RADIO_DATA_DIR:-../radio/data}/config:/radio-config:ro
       # Clave de la cuenta de servicio de Firebase (avisos con la app cerrada). Fuera del repo: en el VPS, FIREBASE_ADMIN_HOST
       - ${FIREBASE_ADMIN_HOST:-/dev/null}:/secrets/firebase-admin.json:ro
 
@@ -70,7 +73,39 @@ services:
         VITE_API_URL: https://${API_DOMINIO}
     restart: unless-stopped
 
+  # Proxy con HTTPS automático (Let's Encrypt). Enruta cada dominio a su servicio.
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    environment:
+      DOMINIO: ${DOMINIO}
+      API_DOMINIO: ${API_DOMINIO}
+      PANEL_DOMINIO: ${PANEL_DOMINIO}
+      RADIO_DOMINIO: ${RADIO_DOMINIO}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - web
+      - panel
+      - api
+    networks:
+      - default
+      - luz-interna
+
+networks:
+  # La crea infra/radio/compose.yaml (se levanta primero)
+  luz-interna:
+    external: true
+
 volumes:
+  caddy_data:
+  caddy_config:
   postgres_data:
   api_uploads:
   api_respaldos:

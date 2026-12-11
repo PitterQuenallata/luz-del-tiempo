@@ -1,13 +1,17 @@
-# Radio de La Luz del Tiempo: Icecast + Liquidsoap + radio-api.
+# Radio de La Luz del Tiempo: Icecast + Liquidsoap + radio-api (VPS con Docker, sin Dokploy).
+# Se levanta PRIMERO: este compose crea la red interna `luz-interna` (nombre fijo) que luego usa infra/prod/compose.yaml.
 # Uso (desde la raíz del repo):
 #   cp infra/radio/.env.example infra/radio/.env   (y cambiar las contraseñas)
-#   RADIO_DATA_DIR: carpeta de datos (config, música, logs). Por defecto ./data (en el VPS va fuera del repo).
-#   docker compose -f infra/radio/compose.yaml up -d --build
+#   docker compose -f infra/radio/compose.yaml --env-file infra/radio/.env up -d --build
+#   (después, la app: docker compose -f infra/prod/compose.yaml --env-file infra/prod/.env up -d --build)
+# RADIO_DATA_DIR: carpeta de datos (config, música, logs, HLS). Por defecto ./data; en el VPS: /opt/luz-radio/data.
 #
-# Puertos:
-#   8000  Icecast   -> oyentes: http://<ip>:8000/<mount>
-#   8005-8010  Harbor -> locutores en vivo (BUTT/OBS): un puerto por estación (ver stations.json, harbor_port)
-#   4100  radio-api -> solo la API 1 le habla (token interno)
+# Puertos publicados (cada emisora reserva un bloque de 10: base = oyentes, base+4 = control, base+5 = locutores):
+#   base     Icecast -> oyentes: http://<ip>:<base>/<mount>
+#   base+5   Harbor  -> locutores en vivo (BUTT/OBS)
+#   base+4   control de Liquidsoap: NO se publica; la radio-api lo alcanza por la red de Docker
+#   radio-api (4100): NO se publica; la API la alcanza por la red `luz-interna` y Caddy publica solo /hls/*
+#   (en local, para `pnpm dev`, se abre solo en 127.0.0.1:4100)
 
 name: luz-radio
 
@@ -16,8 +20,8 @@ services:
     build: ./liquidsoap
     restart: unless-stopped
     init: true
-    # Cada proceso de emisora ocupa unos 170–190 MB. 6 emisoras (el máximo de puertos) ≈ 1.1 GB: 1.5 GB da margen.
-    mem_limit: 1536m
+    # Cada emisora al aire ocupa unos 200 MB. 20 emisoras (el máximo de puertos) ≈ 4 GB. Ajustable con RADIO_MEM_LIMIT.
+    mem_limit: ${RADIO_MEM_LIMIT:-4g}
     # Arranque: supervisord (ENTRYPOINT de la imagen). Cada emisora encendida es un grupo con su Icecast y su Liquidsoap.
     # Sano si el sincronizador de supervisord está corriendo (si se cae, supervisord lo reinicia y el contenedor vuelve a estar sano)
     healthcheck:
@@ -53,11 +57,49 @@ services:
       # HLS: Liquidsoap escribe las listas y segmentos; la radio-api los sirve
       - ${RADIO_DATA_DIR:-./data}/hls:/hls
       - ${RADIO_DATA_DIR:-./data}/music:/music:ro
-    # Puertos como AzuraCast: cada emisora reserva un bloque de 10 (oyentes, control y locutores).
-    # Se publica el rango al instalar. Cada puerto publicado cuesta ~2 procesos docker-proxy (~1 MB c/u),
-    # así que por defecto son 20 emisoras (8000–8199, 10 puertos cada una). Para más: RADIO_PUERTO_MAX.
+    # Solo los puertos públicos de cada bloque de 10: base (oyentes) y base+5 (locutores). El control (base+4) queda interno.
+    # Lista generada para 20 emisoras (8000…8190). Si cambias RADIO_PUERTO_MAX, regenera estas líneas para que coincidan.
     ports:
-      - "${RADIO_PUERTO_MIN:-8000}-${RADIO_PUERTO_MAX:-8199}:${RADIO_PUERTO_MIN:-8000}-${RADIO_PUERTO_MAX:-8199}"
+      - "8000:8000"
+      - "8005:8005"
+      - "8010:8010"
+      - "8015:8015"
+      - "8020:8020"
+      - "8025:8025"
+      - "8030:8030"
+      - "8035:8035"
+      - "8040:8040"
+      - "8045:8045"
+      - "8050:8050"
+      - "8055:8055"
+      - "8060:8060"
+      - "8065:8065"
+      - "8070:8070"
+      - "8075:8075"
+      - "8080:8080"
+      - "8085:8085"
+      - "8090:8090"
+      - "8095:8095"
+      - "8100:8100"
+      - "8105:8105"
+      - "8110:8110"
+      - "8115:8115"
+      - "8120:8120"
+      - "8125:8125"
+      - "8130:8130"
+      - "8135:8135"
+      - "8140:8140"
+      - "8145:8145"
+      - "8150:8150"
+      - "8155:8155"
+      - "8160:8160"
+      - "8165:8165"
+      - "8170:8170"
+      - "8175:8175"
+      - "8180:8180"
+      - "8185:8185"
+      - "8190:8190"
+      - "8195:8195"
 
   radio-api:
     build: ../../apps/radio-api
@@ -87,8 +129,17 @@ services:
       - ${RADIO_DATA_DIR:-./data}/procesos:/procesos:ro
       - ${RADIO_DATA_DIR:-./data}/logs:/logs:ro
       - radio_control:/control
+    # Solo loopback: la API de desarrollo (pnpm dev) llega por localhost; desde internet no se alcanza
     ports:
-      - "4100:4100"
+      - "127.0.0.1:4100:4100"
+    networks:
+      - default
+      - luz-interna
+
+networks:
+  # Red compartida con infra/prod/compose.yaml (la API y Caddy llegan a radio-api por aquí)
+  luz-interna:
+    name: luz-interna
 
 volumes:
   radio_control:
