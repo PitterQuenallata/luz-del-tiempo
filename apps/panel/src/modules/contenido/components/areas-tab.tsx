@@ -12,7 +12,7 @@ import { urlMedia } from '../../../shared/api/luz-api';
 const ETIQUETA_TEMPLATE: Record<string, string> = { hero: 'Portada grande', gallery: 'Texto + galería', simple: 'Simple' };
 
 // Pestaña Áreas: cada área tiene su página propia (/areas/:slug).
-// Alta y edición en modal grande (#/sitio?tab=areas&editar=…).
+// Alta y edición en modal grande (/sitio?tab=areas&editar=…).
 export const AreasTab: React.FC = () => {
   const { data, isLoading, error } = useAreas();
   const eliminar = useEliminarArea();

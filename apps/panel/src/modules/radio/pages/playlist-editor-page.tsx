@@ -47,7 +47,7 @@ const duracionTotal = (segundos: number) => {
 
 export const PlaylistEditorPage = () => {
   const { id = 'nueva' } = useParams({ strict: false }) as { id?: string };
-  const query = new URLSearchParams(window.location.hash.split('?')[1] ?? '');
+  const query = new URLSearchParams(window.location.search);
   const estacionId = query.get('estacion') ?? '';
   const ambitoNueva: Ambito = query.get('ambito') === 'emisora' ? 'emisora' : 'estacion';
 

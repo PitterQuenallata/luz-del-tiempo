@@ -30,7 +30,7 @@ export const ArchivosPage: React.FC = () => {
   const radios = useRadios();
   const estaciones = useEstaciones();
   const lista = radios.data ?? [];
-  const [radioId, setRadioId] = useState(() => new URLSearchParams(window.location.hash.split('?')[1] ?? '').get('emisora') ?? '');
+  const [radioId, setRadioId] = useState(() => new URLSearchParams(window.location.search).get('emisora') ?? '');
   const [pestana, setPestana] = useState<Pestana>('audios');
 
   useEffect(() => {

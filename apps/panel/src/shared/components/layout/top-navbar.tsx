@@ -1,3 +1,4 @@
+import { irA } from '../../lib/historial';
 import React from 'react';
 import { useSession, useSignOut } from '../../../modules/auth/hooks/use-session';
 import { iniciales } from '../../lib/utils';
@@ -56,7 +57,7 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({ currentPath, onSearchClick
     if (onNavigate) {
       onNavigate(path);
     } else {
-      window.location.hash = path;
+      irA(path);
     }
   };
 
@@ -102,7 +103,7 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({ currentPath, onSearchClick
           )}
 
           <a
-            href="#/dashboard"
+            href="/dashboard"
             onClick={(e) => {
               if (onNavigate) {
                 e.preventDefault();

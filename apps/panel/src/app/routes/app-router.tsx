@@ -4,7 +4,6 @@ import {
   createRoute,
   createRootRouteWithContext,
   redirect,
-  createHashHistory,
   RouterProvider,
   Outlet,
   Navigate,
@@ -17,6 +16,7 @@ import { useSession, SESSION_QUERY_KEY } from '../../modules/auth/hooks/use-sess
 import type { QueryClient } from '@tanstack/react-query';
 import { luzApi } from '../../shared/api/luz-api';
 import { queryClient } from '../providers/query-provider';
+import { historial } from '../../shared/lib/historial';
 
 export interface RouterContext {
   queryClient: QueryClient;
@@ -67,9 +67,9 @@ const NewPasswordPage = withSuspense(lazy(() => import('../../modules/auth/pages
 const SitioPage = withSuspense(lazy(() => import('../../modules/sitio/pages/sitio-page').then((m) => ({ default: m.SitioPage }))));
 const EmisorasPage = withSuspense(lazy(() => import('../../modules/radio/pages/emisoras-page').then((m) => ({ default: m.EmisorasPage }))));
 const ServidorRadioPage = withSuspense(lazy(() => import('../../modules/radio/pages/servidor-radio-page').then((m) => ({ default: m.ServidorRadioPage }))));
-// Ruta antigua (#/configuracion-radio): lleva a la nueva para no romper enlaces guardados
+// Ruta antigua (/configuracion-radio): lleva a la nueva para no romper enlaces guardados
 const RedirigirServidorRadio: React.FC = () => {
-  React.useEffect(() => { window.location.replace('#/servidor-radio'); }, []);
+  React.useEffect(() => { historial.replace('/servidor-radio'); }, []);
   return null;
 };
 const ArchivosPage = withSuspense(lazy(() => import('../../modules/radio/pages/archivos-page').then((m) => ({ default: m.ArchivosPage }))));
@@ -336,12 +336,11 @@ const routeTree = rootRoute.addChildren([
   direct500Route,
 ]);
 
-// 4. Create Router with Hash History
-const hashHistory = createHashHistory();
+// 4. Router con rutas normales (sin #)
 
 export const router = createRouter({
   routeTree,
-  history: hashHistory,
+  history: historial,
   context: { queryClient },
 });
 

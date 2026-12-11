@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { irA, parametrosRuta } from '../../../shared/lib/historial';
 import { Migajas } from '../../../shared/components/layout/migajas';
 import { UsuariosDirectoryTab } from '../components/usuarios-directory-tab';
 import { RolesPermisosTab } from '../components/roles-permisos-tab';
@@ -6,14 +7,14 @@ import { Pestanas } from '../../../shared/components/ui/pestanas';
 
 type Pestana = 'directorio' | 'roles';
 
-const pestanaInicial = (): Pestana => (window.location.hash.includes('tab=roles') ? 'roles' : 'directorio');
+const pestanaInicial = (): Pestana => (parametrosRuta().get('tab') === 'roles' ? 'roles' : 'directorio');
 
 export const UsuariosPage: React.FC = () => {
   const [pestana, setPestana] = useState<Pestana>(pestanaInicial);
 
   const cambiar = (p: Pestana) => {
     setPestana(p);
-    window.location.hash = p === 'roles' ? '#/usuarios?tab=roles' : '#/usuarios';
+    irA(p === 'roles' ? '/usuarios?tab=roles' : '/usuarios');
   };
 
   const pestanas: { id: Pestana; label: string }[] = [

@@ -35,8 +35,7 @@ export function useSignOut() {
     onSettled: () => {
       queryClient.removeQueries({ queryKey: SESSION_QUERY_KEY });
       queryClient.clear();
-      window.location.hash = '/login';
-      window.location.reload();
+      window.location.replace('/login');
     },
   });
 }

@@ -47,7 +47,7 @@ const WEB_RUTA: Record<Pestana, string> = {
   datos: '/contacto',
 };
 
-// Todo lo que se ve en la web pública, en una sola página con pestañas (#/sitio?tab=agenda).
+// Todo lo que se ve en la web pública, en una sola página con pestañas (/sitio?tab=agenda).
 export const SitioPage: React.FC = () => {
   const location = useLocation();
   const pestana = pestanaDesdeHash(location.searchStr ?? '');

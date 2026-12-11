@@ -1,3 +1,4 @@
+import { irA } from '../../lib/historial';
 import React from 'react';
 
 export interface Miga {
@@ -16,7 +17,7 @@ export const Migajas: React.FC<{ items: Miga[] }> = ({ items }) => (
           <button
             type="button"
             onClick={() => {
-              window.location.hash = `#${miga.to}`;
+              irA(miga.to ?? "/");
             }}
             className="hover:text-foreground hover:underline underline-offset-2 cursor-pointer transition-colors"
           >

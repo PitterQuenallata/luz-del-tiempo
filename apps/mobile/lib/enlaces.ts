@@ -4,14 +4,13 @@ import { Linking } from 'react-native';
 /**
  * Enlaces de avisos y notificaciones: si la sección existe en la app, se abre ahí; si no, en el navegador.
  * Acepta rutas de la web («/agenda/retiro») y direcciones completas de nuestra web
- * («https://luzdeltiempo.blakor.tech/radio»). Cualquier otra dirección se abre en el navegador.
+ * («https://luzdeltiempo.org/radio»). Cualquier otra dirección se abre en el navegador.
  */
 
 // Dominios de nuestra web (además de la dirección configurada para la app)
 const NUESTRAS = [
-  'luzdeltiempo.blakor.tech',
-  'laluzdeltiempo.org',
-  'www.laluzdeltiempo.org',
+  'luzdeltiempo.org',
+  'www.luzdeltiempo.org',
   'localhost:5173',
   ...(process.env.EXPO_PUBLIC_WEB_URL ? [process.env.EXPO_PUBLIC_WEB_URL.replace(/^https?:\/\//, '').replace(/\/.*$/, '')] : []),
 ];

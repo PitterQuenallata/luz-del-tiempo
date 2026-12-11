@@ -6,7 +6,7 @@ import { Linking, Share } from 'react-native';
  * (*negrita*) y termina con el enlace de la web, que abre la app si está instalada.
  */
 
-export const WEB = (process.env.EXPO_PUBLIC_WEB_URL ?? 'https://luzdeltiempo.blakor.tech').replace(/\/$/, '');
+export const WEB = (process.env.EXPO_PUBLIC_WEB_URL ?? 'https://luzdeltiempo.org').replace(/\/$/, '');
 
 export type Contenido = {
   /** Qué se comparte, para el título de la hoja («Compartir emisora») */

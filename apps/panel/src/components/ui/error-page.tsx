@@ -1,3 +1,4 @@
+import { irA } from '../../shared/lib/historial';
 "use client";
 
 import React, { useState } from 'react';
@@ -78,7 +79,7 @@ export const ErrorPage: React.FC<ErrorPageProps> = ({
     if (onGoHome) {
       onGoHome();
     } else {
-      window.location.hash = '#/';
+      irA('/');
     }
   };
 
@@ -87,7 +88,7 @@ export const ErrorPage: React.FC<ErrorPageProps> = ({
     if (onExplore) {
       onExplore();
     } else {
-      window.location.hash = '#/usuarios';
+      irA('/usuarios');
     }
   };
 

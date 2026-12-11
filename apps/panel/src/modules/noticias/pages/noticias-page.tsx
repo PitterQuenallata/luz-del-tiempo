@@ -14,7 +14,7 @@ import { urlMedia } from '../../../shared/api/luz-api';
 const ETIQUETA_ESTADO: Record<string, string> = { draft: 'Borrador', scheduled: 'Programada', published: 'Publicada', archived: 'Archivada' };
 
 // Noticias del sitio: borradores, programadas, publicadas y archivadas.
-// Alta y edición en modal grande (#/sitio?tab=noticias&editar=…).
+// Alta y edición en modal grande (/sitio?tab=noticias&editar=…).
 export const NoticiasPage: React.FC = () => {
   const { data, isLoading, error } = useNoticias();
   const areas = useAreas();

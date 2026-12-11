@@ -79,11 +79,7 @@ export const BottomDock: React.FC<BottomDockProps> = ({ currentPath, onNavigate 
             aria-label="Cerrar sesión"
             onClick={() => {
               play('click');
-              signOut.mutate(undefined, {
-                onSettled: () => {
-                  window.location.hash = '/login';
-                },
-              });
+              signOut.mutate();
             }}
             className="aspect-square rounded-full transition-colors flex items-center justify-center group bg-[#E5E7EB] dark:bg-neutral-800 text-destructive hover:bg-[#D1D5DB] dark:hover:bg-neutral-700"
           >

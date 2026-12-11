@@ -60,7 +60,7 @@ export const EstacionEdicionPage = () => {
   if (id !== 'nueva' && estaciones.isLoading) return <Cargando />;
   const estacion = id === 'nueva' ? null : (estaciones.data ?? []).find((e) => e.id === id) ?? null;
   if (id !== 'nueva' && !estacion) return <NoEncontrado volver="/emisoras" />;
-  const radioIdInicial = new URLSearchParams(window.location.hash.split('?')[1] ?? '').get('emisora') ?? undefined;
+  const radioIdInicial = new URLSearchParams(window.location.search).get('emisora') ?? undefined;
   return (
     <Pagina>
       <Entre clave={id}>

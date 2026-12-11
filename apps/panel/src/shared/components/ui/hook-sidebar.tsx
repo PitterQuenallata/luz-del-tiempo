@@ -105,7 +105,7 @@ export function HookSidebar({
   const getPath = () => {
     if (currentPath !== undefined) return currentPath;
     if (typeof window !== 'undefined') {
-      return window.location.hash.replace(/^#/, '') || window.location.pathname;
+      return window.location.pathname + window.location.search;
     }
     return '';
   };
@@ -212,7 +212,12 @@ export function HookSidebar({
               setFocusInside(true);
             },
             onBlur: () => setFocusInside(false),
-            onClick: () => select(index),
+            onClick: (e: React.MouseEvent) => {
+              // Ctrl/Cmd+clic abre en otra pestaña; si no, se navega sin recargar
+              if (e.metaKey || e.ctrlKey || e.shiftKey) return;
+              e.preventDefault();
+              select(index);
+            },
             className: cn(
               'rounded-lg py-1.5 pl-4 pr-2 text-left text-xs font-medium transition-colors duration-200 motion-reduce:transition-none flex items-center justify-between cursor-pointer select-none',
               isActive
@@ -226,7 +231,7 @@ export function HookSidebar({
               key={`${index}-${text}`}
               {...rowProps}
               ref={setRef}
-              href={`#${href}`}
+              href={href}
               aria-current={isActive ? 'page' : undefined}
             >
               <span>{text}</span>

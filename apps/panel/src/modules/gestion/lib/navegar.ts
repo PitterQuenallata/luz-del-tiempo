@@ -1,11 +1,9 @@
 import { useLocation } from '@tanstack/react-router';
 
-// Navegación por hash (la app usa hash history). Vuelve a la lista o abre una página de edición.
-export const irA = (ruta: string) => {
-  window.location.hash = `#${ruta}`;
-};
+// Vuelve a la lista o abre una página de edición.
+export { irA } from '../../../shared/lib/historial';
 
-// Parámetro del hash actual (#/sitio?tab=agenda&editar=…), reactivo al cambiar la ruta.
+// Parámetro de la dirección actual (/sitio?tab=agenda&editar=…), reactivo al cambiar la ruta.
 // Con él las listas abren su editor en modal sin salir de /sitio.
 export const useParamHash = (nombre: string): string | null => {
   const location = useLocation();

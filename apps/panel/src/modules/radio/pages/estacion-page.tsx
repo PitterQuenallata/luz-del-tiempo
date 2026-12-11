@@ -58,7 +58,7 @@ export const EstacionPage: React.FC = () => {
   // El responsable de una emisora de tercero también ve el formulario de transmisión (la API filtra lo que puede cambiar)
   const editaTransmision = admin || permisos.includes('estacion:propia');
   const [pestana, setPestana] = useState<Pestana>(() => {
-    const tab = new URLSearchParams(window.location.hash.split('?')[1] ?? '').get('tab') as Pestana | null;
+    const tab = new URLSearchParams(window.location.search).get('tab') as Pestana | null;
     return PESTANAS.some((p) => p.id === tab) ? (tab as Pestana) : 'resumen';
   });
 

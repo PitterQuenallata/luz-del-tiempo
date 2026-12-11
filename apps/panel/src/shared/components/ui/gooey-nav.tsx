@@ -211,7 +211,7 @@ export function GooeyNav({
   const getPath = () => {
     if (currentPath !== undefined) return currentPath;
     if (typeof window !== 'undefined') {
-      return window.location.hash.replace(/^#/, '') || window.location.pathname;
+      return window.location.pathname + window.location.search;
     }
     return '';
   };
