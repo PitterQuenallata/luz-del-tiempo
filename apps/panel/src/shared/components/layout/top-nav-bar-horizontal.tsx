@@ -1,7 +1,8 @@
 import React from 'react';
-import { PanelLeft } from 'lucide-react';
+import { PanelLeft, LogOut } from 'lucide-react';
+import { useSignOut } from '../../../modules/auth/hooks/use-session';
 import { useIconHover } from '@animateicons/react';
-import { UserIcon, ShieldCheckIcon, SettingsIcon } from '@animateicons/react/lucide';
+import { UserIcon } from '@animateicons/react/lucide';
 import { navItemsVisibles } from '../../lib/navigation';
 import { useSound } from '../../context/sound-context';
 import { useLayout } from '../../context/layout-context';
@@ -18,12 +19,11 @@ export const TopNavLinks: React.FC<TopNavLinksProps> = ({ currentPath, onNavigat
   const { setIsDrawerOpen } = useLayout();
   const basePath = currentPath.split('?')[0];
 
+  const signOut = useSignOut();
   const hProfileHover = useIconHover();
-  const hSecurityHover = useIconHover();
-  const hSettingsHover = useIconHover();
 
   return (
-    <div className="w-full border-b border-border/40 bg-card/60 backdrop-blur-md px-4 sm:px-6">
+    <div className="sticky top-14 z-30 w-full border-b border-border/40 bg-card/80 backdrop-blur-md px-4 sm:px-6">
       <div className="flex items-center gap-1.5 overflow-x-auto py-2 no-scrollbar">
         {/* Sidebar Drawer Toggle Button */}
         <button
@@ -105,25 +105,18 @@ export const TopNavLinks: React.FC<TopNavLinksProps> = ({ currentPath, onNavigat
         </button>
 
         <button
-          {...hSecurityHover.triggerProps}
           type="button"
+          aria-label="Cerrar sesión"
           onClick={() => {
-            play('tab');
+            play('click');
+            signOut.mutate();
           }}
-          title="Seguridad & 2FA"
-          className={cn(
-            'flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-medium whitespace-nowrap transition-all shrink-0 cursor-pointer group',
-            currentPath.includes('tab=seguridad')
-              ? 'bg-primary text-primary-foreground font-semibold'
-              : 'text-muted-foreground hover:bg-muted/70 hover:text-foreground'
-          )}
+          title="Cerrar sesión"
+          className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-medium whitespace-nowrap transition-all shrink-0 cursor-pointer text-destructive hover:bg-destructive/10"
         >
-          <div className="transition-transform duration-200 group-hover:scale-120 group-active:scale-90 flex items-center justify-center">
-            <ShieldCheckIcon ref={hSecurityHover.ref} size={16} />
-          </div>
-          <span className="hidden md:inline">Seguridad & 2FA</span>
+          <LogOut className="h-4 w-4" />
+          <span className="hidden md:inline">Salir</span>
         </button>
-
       </div>
     </div>
   );

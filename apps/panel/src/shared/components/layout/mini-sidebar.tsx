@@ -1,7 +1,8 @@
 import React from 'react';
-import { PanelLeft } from 'lucide-react';
-import { useIconHover } from '@animateicons/react';
-import { UserIcon, ShieldCheckIcon, SettingsIcon } from '@animateicons/react/lucide';
+import { PanelLeftOpen, LogOut } from 'lucide-react';
+import { useSession, useSignOut } from '../../../modules/auth/hooks/use-session';
+import { urlMedia } from '../../api/luz-api';
+import { iniciales } from '../../lib/utils';
 import { navItemsVisibles, navigationCategories } from '../../lib/navigation';
 import { useSound } from '../../context/sound-context';
 import { useLayout } from '../../context/layout-context';
@@ -15,13 +16,11 @@ interface MiniSidebarProps {
 
 export const MiniSidebar: React.FC<MiniSidebarProps> = ({ currentPath, onNavigate }) => {
   const { play } = useSound();
-  const { setIsDrawerOpen, glassMode } = useLayout();
+  const { setPreset, glassMode } = useLayout();
+  const sesion = useSession().data;
+  const signOut = useSignOut();
   const { resolvedTheme } = useTheme();
   const basePath = currentPath.split('?')[0];
-
-  const miniProfileHover = useIconHover();
-  const miniSecurityHover = useIconHover();
-  const miniSettingsHover = useIconHover();
 
   return (
     <aside
@@ -43,22 +42,22 @@ export const MiniSidebar: React.FC<MiniSidebarProps> = ({ currentPath, onNavigat
         </div>
       )}
 
-      {/* Top Drawer Expand Button */}
+      {/* Expandir: vuelve al menú completo (se recuerda la elección) */}
       <div className="group flex justify-center pb-2.5 border-b border-border/40 w-full relative z-10">
         <button
           type="button"
           onClick={() => {
             play('click');
-            setIsDrawerOpen(true);
+            setPreset('left-sidebar');
           }}
-          title="Expandir Sidebar Completo"
+          aria-label="Expandir menú"
           className="h-10 w-10 rounded-xl bg-primary/10 text-primary border border-primary/20 flex items-center justify-center hover:bg-primary/20 transition-all cursor-pointer active:scale-95"
         >
-          <PanelLeft className="h-4 w-4" />
+          <PanelLeftOpen className="h-4 w-4" />
         </button>
         <div className="absolute left-14 top-2 hidden group-hover:flex items-center z-50 pointer-events-none">
           <div className="rounded-xl border border-border/80 bg-card px-2.5 py-1 text-xs font-semibold text-card-foreground shadow-lg whitespace-nowrap">
-            Expandir Sidebar Completo
+            Expandir menú
           </div>
         </div>
       </div>
@@ -115,68 +114,47 @@ export const MiniSidebar: React.FC<MiniSidebarProps> = ({ currentPath, onNavigat
         })}
       </div>
 
-      {/* Mini Sidebar Bottom Profile & Security Dock */}
+      {/* Abajo: mi perfil (con foto) y cerrar sesión */}
       <div className="w-full flex flex-col items-center pt-2 border-t border-border/40 space-y-1.5 relative z-10">
-        {/* Mi Perfil Button */}
         <div className="relative group flex justify-center">
           <button
-            {...miniProfileHover.triggerProps}
             type="button"
             onClick={() => {
               play('tab');
               onNavigate('/perfil');
             }}
-            title="Mi Perfil"
+            aria-label="Mi perfil"
             className={cn(
-              'h-9 w-9 rounded-xl flex items-center justify-center transition-all cursor-pointer group',
+              'h-9 w-9 rounded-xl overflow-hidden flex items-center justify-center text-xs font-semibold transition-all cursor-pointer hover:scale-105',
               basePath === '/perfil'
-                ? 'bg-primary text-primary-foreground shadow-sm shadow-primary/20'
-                : 'bg-primary/10 text-primary border border-primary/20 hover:scale-105'
+                ? 'ring-2 ring-primary bg-primary text-primary-foreground'
+                : 'bg-primary/10 text-primary border border-primary/20'
             )}
           >
-            <div className="transition-transform duration-200 group-hover:scale-120 group-active:scale-90">
-              <UserIcon ref={miniProfileHover.ref} size={19} />
-            </div>
+            {sesion?.fotoUrl ? <img src={urlMedia(sesion.fotoUrl)} alt="Foto de perfil" className="h-full w-full object-cover" /> : iniciales(sesion?.name ?? '')}
           </button>
           <div className="absolute left-14 top-1 hidden group-hover:flex items-center z-50 pointer-events-none">
             <div className="rounded-xl border border-border/80 bg-card px-2.5 py-1 text-xs font-medium text-card-foreground shadow-lg whitespace-nowrap">
-              Mi Perfil (John Daniels)
+              Mi perfil · {sesion?.name ?? ''}
             </div>
           </div>
         </div>
 
-        {/* Seguridad & 2FA Button */}
         <div className="relative group flex justify-center">
           <button
-            {...miniSecurityHover.triggerProps}
             type="button"
+            aria-label="Cerrar sesión"
             onClick={() => {
-              play('tab');
+              play('click');
+              signOut.mutate();
             }}
-            title="Seguridad & 2FA"
-            className={cn(
-              'h-9 w-9 rounded-xl flex items-center justify-center transition-all cursor-pointer group',
-              currentPath.includes('tab=seguridad')
-                ? 'bg-primary text-primary-foreground shadow-sm shadow-primary/20'
-                : 'text-muted-foreground hover:bg-muted/70 hover:text-foreground'
-            )}
+            className="h-9 w-9 rounded-xl flex items-center justify-center text-destructive hover:bg-destructive/10 transition-all cursor-pointer"
           >
-            <div className="transition-transform duration-200 group-hover:scale-120 group-active:scale-90">
-              <ShieldCheckIcon ref={miniSecurityHover.ref} size={19} className="transition-colors group-hover:text-primary" />
-            </div>
+            <LogOut className="h-4 w-4" />
           </button>
           <div className="absolute left-14 top-1 hidden group-hover:flex items-center z-50 pointer-events-none">
             <div className="rounded-xl border border-border/80 bg-card px-2.5 py-1 text-xs font-medium text-card-foreground shadow-lg whitespace-nowrap">
-              Seguridad & 2FA
-            </div>
-          </div>
-        </div>
-
-        {/* Configuración App Button */}
-        <div className="relative group flex justify-center">
-          <div className="absolute left-14 top-1 hidden group-hover:flex items-center z-50 pointer-events-none">
-            <div className="rounded-xl border border-border/80 bg-card px-2.5 py-1 text-xs font-medium text-card-foreground shadow-lg whitespace-nowrap">
-              Configuración & Ajustes
+              Cerrar sesión
             </div>
           </div>
         </div>

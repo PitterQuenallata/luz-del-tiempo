@@ -25,7 +25,7 @@ export const BlakorShell: React.FC<BlakorShellProps> = ({
   onNavigate,
   children,
 }) => {
-  const { preset, containerWidth, setIsDrawerOpen, setIsCustomizerOpen } = useLayout();
+  const { preset, containerWidth, setIsCustomizerOpen } = useLayout();
   const { data: sesion } = useSession();
   setPermisosActivos(sesion?.permisos ?? []);
   // El personalizador de diseño es una herramienta de desarrollo: solo superadmin
@@ -45,7 +45,7 @@ export const BlakorShell: React.FC<BlakorShellProps> = ({
   }, []);
 
   return (
-    <div className="min-h-screen flex flex-col bg-background text-foreground antialiased selection:bg-primary/20 selection:text-primary relative overflow-x-hidden">
+    <div className="min-h-screen flex flex-col bg-background text-foreground antialiased selection:bg-primary/20 selection:text-primary relative overflow-x-clip">
       {/* Subtle ambient lighting inspired by Mallku v1 */}
       <div className="pointer-events-none absolute top-0 inset-x-0 h-96 bg-[radial-gradient(ellipse_80%_60%_at_50%_-20%,rgba(226,169,39,0.06),transparent_70%)] dark:bg-[radial-gradient(ellipse_80%_60%_at_50%_-20%,rgba(226,169,39,0.12),transparent_70%)] z-0" />
 
@@ -104,13 +104,7 @@ export const BlakorShell: React.FC<BlakorShellProps> = ({
 
       {/* Preset 6: Floating Action Button (FAB) - Only visible when preset is action-fab */}
       {preset === 'action-fab' && (
-        <ActionFab
-          onQuickAction={(actionId) => {
-            if (actionId === 'open-sidebar') setIsDrawerOpen(true);
-            if (actionId === 'profile') onNavigate('/perfil');
-            if (actionId === 'new-user') onNavigate('/usuarios');
-          }}
-        />
+        <ActionFab currentPath={currentPath} onNavigate={onNavigate} />
       )}
 
       {/* Theme & Layout Customizer side sheet (solo superadmin) */}

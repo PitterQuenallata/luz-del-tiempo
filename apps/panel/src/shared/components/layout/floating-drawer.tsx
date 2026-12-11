@@ -3,9 +3,9 @@ import { useSession, useSignOut } from '../../../modules/auth/hooks/use-session'
 import { iniciales } from '../../lib/utils';
 import { urlMedia } from '../../api/luz-api';
 import { Logo } from '../brand/logo';
-import { X, Layers } from 'lucide-react';
+import { X, LogOut } from 'lucide-react';
 import { useIconHover } from '@animateicons/react';
-import { UserIcon, ShieldCheckIcon, SettingsIcon } from '@animateicons/react/lucide';
+import { UserIcon } from '@animateicons/react/lucide';
 import { navItemsVisibles, navigationCategories } from '../../lib/navigation';
 import { useSound } from '../../context/sound-context';
 import { useLayout } from '../../context/layout-context';
@@ -26,9 +26,8 @@ export const FloatingDrawer: React.FC<FloatingDrawerProps> = ({ currentPath, onN
   const { resolvedTheme } = useTheme();
   const basePath = currentPath.split('?')[0];
 
+  const signOut = useSignOut();
   const drawerProfileHover = useIconHover();
-  const drawerSecurityHover = useIconHover();
-  const drawerSettingsHover = useIconHover();
 
   if (!isDrawerOpen) return null;
 
@@ -154,7 +153,7 @@ export const FloatingDrawer: React.FC<FloatingDrawerProps> = ({ currentPath, onN
             <Badge variant="outline" className="text-[9px] py-0 px-1 font-mono">{sesion?.roleName ?? ''}</Badge>
           </div>
 
-          <div className="grid grid-cols-3 gap-1">
+          <div className="grid grid-cols-2 gap-1">
             <button
               {...drawerProfileHover.triggerProps}
               type="button"
@@ -172,33 +171,17 @@ export const FloatingDrawer: React.FC<FloatingDrawerProps> = ({ currentPath, onN
             </button>
 
             <button
-              {...drawerSecurityHover.triggerProps}
               type="button"
+              aria-label="Cerrar sesión"
               onClick={() => {
-                play('tab');
+                play('click');
                 setIsDrawerOpen(false);
+                signOut.mutate();
               }}
-              className="flex items-center justify-center gap-1.5 py-2 px-1 rounded-xl text-[11px] font-medium bg-muted/50 hover:bg-muted text-foreground transition-all cursor-pointer group"
+              className="flex items-center justify-center gap-1.5 py-2 px-1 rounded-xl text-[11px] font-medium text-destructive hover:bg-destructive/10 transition-all cursor-pointer"
             >
-              <div className="transition-transform duration-200 group-hover:scale-120 group-active:scale-90 flex items-center justify-center">
-                <ShieldCheckIcon ref={drawerSecurityHover.ref} size={16} className="text-primary" />
-              </div>
-              <span>Seguridad</span>
-            </button>
-
-            <button
-              {...drawerSettingsHover.triggerProps}
-              type="button"
-              onClick={() => {
-                play('tab');
-                setIsDrawerOpen(false);
-              }}
-              className="flex items-center justify-center gap-1.5 py-2 px-1 rounded-xl text-[11px] font-medium bg-muted/50 hover:bg-muted text-foreground transition-all cursor-pointer group"
-            >
-              <div className="transition-transform duration-200 group-hover:scale-120 group-active:scale-90 flex items-center justify-center">
-                <SettingsIcon ref={drawerSettingsHover.ref} size={16} className="text-primary" />
-              </div>
-              <span>Ajustes</span>
+              <LogOut className="h-4 w-4" />
+              <span>Salir</span>
             </button>
           </div>
         </div>

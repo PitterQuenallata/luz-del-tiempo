@@ -1,8 +1,8 @@
 import React from 'react';
 import { Layers, LogOut } from 'lucide-react';
-import { useSignOut } from '../../../modules/auth/hooks/use-session';
+import { useSession, useSignOut } from '../../../modules/auth/hooks/use-session';
 import { useIconHover } from '@animateicons/react';
-import { UserIcon, ShieldCheckIcon, SettingsIcon } from '@animateicons/react/lucide';
+import { UserIcon } from '@animateicons/react/lucide';
 import { navItemsVisibles } from '../../lib/navigation';
 import { useSound } from '../../context/sound-context';
 import { useLayout } from '../../context/layout-context';
@@ -17,27 +17,15 @@ interface BottomDockProps {
 export const BottomDock: React.FC<BottomDockProps> = ({ currentPath, onNavigate }) => {
   const { play } = useSound();
   const signOut = useSignOut();
+  const sesion = useSession().data;
   const { setIsDrawerOpen } = useLayout();
   const basePath = currentPath.split('?')[0];
 
   const dockProfileHover = useIconHover();
-  const dockSecurityHover = useIconHover();
-  const dockSettingsHover = useIconHover();
 
-  // Core essential modules for macOS dock display
-  const dockModuleIds = [
-    'dashboard',
-    'documentacion',
-    'auth-showcase',
-    'ecommerce',
-    'automatizaciones',
-    'proyectos',
-    'comunicaciones',
-    'blog',
-    'soporte',
-    'usuarios',
-  ];
-  const dockItems = navItemsVisibles().filter((item) => dockModuleIds.includes(item.id));
+  // Todos los módulos que el usuario puede ver; en el celular solo los principales
+  const dockItems = navItemsVisibles();
+  const enCelular = ['dashboard', 'emisoras', 'archivos'];
 
   return (
     <div className="fixed bottom-[max(0.75rem,env(safe-area-inset-bottom))] inset-x-0 z-40 flex justify-center pointer-events-none px-2 sm:px-4">
@@ -53,7 +41,7 @@ export const BottomDock: React.FC<BottomDockProps> = ({ currentPath, onNavigate 
             const isActive =
               basePath === item.path ||
               (item.path === '/dashboard' && basePath === '/');
-            const isPriority = ['dashboard', 'ecommerce', 'usuarios'].includes(item.id);
+            const isPriority = enCelular.includes(item.id);
 
             return (
               <DockItem
@@ -120,7 +108,7 @@ export const BottomDock: React.FC<BottomDockProps> = ({ currentPath, onNavigate 
                 : 'bg-[#E5E7EB] dark:bg-neutral-800 text-neutral-700 dark:text-neutral-200 hover:bg-[#D1D5DB] dark:hover:bg-neutral-700'
             )}
           >
-            <DockLabel>Mi Perfil (John Daniels)</DockLabel>
+            <DockLabel>Mi perfil · {sesion?.name ?? ''}</DockLabel>
             <DockIcon>
               <UserIcon
                 ref={dockProfileHover.ref}
@@ -135,37 +123,6 @@ export const BottomDock: React.FC<BottomDockProps> = ({ currentPath, onNavigate 
             </DockIcon>
           </DockItem>
 
-          {/* Security & 2FA Shortcut */}
-          <DockItem
-            {...dockSecurityHover.triggerProps}
-            active={currentPath.includes('tab=seguridad')}
-            onClick={() => {
-              play('tab');
-            }}
-            className={cn(
-              'aspect-square rounded-full transition-colors hidden sm:inline-flex items-center justify-center group',
-              currentPath.includes('tab=seguridad')
-                ? 'bg-primary text-primary-foreground shadow-xs'
-                : 'bg-[#E5E7EB] dark:bg-neutral-800 text-neutral-700 dark:text-neutral-200 hover:bg-[#D1D5DB] dark:hover:bg-neutral-700'
-            )}
-          >
-            <DockLabel>Seguridad & 2FA</DockLabel>
-            <DockIcon>
-              <ShieldCheckIcon
-                ref={dockSecurityHover.ref}
-                size={22}
-                className={cn(
-                  'transition-transform duration-200 group-hover:scale-115',
-                  currentPath.includes('tab=seguridad')
-                    ? 'text-primary-foreground'
-                    : 'text-neutral-700 dark:text-neutral-200'
-                )}
-              />
-            </DockIcon>
-          </DockItem>
-
-          {/* System Settings Shortcut */}
-
           {/* Full Sidebar Drawer Toggle */}
           <DockItem
             className="aspect-square rounded-full bg-primary hover:bg-primary/90 text-primary-foreground transition-all flex items-center justify-center shadow-xs"
@@ -174,7 +131,7 @@ export const BottomDock: React.FC<BottomDockProps> = ({ currentPath, onNavigate 
               setIsDrawerOpen(true);
             }}
           >
-            <DockLabel>Abrir Sidebar Completo</DockLabel>
+            <DockLabel>Menú completo</DockLabel>
             <DockIcon>
               <Layers className="h-full w-full text-primary-foreground stroke-[2px]" />
             </DockIcon>

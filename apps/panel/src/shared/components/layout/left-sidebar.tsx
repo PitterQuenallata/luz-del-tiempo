@@ -5,7 +5,7 @@ import { urlMedia } from '../../api/luz-api';
 import { Logo } from '../brand/logo';
 import { useIconHover } from '@animateicons/react';
 import { UserIcon } from '@animateicons/react/lucide';
-import { LogOut } from 'lucide-react';
+import { LogOut, PanelLeftClose } from 'lucide-react';
 import { navItemsVisibles, navigationCategories } from '../../lib/navigation';
 import { useSound } from '../../context/sound-context';
 import { useLayout } from '../../context/layout-context';
@@ -23,7 +23,7 @@ export const LeftSidebar: React.FC<LeftSidebarProps> = ({ currentPath, onNavigat
   const { play } = useSound();
   const signOut = useSignOut();
   const sesion = useSession().data;
-  const { glassMode } = useLayout();
+  const { glassMode, setPreset } = useLayout();
   const { resolvedTheme } = useTheme();
 
   const profileHover = useIconHover();
@@ -48,8 +48,24 @@ export const LeftSidebar: React.FC<LeftSidebarProps> = ({ currentPath, onNavigat
         </div>
       )}
 
+      {/* Minimizar: pasa al menú de solo iconos (se recuerda la elección) */}
+      <div className="flex justify-end px-3 pt-3 relative z-10">
+        <button
+          type="button"
+          onClick={() => {
+            play('click');
+            setPreset('left-mini');
+          }}
+          title="Minimizar menú"
+          aria-label="Minimizar menú"
+          className="h-8 w-8 rounded-xl flex items-center justify-center text-muted-foreground hover:bg-muted/70 hover:text-foreground transition-colors cursor-pointer active:scale-95"
+        >
+          <PanelLeftClose className="h-4 w-4" />
+        </button>
+      </div>
+
       {/* Main Navigation Items (Layered above ambient light) */}
-      <div className="flex-1 overflow-y-auto p-4 space-y-6 relative z-10 custom-scrollbar">
+      <div className="flex-1 overflow-y-auto px-4 pb-4 space-y-6 relative z-10 custom-scrollbar">
         {navigationCategories.map((cat) => {
           const items = navItemsVisibles().filter((i) => i.category === cat.key);
           if (items.length === 0) return null;
