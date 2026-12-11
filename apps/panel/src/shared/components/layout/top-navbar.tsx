@@ -1,6 +1,7 @@
 import React from 'react';
 import { useSession, useSignOut } from '../../../modules/auth/hooks/use-session';
 import { iniciales } from '../../lib/utils';
+import { urlMedia } from '../../api/luz-api';
 import { Logo } from '../brand/logo';
 import { LogOut as LogOutIcon } from 'lucide-react';
 import {
@@ -221,8 +222,8 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({ currentPath, onSearchClick
               }}
               className="flex items-center gap-2 pl-1 pr-1.5 py-0.5 rounded-xl hover:bg-muted/60 transition-colors cursor-pointer group"
             >
-              <div className="h-7 w-7 rounded-lg bg-primary/10 text-primary border border-primary/20 flex items-center justify-center text-xs font-semibold group-hover:scale-105 transition-transform">
-                {iniciales(sesion?.name ?? '')}
+              <div className="h-7 w-7 rounded-lg overflow-hidden bg-primary/10 text-primary border border-primary/20 flex items-center justify-center text-xs font-semibold group-hover:scale-105 transition-transform">
+                {sesion?.fotoUrl ? <img src={urlMedia(sesion.fotoUrl)} alt="Foto de perfil" className="h-full w-full object-cover" /> : iniciales(sesion?.name ?? '')}
               </div>
               <div className="hidden xl:flex flex-col text-left">
                 <span className="text-xs font-medium leading-none">{sesion?.name ?? ''}</span>

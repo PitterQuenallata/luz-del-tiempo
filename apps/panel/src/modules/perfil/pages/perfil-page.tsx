@@ -64,13 +64,15 @@ export const PerfilPage: React.FC = () => {
   if (!yo) return <p className="text-xs text-muted-foreground">Cargando perfil…</p>;
 
   return (
-    <div className="space-y-6 pb-16 max-w-3xl">
+    <div className="w-full space-y-6 pb-16">
       <div>
         <Migajas items={[{ label: 'Cuenta' }, { label: 'Mi perfil' }]} />
         <h1 className="font-heading text-2xl sm:text-3xl font-bold tracking-tight">Ajustes de mi perfil</h1>
       </div>
 
-      <Card className="border-border">
+      {/* Tarjetas: una columna en móvil y dos lado a lado desde lg; la de identidad ocupa toda la fila */}
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2 lg:items-start">
+      <Card className="border-border lg:col-span-2">
         <CardHeader className="flex-row items-center gap-4 space-y-0">
           <FotoPerfil id={yo.id} fotoUrl={yo.fotoUrl} iniciales={iniciales(yo.name)} tamano="h-16 w-16" editable />
           <div className="min-w-0">
@@ -175,6 +177,7 @@ export const PerfilPage: React.FC = () => {
           </form>
         </CardContent>
       </Card>
+      </div>
     </div>
   );
 };

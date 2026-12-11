@@ -10,7 +10,7 @@ import { db, pool } from './index.js';
 import { permissions, rolePermissions, roles, users } from './schema.js';
 
 const ROLES = [
-  { key: 'superadmin', name: 'Superadmin (Blakor)', scope: 'global' as const },
+  { key: 'superadmin', name: 'Superadministrador', scope: 'global' as const },
   { key: 'admin', name: 'Administrador del ministerio', scope: 'global' as const },
   { key: 'editor', name: 'Editor', scope: 'global' as const },
   { key: 'station_operator', name: 'Operador de estación', scope: 'station' as const },

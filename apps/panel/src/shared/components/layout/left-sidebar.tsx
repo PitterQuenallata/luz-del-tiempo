@@ -1,6 +1,7 @@
 import React from 'react';
 import { useSession, useSignOut } from '../../../modules/auth/hooks/use-session';
 import { iniciales } from '../../lib/utils';
+import { urlMedia } from '../../api/luz-api';
 import { Logo } from '../brand/logo';
 import { useIconHover } from '@animateicons/react';
 import { UserIcon } from '@animateicons/react/lucide';
@@ -92,8 +93,8 @@ export const LeftSidebar: React.FC<LeftSidebarProps> = ({ currentPath, onNavigat
             title="Ver mi perfil"
           >
             <div className="relative">
-              <div className="h-8 w-8 rounded-xl bg-primary/10 text-primary border border-primary/20 flex items-center justify-center text-xs font-semibold group-hover:scale-105 transition-transform">
-                {iniciales(sesion?.name ?? '')}
+              <div className="h-8 w-8 rounded-xl overflow-hidden bg-primary/10 text-primary border border-primary/20 flex items-center justify-center text-xs font-semibold group-hover:scale-105 transition-transform">
+                {sesion?.fotoUrl ? <img src={urlMedia(sesion.fotoUrl)} alt="Foto de perfil" className="h-full w-full object-cover" /> : iniciales(sesion?.name ?? '')}
               </div>
               <span className="absolute -bottom-0.5 -right-0.5 h-2 w-2 rounded-full bg-emerald-500 ring-1 ring-card" />
             </div>

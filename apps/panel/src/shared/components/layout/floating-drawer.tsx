@@ -1,6 +1,7 @@
 import React from 'react';
 import { useSession, useSignOut } from '../../../modules/auth/hooks/use-session';
 import { iniciales } from '../../lib/utils';
+import { urlMedia } from '../../api/luz-api';
 import { Logo } from '../brand/logo';
 import { X, Layers } from 'lucide-react';
 import { useIconHover } from '@animateicons/react';
@@ -142,8 +143,8 @@ export const FloatingDrawer: React.FC<FloatingDrawerProps> = ({ currentPath, onN
             className="p-2 rounded-2xl bg-muted/40 border border-border/60 flex items-center justify-between cursor-pointer hover:bg-muted/60 transition-colors"
           >
             <div className="flex items-center gap-2 min-w-0">
-              <div className="h-7 w-7 rounded-lg bg-primary/10 text-primary border border-primary/20 flex items-center justify-center text-xs font-semibold shrink-0">
-                {iniciales(sesion?.name ?? '')}
+              <div className="h-7 w-7 rounded-lg overflow-hidden bg-primary/10 text-primary border border-primary/20 flex items-center justify-center text-xs font-semibold shrink-0">
+                {sesion?.fotoUrl ? <img src={urlMedia(sesion.fotoUrl)} alt="Foto de perfil" className="h-full w-full object-cover" /> : iniciales(sesion?.name ?? '')}
               </div>
               <div className="flex flex-col min-w-0">
                 <span className="text-xs font-semibold leading-none truncate">{sesion?.name ?? ''}</span>
