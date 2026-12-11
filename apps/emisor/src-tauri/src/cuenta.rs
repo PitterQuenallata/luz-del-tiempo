@@ -20,7 +20,7 @@ const SERVICIO_LLAVERO: &str = "org.laluzdeltiempo.emisor";
 /// (p. ej. para pruebas en la red local); el operador solo la cambia si se lo indica el administrador.
 pub const PANEL_PREDETERMINADO: &str = match option_env!("EMISOR_PANEL_URL") {
     Some(url) => url,
-    None => "https://api.laluzdeltiempo.org",
+    None => "https://api.luzdeltiempo.org",
 };
 const CUENTA_TOKEN: &str = "sesion-panel";
 const ARCHIVO: &str = "cuenta.json";
@@ -52,7 +52,7 @@ pub struct Emisora {
 #[derive(Serialize, Deserialize, Clone, Debug, Default)]
 #[serde(rename_all = "camelCase", default)]
 pub struct Cuenta {
-    /// Dirección del panel, p. ej. https://api.laluzdeltiempo.org o http://192.168.1.11:4000
+    /// Dirección del panel, p. ej. https://api.luzdeltiempo.org o http://192.168.1.11:4000
     pub api_url: String,
     pub nombre: String,
     pub email: String,

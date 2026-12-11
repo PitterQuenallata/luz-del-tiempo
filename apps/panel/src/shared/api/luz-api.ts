@@ -386,8 +386,10 @@ export interface ApiReporteTransmisiones {
   porLocutor: Array<ApiTotalesTransmision & { id: string | null; nombre: string; email: string | null }>;
   porPrograma: Array<ApiTotalesTransmision & { nombre: string }>;
 }
-export interface ApiVersionEmisor { version: string; notas: string; fecha: string; archivo: string; bytes: number }
-export interface ApiEquipoEmisor { equipo: string; version: string | null; ultimaVez: string }
+export type PlataformaEmisor = 'windows' | 'macos';
+export interface ApiVersionEmisor { version: string; notas: string; fecha: string; archivo: string; descarga?: string; bytes: number }
+export interface ApiEquipoEmisor { equipo: string; version: string | null; sistema: string | null; ultimaVez: string }
+export interface ApiDescargaEmisor { version: string; notas: string; fecha: string; bytes: number; url: string }
 export interface ApiEspacio {
   disco: { disponible: boolean; totalMb: number; libreMb: number; reservaMb: number; disponibleMb: number; asignadoMb: number };
   emisoras: { id: string; name: string; kind: 'own' | 'external'; cuotaMb: number; usadoBytes: number; maximoMb: number }[];
@@ -661,20 +663,24 @@ export const luzApi = {
     return request<{ transmision: ApiTransmision; sincronizado: ApiSincronizacion }>(`/api/v1/radio/estaciones/${emisoraId}/transmision`, { method: 'PUT', body: json(input) });
   },
   getReporteTransmisiones(mes: string) { return request<ApiReporteTransmisiones>(`/api/v1/radio/reportes/transmisiones?mes=${mes}`); },
-  getVersionesEmisor() { return request<{ publicada: ApiVersionEmisor | null; equipos: ApiEquipoEmisor[] }>('/api/v1/radio/emisor/versiones'); },
-  descargaEmisor() { return request<{ version: string | null; url?: string; bytes?: number }>('/api/v1/public/emisor/ultima'); },
-  async publicarEmisor(datos: { version: string; notas: string; instalador: File; firma: File }) {
+  getVersionesEmisor() {
+    return request<{ publicadas: Record<PlataformaEmisor, ApiVersionEmisor | null>; equipos: ApiEquipoEmisor[] }>('/api/v1/radio/emisor/versiones');
+  },
+  descargaEmisor() { return request<Record<PlataformaEmisor, ApiDescargaEmisor | null>>('/api/v1/public/emisor/ultima'); },
+  async publicarEmisor(datos: { plataforma: PlataformaEmisor; version: string; notas: string; instalador: File; paquete?: File | null; firma: File }) {
     const cuerpo = new FormData();
+    cuerpo.append('plataforma', datos.plataforma);
     cuerpo.append('version', datos.version);
     cuerpo.append('notas', datos.notas);
     cuerpo.append('instalador', datos.instalador);
+    if (datos.paquete) cuerpo.append('paquete', datos.paquete);
     cuerpo.append('firma', datos.firma);
     const res = await fetch(`${API_URL}/api/v1/radio/emisor/versiones`, { method: 'POST', body: cuerpo, credentials: 'include' });
     const data = await res.json().catch(() => null);
     if (!res.ok) throw new ApiRequestError(data?.message ?? MENSAJES_ERROR[data?.error] ?? `Error ${res.status}`, res.status);
     return data as { publicada: ApiVersionEmisor };
   },
-  // Emisor de Windows: quién transmite y quién puede hacerlo
+  // Emisor: quién transmite y quién puede hacerlo
   getEnVivoEmisor() { return request<{ ahora: ApiTransmisionEmisor[]; recientes: ApiTransmisionEmisor[] }>('/api/v1/radio/en-vivo'); },
   getLocutores(emisoraId: string) {
     return request<{ asignados: ApiUsuarioBreve[]; candidatos: ApiUsuarioBreve[] }>(`/api/v1/radio/estaciones/${emisoraId}/locutores`);

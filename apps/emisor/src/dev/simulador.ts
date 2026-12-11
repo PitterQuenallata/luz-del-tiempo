@@ -46,8 +46,8 @@ const EMISORAS = [
 ];
 const cuenta = {
   sesion: false,
-  apiUrl: 'https://api.laluzdeltiempo.org',
-  panelPredeterminado: 'https://api.laluzdeltiempo.org',
+  apiUrl: 'https://api.luzdeltiempo.org',
+  panelPredeterminado: 'https://api.luzdeltiempo.org',
   nombre: '',
   email: '',
   emisoras: [] as typeof EMISORAS,
@@ -207,16 +207,14 @@ w.simular = {
     setTimeout(() => (sim.nivel = 0.35), 1500);
   },
   redLenta: () => (sim.redLentaHasta = Date.now() + 8000),
+  // Sin reintentos: al cortarse, la app se desconecta y el servidor pone al AutoDJ
   corte: () => {
-    estado('reconectando', 'Se perdió la conexión con la radio. Reintento 1 de 2 en 3 s.');
-    setTimeout(() => estado('al_aire', 'Estás al aire'), 4000);
+    clearInterval(reloj);
+    estado('error', 'Se perdió la conexión con la radio. Entró el AutoDJ. Pulsa «Reintentar conexión» para volver al aire.');
   },
   caida: () => {
-    estado('reconectando', 'Se perdió la conexión con la radio. Reintento 1 de 2 en 3 s.');
-    setTimeout(() => {
-      clearInterval(reloj);
-      estado('error', 'Se perdió la conexión con la radio y entró el AutoDJ. Pulsa «Reintentar conexión» cuando vuelva la red.');
-    }, 1500);
+    clearInterval(reloj);
+    estado('error', 'La radio no responde (Sin conexión con el servidor). Revisa la red y que el servidor esté encendido.');
   },
 };
 

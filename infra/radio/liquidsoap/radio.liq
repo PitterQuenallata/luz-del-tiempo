@@ -643,8 +643,14 @@ def crear_estacion(st) =
   log.important("Estación #{st.slug} -> #{st.mount} (#{st.bitrate} kbps)")
 
   # Locutor en vivo: BUTT/OBS se conecta a harbor con mount = slug y su contraseña.
+  # Colchón corto (3 s, no los 12 s de fábrica) y 8 s sin datos = desconectado: cuando el locutor corta o se
+  # cae la red, el AutoDJ entra enseguida en vez de seguir sonando el audio guardado. El emisor manda silencio
+  # cuando la fuente no suena, así que una pausa no corta la conexión.
   vivo = input.harbor(
     id="#{st.slug}_vivo",
+    buffer=3.,
+    max=10.,
+    timeout=8.,
     port=st.harbor_port,
     password=st.live_password,
     st.slug

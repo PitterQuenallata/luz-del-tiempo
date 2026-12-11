@@ -85,6 +85,22 @@ pnpm install
 Deja en `src-tauri\target\release\bundle\` el instalador NSIS (`nsis\…-setup.exe`, el que se reparte),
 su firma de actualización (`…-setup.exe.sig`) y el MSI. Para probar sin instalar: `pnpm tauri dev`.
 
+## Compilar para macOS
+
+Requisitos (una vez): herramientas de línea de comandos de Xcode (`xcode-select --install`; **no** hace falta
+Xcode completo), **Rust** y **Node.js 22**. La clave de actualizaciones (la misma de Windows) en
+`~/.tauri/emisor-actualizaciones.key`.
+
+```bash
+pnpm install
+./compilar-mac.sh                # Mac con chip Apple (M1, M2…)
+./compilar-mac.sh --universal    # chip Apple e Intel
+```
+
+Deja el `.dmg` (el que se reparte, en `bundle/dmg/`), el paquete de actualización `…app.tar.gz` y su firma
+`…app.tar.gz.sig` (en `bundle/macos/`). Sin firma de Apple (cuenta de desarrollador), la primera vez macOS
+pide abrirla con clic derecho → **Abrir**.
+
 ### Clave de actualizaciones
 
 Las actualizaciones van firmadas con la clave `%USERPROFILE%\.tauri\emisor-actualizaciones.key` (la pública
@@ -94,9 +110,10 @@ emisores ya instalados. Nunca va al repositorio.
 ### Publicar una versión
 
 1. Sube la versión en `src-tauri/tauri.conf.json`, `src-tauri/Cargo.toml` y `package.json` (p. ej. 0.2.0 → 0.2.1).
-2. `.\compilar.ps1`
-3. En el panel, Configuración de radio, *Emisor de Windows* (superadmin): sube el `…-setup.exe` y su `.sig`.
-   Los emisores la ofrecen al abrirse. Desde ahí también se descarga el instalador para una PC nueva.
+2. `.\compilar.ps1` (Windows) y/o `./compilar-mac.sh` (macOS).
+3. En el panel, Sistema → *Emisor de radio* (superadmin), pestaña del sistema: Windows → el `…-setup.exe` y su
+   `.sig`; macOS → el `.dmg`, el `…app.tar.gz` y su `.sig`. Cada sistema lleva su propia versión.
+   Los emisores la ofrecen al abrirse. Desde ahí también se descarga el instalador para un equipo nuevo.
 
 ### Firma de código (quitar el aviso «editor desconocido» de Windows)
 

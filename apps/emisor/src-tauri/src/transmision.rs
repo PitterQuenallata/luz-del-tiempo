@@ -47,7 +47,7 @@ pub fn enviar<N: Notificador>(a: &Ajustes, clave: &str, rx: &Receiver<Vec<u8>>, 
         .find_map(|d| TcpStream::connect_timeout(d, Duration::from_secs(4)).ok());
     let mut sock = match sock {
         Some(s) => s,
-        None => return Fin::Cortada(format!("Sin conexión con {}. Reintentando…", a.servidor)),
+        None => return Fin::Cortada(format!("Sin conexión con {}.", a.servidor)),
     };
     let _ = sock.set_nodelay(true);
     let _ = sock.set_write_timeout(Some(Duration::from_secs(10)));
@@ -60,7 +60,7 @@ pub fn enviar<N: Notificador>(a: &Ajustes, clave: &str, rx: &Receiver<Vec<u8>>, 
         bitrate = a.bitrate,
     );
     if sock.write_all(cabecera.as_bytes()).is_err() {
-        return Fin::Cortada("No se pudo enviar la solicitud a la radio. Reintentando…".into());
+        return Fin::Cortada("No se pudo enviar la solicitud a la radio.".into());
     }
 
     // Hilo que espera la línea de estado de la respuesta (sin bloquear el envío del audio)
@@ -100,7 +100,7 @@ pub fn enviar<N: Notificador>(a: &Ajustes, clave: &str, rx: &Receiver<Vec<u8>>, 
             Ok(bloque) => {
                 // Audio crudo: sin marcos de tamaño (el harbor lo leería como texto)
                 if sock.write_all(&bloque).is_err() {
-                    return Fin::Cortada("Se perdió la conexión con la radio. Reintentando…".into());
+                    return Fin::Cortada("Se perdió la conexión con la radio.".into());
                 }
                 enviados.fetch_add(bloque.len() as u64, Ordering::Relaxed);
                 if !avisado && inicio.elapsed() >= TIEMPO_PARA_AL_AIRE {
@@ -117,7 +117,7 @@ pub fn enviar<N: Notificador>(a: &Ajustes, clave: &str, rx: &Receiver<Vec<u8>>, 
                 }
             }
             Err(RecvTimeoutError::Disconnected) => {
-                return Fin::Cortada("La fuente de audio se detuvo. Reintentando…".into());
+                return Fin::Cortada("La fuente de audio se detuvo.".into());
             }
         }
     }

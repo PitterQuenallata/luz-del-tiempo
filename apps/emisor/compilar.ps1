@@ -1,7 +1,7 @@
 ﻿# Compila los instaladores del emisor para Windows (NSIS y MSI) listos para publicar.
 #
 # Uso (desde apps\emisor, en PowerShell):
-#   .\compilar.ps1                                        # panel de producción (https://api.laluzdeltiempo.org)
+#   .\compilar.ps1                                        # panel de producción (https://api.luzdeltiempo.org)
 #   .\compilar.ps1 -Panel http://192.168.1.11:4000        # pruebas contra el panel de la red local
 #
 # Necesita la clave de actualizaciones en %USERPROFILE%\.tauri\emisor-actualizaciones.key (respáldala:

@@ -294,14 +294,9 @@ fn codificar(
     }
 }
 
-/// Intentos de conexión antes de rendirse. Pocos a propósito: si la radio no responde o se cae la conexión,
-/// el servidor pone al AutoDJ solo; insistir no sirve y solo carga la red. El operador vuelve con «Reintentar».
-pub const INTENTOS: u32 = 3;
-/// Espera antes de cada reintento (después del 1.º y del 2.º fallo)
-const ESPERAS: [u64; 2] = [3, 8];
-
-/// Mantiene la transmisión: envía y, si se corta, reintenta unas pocas veces. Si no lo logra se detiene
-/// y entra el AutoDJ. Cada conexión que llega a salir al aire vuelve a dar los 3 intentos.
+/// Mantiene la transmisión mientras la conexión dure. Si se corta (red, servidor o el operador la detiene) la app
+/// solo se desconecta: no reintenta por su cuenta. El servidor, al quedarse sin señal, pone al AutoDJ solo.
+/// El operador vuelve al aire con «Reintentar conexión».
 fn mantener_conexion<N: Notificador>(
     a: Ajustes,
     clave: String,
@@ -311,62 +306,40 @@ fn mantener_conexion<N: Notificador>(
     stop: Arc<AtomicBool>,
     n: N,
 ) {
-    let mut fallos: u32 = 0;
-    let mut estuvo_al_aire = false;
-    while !stop.load(Ordering::Relaxed) {
-        n.estado("conectando", format!("Conectando con {}…", a.servidor));
-        let (tx, rx) = mpsc::sync_channel::<Vec<u8>>(128);
-        if let Ok(mut canal) = salida.lock() {
-            *canal = Some(tx);
-        }
-        let en_aire = AtomicBool::new(false);
-        let fin = transmision::enviar(&a, &clave, &rx, &stop, &est.bytes, &en_aire, &n);
-        if let Ok(mut canal) = salida.lock() {
-            *canal = None;
-        }
-        if en_aire.load(Ordering::Relaxed) {
-            estuvo_al_aire = true;
-            fallos = 0;
-        }
-        let causa = match fin {
-            transmision::Fin::Detenida => break,
-            transmision::Fin::Rechazada(401) | transmision::Fin::Rechazada(403) => {
-                stop.store(true, Ordering::Relaxed);
-                n.estado(
-                    "error",
-                    "Contraseña incorrecta o sin permiso para este punto de transmisión. Revisa Configuración.".into(),
-                );
-                return;
-            }
-            transmision::Fin::Rechazada(codigo) => format!("El servidor respondió {codigo}."),
-            transmision::Fin::Cortada(mensaje) => mensaje.trim_end_matches(" Reintentando…").to_string(),
-        };
-        if stop.load(Ordering::Relaxed) {
-            break;
-        }
-        fallos += 1;
-        if fallos >= INTENTOS {
-            stop.store(true, Ordering::Relaxed);
-            let texto = if estuvo_al_aire {
-                "Se perdió la conexión con la radio y entró el AutoDJ. Pulsa «Reintentar conexión» cuando vuelva la red.".to_string()
-            } else {
-                format!("La radio no responde ({}). Revisa la red y que el servidor esté encendido.", causa.trim_end_matches('.'))
-            };
-            n.atencion();
-            n.estado("error", texto);
-            return;
-        }
-        let espera = ESPERAS[(fallos as usize - 1).min(ESPERAS.len() - 1)];
-        n.estado("reconectando", format!("{causa} Reintento {} de {} en {espera} s.", fallos, INTENTOS - 1));
-        for _ in 0..(espera * 5) {
-            if stop.load(Ordering::Relaxed) {
-                break;
-            }
-            std::thread::sleep(Duration::from_millis(200));
-        }
+    n.estado("conectando", format!("Conectando con {}…", a.servidor));
+    let (tx, rx) = mpsc::sync_channel::<Vec<u8>>(128);
+    if let Ok(mut canal) = salida.lock() {
+        *canal = Some(tx);
     }
-    let texto = motivo.lock().ok().and_then(|m| m.clone()).unwrap_or_else(|| "Fuera del aire".into());
-    n.estado("detenido", texto);
+    let en_aire = AtomicBool::new(false);
+    let fin = transmision::enviar(&a, &clave, &rx, &stop, &est.bytes, &en_aire, &n);
+    if let Ok(mut canal) = salida.lock() {
+        *canal = None;
+    }
+    let detenida_por_operador = matches!(fin, transmision::Fin::Detenida) || stop.load(Ordering::Relaxed);
+    // Corta la captura y la codificación también (no queda nada corriendo de fondo)
+    stop.store(true, Ordering::Relaxed);
+    if detenida_por_operador {
+        let texto = motivo.lock().ok().and_then(|m| m.clone()).unwrap_or_else(|| "Fuera del aire".into());
+        n.estado("detenido", texto);
+        return;
+    }
+    let texto = match fin {
+        transmision::Fin::Rechazada(401) | transmision::Fin::Rechazada(403) => {
+            "Contraseña incorrecta o sin permiso para este punto de transmisión. Revisa Configuración.".to_string()
+        }
+        transmision::Fin::Rechazada(codigo) => format!("La radio rechazó la conexión (respondió {codigo})."),
+        transmision::Fin::Cortada(mensaje) => {
+            let causa = mensaje.trim_end_matches('.').to_string();
+            if en_aire.load(Ordering::Relaxed) {
+                format!("{causa}. Entró el AutoDJ. Pulsa «Reintentar conexión» para volver al aire.")
+            } else {
+                format!("La radio no responde ({causa}). Revisa la red y que el servidor esté encendido.")
+            }
+        }
+        transmision::Fin::Detenida => unreachable!(),
+    };
+    n.estado("error", texto);
 }
 
 fn medidores<N: Notificador>(
