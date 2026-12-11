@@ -1,7 +1,7 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
   "productName": "Emisor La Luz del Tiempo",
-  "version": "0.2.1",
+  "version": "1.0.0",
   "identifier": "org.laluzdeltiempo.emisor",
   "build": {
     "beforeDevCommand": "pnpm dev",
@@ -56,7 +56,7 @@
   },
   "plugins": {
     "updater": {
-      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDQyMkEyNUFCOTQ1QzBGNkMKUldSc0QxeVVxeVVxUWx0L3J1YkV1dlhpWEhYYkIvMzFHbzNQNTczL3RCTlVsbXRscG5ZWCs2VFMK",
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDYzOThFMDRDRUQ4NjA5M0QKUldROUNZYnRUT0NZWTFBRW5tb3NHZjF3bXhDZ3UybStIcG4zNEpYK25jL2JNRW05SXdtZnE1clMK",
       "endpoints": [],
       "windows": {
         "installMode": "passive"
