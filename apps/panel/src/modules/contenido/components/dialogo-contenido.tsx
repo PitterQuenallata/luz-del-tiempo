@@ -1,4 +1,4 @@
-import React, { createContext, useContext } from 'react';
+import React, { createContext, useContext, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
 import { Button } from '../../../shared/components/ui/button';
@@ -6,6 +6,10 @@ import { Button } from '../../../shared/components/ui/button';
 // 'pagina': el formulario se muestra como página de edición (lo normal).
 // 'modal': sigue como ventana emergente (solo para lo muy pequeño, como agregar una franja).
 export const ModoEdicion = createContext<'pagina' | 'modal'>('modal');
+
+// Los avisos de campo (obligatorio, formato…) se muestran recién al intentar guardar, no mientras se escribe.
+// Fuera de DialogoContenido se muestran siempre.
+const MostrarErrores = createContext(true);
 
 interface DialogoContenidoProps {
   titulo: string;
@@ -30,6 +34,7 @@ export const DialogoContenido: React.FC<DialogoContenidoProps> = ({
   titulo, onClose, onSubmit, puedeEnviar, enviando, textoBoton, children, ancho = 'lg',
 }) => {
   const modo = useContext(ModoEdicion);
+  const [intentado, setIntentado] = useState(false);
   const formulario = (
     <form
       role={modo === 'modal' ? 'dialog' : undefined}
@@ -37,7 +42,7 @@ export const DialogoContenido: React.FC<DialogoContenidoProps> = ({
       aria-label={titulo}
       noValidate
       onClick={(e) => e.stopPropagation()}
-      onSubmit={(e) => { e.preventDefault(); e.stopPropagation(); onSubmit(e); }}
+      onSubmit={(e) => { e.preventDefault(); e.stopPropagation(); setIntentado(true); onSubmit(e); }}
       className={
         modo === 'modal'
           ? `flex max-h-[90vh] w-full ${ANCHO_MODAL[ancho]} flex-col rounded-2xl border border-border bg-card text-card-foreground shadow-xl`
@@ -50,10 +55,12 @@ export const DialogoContenido: React.FC<DialogoContenidoProps> = ({
           <X className="h-4 w-4" />
         </button>
       </div>
-      <div className={modo === 'modal' ? 'space-y-4 overflow-y-auto p-5 text-xs' : 'space-y-5 p-5 text-xs'}>{children}</div>
+      <div className={modo === 'modal' ? 'space-y-4 overflow-y-auto p-5 text-xs' : 'space-y-5 p-5 text-xs'}>
+        <MostrarErrores.Provider value={intentado}>{children}</MostrarErrores.Provider>
+      </div>
       <div className={modo === 'modal' ? 'flex items-center justify-end gap-2 p-4 border-t border-border/60 bg-card rounded-b-2xl' : 'sticky bottom-24 z-10 flex items-center justify-end gap-2 p-4 border-t border-border/60 bg-card/95 backdrop-blur rounded-b-2xl'}>
         <Button type="button" variant="outline" size="sm" onClick={onClose} className="text-xs">Cancelar</Button>
-        <Button type="submit" variant="default" size="sm" disabled={!puedeEnviar || enviando} className="text-xs">
+        <Button type="submit" variant="default" size="sm" disabled={enviando || (intentado && !puedeEnviar)} className="text-xs">
           {enviando ? 'Guardando…' : textoBoton}
         </Button>
       </div>
@@ -87,5 +94,7 @@ export const EtiquetaCampo: React.FC<{ htmlFor: string; children: React.ReactNod
   <label htmlFor={htmlFor} className="font-medium block mb-1.5">{children}</label>
 );
 
-export const ErrorCampo: React.FC<{ texto: string | null }> = ({ texto }) =>
-  texto ? <p className="text-[11px] text-red-400 mt-1">{texto}</p> : null;
+export const ErrorCampo: React.FC<{ texto: string | null }> = ({ texto }) => {
+  const mostrar = useContext(MostrarErrores);
+  return texto && mostrar ? <p className="text-[11px] text-red-400 mt-1">{texto}</p> : null;
+};

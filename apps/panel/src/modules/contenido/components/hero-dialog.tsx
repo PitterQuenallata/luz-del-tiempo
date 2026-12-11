@@ -141,14 +141,24 @@ export const HeroDialog: React.FC<HeroDialogProps> = ({ slide, siguienteOrden, o
         )}
       </form.Field>
 
-      <form.Field name="tint">
-        {(f) => (
-          <div>
-            <EtiquetaCampo htmlFor="hero-color">Color de acento</EtiquetaCampo>
-            <ColorCampo id="hero-color" valor={f.state.value} onChange={(v) => f.handleChange(v)} />
-          </div>
-        )}
-      </form.Field>
+      {/* El color solo se ve cuando la diapositiva no tiene imagen (la imagen lo cubre) */}
+      <form.Subscribe selector={(st) => st.values.imageUrl}>
+        {(imagen) =>
+          imagen ? (
+            <div />
+          ) : (
+            <form.Field name="tint">
+              {(f) => (
+                <div>
+                  <EtiquetaCampo htmlFor="hero-color">Color de fondo (sin imagen)</EtiquetaCampo>
+                  <ColorCampo id="hero-color" valor={f.state.value} onChange={(v) => f.handleChange(v)} />
+                  <p className="mt-1 text-[11px] text-muted-foreground">Solo se ve mientras la diapositiva no tenga imagen.</p>
+                </div>
+              )}
+            </form.Field>
+          )
+        }
+      </form.Subscribe>
       <form.Field name="isPublished">
         {(f) => (
           <div className="flex items-center justify-between gap-2 pb-1 pt-5">

@@ -186,8 +186,9 @@ export const AreaDialog: React.FC<AreaDialogProps> = ({ area, siguienteOrden, on
       <form.Field name="color">
         {(f) => (
           <div>
-            <EtiquetaCampo htmlFor="area-color">Color de acento</EtiquetaCampo>
+            <EtiquetaCampo htmlFor="area-color">Color del área</EtiquetaCampo>
             <ColorCampo id="area-color" valor={f.state.value} onChange={(v) => f.handleChange(v)} />
+            <p className="mt-1 text-[11px] text-muted-foreground">Etiquetas del área en noticias y actividades, y fondo de las tarjetas sin foto.</p>
           </div>
         )}
       </form.Field>

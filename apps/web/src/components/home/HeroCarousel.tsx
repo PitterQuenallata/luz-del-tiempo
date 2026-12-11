@@ -167,11 +167,24 @@ export function HeroCarousel() {
         className="contenedor relative flex min-h-[clamp(500px,78svh,640px)] items-end md:min-h-[clamp(440px,64vh,760px)] md:items-center"
         style={{ y: textY, opacity: textOpacity }}
       >
+        {/* Todas las diapositivas en la misma celda: las copias invisibles fijan el alto al de la más larga,
+            así la portada no crece ni se encoge al pasar de una a otra */}
+        <div className="grid w-full empty:hidden">
+          {slides.map((s) => (
+            <div key={s.id + "-alto"} aria-hidden className="invisible [grid-area:1/1] flex max-w-[640px] flex-col gap-4 pt-14 pb-6 md:py-14">
+              <span className="eyebrow">{s.eyebrow}</span>
+              <h2 className="titulo text-[clamp(38px,4.6vw,84px)] leading-[1.04]">
+                {s.title.split(" ").map((w, i) => <span key={i} className="inline-block pb-[0.08em] align-bottom">{w}{" "}</span>)}
+              </h2>
+              <p className="max-w-lg text-[clamp(16px,1.15vw,21px)] text-niebla-100">{s.subtitle}</p>
+              <span className="btn-oro self-start text-sm">{s.cta.label}</span>
+            </div>
+          ))}
         <AnimatePresence mode="wait">
           {slide && (
             <motion.div
               key={slide.id}
-              className="flex max-w-[640px] flex-col gap-4 pt-14 pb-6 md:py-14"
+              className="[grid-area:1/1] self-end md:self-center flex max-w-[640px] flex-col gap-4 pt-14 pb-6 md:py-14"
               initial="hidden"
               animate="show"
               exit="exit"
@@ -199,6 +212,7 @@ export function HeroCarousel() {
             </motion.div>
           )}
         </AnimatePresence>
+        </div>
         {/* Cargando: esqueleto con las mismas medidas del texto (antetítulo, título en dos líneas, bajada y botón) */}
         {isPending && (
           <SkeletonRegion label="Cargando portada" className="flex w-full max-w-[640px] flex-col gap-4 pt-14 pb-6 md:py-14">
