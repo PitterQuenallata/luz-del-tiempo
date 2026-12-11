@@ -5,6 +5,11 @@
 	reverse_proxy web:80
 }
 
+# www → dominio principal
+www.{$DOMINIO} {
+	redir https://{$DOMINIO}{uri} permanent
+}
+
 # Panel de administración
 {$PANEL_DOMINIO} {
 	encode zstd gzip
