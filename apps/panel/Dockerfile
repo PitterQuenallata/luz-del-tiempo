@@ -14,6 +14,9 @@ COPY apps/panel apps/panel
 # Vacío = mismo origen: el panel llama a /api/v1 y el proxy lo reenvía a la API
 ARG VITE_API_URL=
 ENV VITE_API_URL=$VITE_API_URL
+# Dirección de la web pública (botones «Ver en la web»)
+ARG VITE_WEB_URL=
+ENV VITE_WEB_URL=$VITE_WEB_URL
 RUN pnpm --filter @luz/panel build
 
 FROM caddy:2-alpine

@@ -71,6 +71,7 @@ services:
       dockerfile: apps/panel/Dockerfile
       args:
         VITE_API_URL: https://${API_DOMINIO}
+        VITE_WEB_URL: https://${DOMINIO}
     restart: unless-stopped
 
   # Proxy con HTTPS automático (Let's Encrypt). Enruta cada dominio a su servicio.

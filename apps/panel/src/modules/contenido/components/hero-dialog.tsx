@@ -8,6 +8,8 @@ import { ApiHero } from '../../../shared/api/luz-api';
 import { useGuardarHero } from '../hooks/use-contenido';
 import { DialogoContenido, EtiquetaCampo, ErrorCampo, FilaImagen } from './dialogo-contenido';
 import { ImagenCampo } from './imagen-campo';
+import { ColorCampo } from './color-campo';
+import { EnlaceWebCampo } from './enlace-web-campo';
 
 interface HeroDialogProps {
   slide: ApiHero | null; // null = nueva diapositiva
@@ -26,7 +28,7 @@ export const HeroDialog: React.FC<HeroDialogProps> = ({ slide, siguienteOrden, o
       subtitle: slide?.subtitle ?? '',
       ghost: (slide?.ghost ?? ['', '', '']) as [string, string, string],
       ctaLabel: slide?.ctaLabel ?? 'Escuchar ahora',
-      ctaTo: slide?.ctaTo ?? '/',
+      ctaTo: slide?.ctaTo ?? '#envivo',
       imageUrl: slide?.imageUrl ?? null,
       tint: slide?.tint ?? '#0b1324',
       sortOrder: slide?.sortOrder ?? siguienteOrden,
@@ -132,8 +134,8 @@ export const HeroDialog: React.FC<HeroDialogProps> = ({ slide, siguienteOrden, o
       <form.Field name="ctaTo">
         {(f) => (
           <div>
-            <EtiquetaCampo htmlFor="hero-enlace">Enlace del botón</EtiquetaCampo>
-            <Input id="hero-enlace" value={f.state.value} onChange={(e) => f.handleChange(e.target.value)} onBlur={f.handleBlur} placeholder="/radio" className="text-xs font-mono" />
+            <EtiquetaCampo htmlFor="hero-enlace">A dónde lleva el botón</EtiquetaCampo>
+            <EnlaceWebCampo id="hero-enlace" valor={f.state.value} onChange={(v) => f.handleChange(v)} onBlur={f.handleBlur} />
             <ErrorCampo texto={mensajeCampo(f.state.meta.errors)} />
           </div>
         )}
@@ -143,10 +145,7 @@ export const HeroDialog: React.FC<HeroDialogProps> = ({ slide, siguienteOrden, o
         {(f) => (
           <div>
             <EtiquetaCampo htmlFor="hero-color">Color de acento</EtiquetaCampo>
-            <div className="flex items-center gap-2">
-              <input id="hero-color" type="color" value={f.state.value} onChange={(e) => f.handleChange(e.target.value)} className="h-9 w-12 rounded-lg border border-border bg-background cursor-pointer" />
-              <span className="font-mono text-[11px] text-muted-foreground">{f.state.value}</span>
-            </div>
+            <ColorCampo id="hero-color" valor={f.state.value} onChange={(v) => f.handleChange(v)} />
           </div>
         )}
       </form.Field>

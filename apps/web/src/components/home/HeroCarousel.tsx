@@ -26,6 +26,9 @@ const ease = EASE;
 
 function Cta({ slide }: { slide: HeroSlide }) {
   const cls = "btn-oro btn-brillo self-start text-sm";
+  if (/^https?:\/\//.test(slide.cta.to)) {
+    return <a href={slide.cta.to} target="_blank" rel="noreferrer" className={cls}>{slide.cta.label}</a>;
+  }
   return slide.cta.to.startsWith("#") ? (
     <a href={slide.cta.to} className={cls}>{slide.cta.label}</a>
   ) : (

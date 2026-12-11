@@ -11,6 +11,7 @@ import { SelectField } from '../../usuarios/components/select-field';
 import { useArea, useAgregarFotoGaleria, useGuardarArea, useQuitarFotoGaleria } from '../hooks/use-contenido';
 import { DialogoContenido, EtiquetaCampo, ErrorCampo, claseTextarea, FilaImagen } from './dialogo-contenido';
 import { ImagenCampo } from './imagen-campo';
+import { ColorCampo } from './color-campo';
 import { urlMedia } from '../../../shared/api/luz-api';
 
 interface AreaDialogProps {
@@ -186,10 +187,7 @@ export const AreaDialog: React.FC<AreaDialogProps> = ({ area, siguienteOrden, on
         {(f) => (
           <div>
             <EtiquetaCampo htmlFor="area-color">Color de acento</EtiquetaCampo>
-            <div className="flex items-center gap-2">
-              <input id="area-color" type="color" value={f.state.value} onChange={(e) => f.handleChange(e.target.value)} className="h-9 w-12 rounded-lg border border-border bg-background cursor-pointer" />
-              <span className="font-mono text-[11px] text-muted-foreground">{f.state.value}</span>
-            </div>
+            <ColorCampo id="area-color" valor={f.state.value} onChange={(v) => f.handleChange(v)} />
           </div>
         )}
       </form.Field>
