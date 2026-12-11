@@ -1,6 +1,7 @@
 import { Hono } from 'hono';
 import { desc, eq, sql } from 'drizzle-orm';
 import { requirePermission } from '../../lib/authz.js';
+import { nombreMostrar } from '../../lib/validaciones.js';
 import { db } from '../../db/index.js';
 import { auditLog, users } from '../../db/schema.js';
 
@@ -32,5 +33,5 @@ logsRoutes.get('/', async (c) => {
     .orderBy(desc(auditLog.fecha))
     .limit(limite);
 
-  return c.json({ eventos: filas });
+  return c.json({ eventos: filas.map((f) => ({ ...f, usuarioNombre: nombreMostrar(f.usuarioNombre) })) });
 });

@@ -3,6 +3,7 @@
 // Es idempotente: si una tabla ya tiene filas, no la toca.
 // Las imágenes salen de apps/web/public/demo/ y se copian a uploads/contenido/.
 // Los textos y personas son los de muestra de la web; el ministerio debe confirmarlos.
+import { nombreParaGuardar } from '@luz/shared';
 import { copyFile, mkdir } from 'node:fs/promises';
 import { randomUUID } from 'node:crypto';
 import { join, resolve } from 'node:path';
@@ -22,9 +23,9 @@ const CARPETA = join(process.cwd(), 'uploads', 'contenido');
 async function subirDemo(archivo: string): Promise<string> {
   const ext = archivo.split('.').pop()!;
   const nombre = `${randomUUID()}.${ext}`;
-  await mkdir(CARPETA, { recursive: true });
-  await copyFile(join(DEMO, archivo), join(CARPETA, nombre));
-  return `/api/v1/contenido/imagenes/${nombre}`;
+  await mkdir(join(CARPETA, 'general'), { recursive: true });
+  await copyFile(join(DEMO, archivo), join(CARPETA, 'general', nombre));
+  return `/api/v1/contenido/imagenes/general/${nombre}`;
 }
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -83,7 +84,7 @@ async function sembrarPersonas() {
     { name: 'Dra. Lucía Quispe', roleTitle: 'Conductora de Vida sana', bio: 'Médica y nutricionista, conduce el programa de salud del mediodía', img: 'persona-conductora-salud.jpg' },
   ];
   for (const [i, p] of lista.entries()) {
-    await db.insert(people).values({ name: p.name, roleTitle: p.roleTitle, bio: p.bio, photoUrl: await subirDemo(p.img), sortOrder: i });
+    await db.insert(people).values({ name: nombreParaGuardar(p.name), roleTitle: p.roleTitle, bio: p.bio, photoUrl: await subirDemo(p.img), sortOrder: i });
   }
   console.log(`Personas: ${lista.length} de muestra.`);
 }
@@ -117,7 +118,7 @@ async function sembrarNoticias() {
 
 async function sembrarActividades() {
   if (await hayFilas(activities)) return console.log('Agenda: ya tiene actividades, no se toca.');
-  const [daniel] = await db.select({ id: people.id }).from(people).where(eq(people.name, 'Pr. Daniel Mamani'));
+  const [daniel] = await db.select({ id: people.id }).from(people).where(eq(people.name, nombreParaGuardar('Pr. Daniel Mamani')));
   const [sedePrincipal] = await db
     .insert(locations)
     .values({ name: 'Templo central', address: 'Av. principal s/n', city: 'La Paz' })

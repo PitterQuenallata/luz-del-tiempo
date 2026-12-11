@@ -3,6 +3,7 @@ import QRCode from 'qrcode';
 import { and, asc, eq, inArray, sql } from "drizzle-orm";
 import { AGENDA_TIPO_ETIQUETA, AGENDA_ROL_ETIQUETA, inscripcionPublicaSchema, paisDe, soloDigitos, type AgendaRol, type AgendaTipo } from '@luz/shared';
 import { errorValidacion } from '../../lib/validar.js';
+import { normalizarNombre } from '../../lib/validaciones.js';
 import { db } from '../../db/index.js';
 import {
   activities,
@@ -180,14 +181,14 @@ agendaPublicoRoutes.get('/agenda/:slug', async (c) => {
               durationMin: x.durationMin,
               title: x.title,
               description: x.description,
-              persona: persona?.isPublished ? { name: persona.name, roleTitle: persona.roleTitle, photoUrl: persona.photoUrl } : null,
+              persona: persona?.isPublished ? { name: normalizarNombre(persona.name), roleTitle: persona.roleTitle, photoUrl: persona.photoUrl } : null,
             };
           }),
       };
     }),
     personas: personas
       .filter((x) => x.isPublished)
-      .map((x) => ({ name: x.name, roleTitle: x.roleTitle, role: x.role, roleLabel: AGENDA_ROL_ETIQUETA[x.role as AgendaRol], photoUrl: x.photoUrl, bio: x.bio ?? '' })),
+      .map((x) => ({ name: normalizarNombre(x.name), roleTitle: x.roleTitle, role: x.role, roleLabel: AGENDA_ROL_ETIQUETA[x.role as AgendaRol], photoUrl: x.photoUrl, bio: x.bio ?? '' })),
     // Canales activos. El de la web se muestra como formulario; el resto como contacto.
     canales: canales
       .filter((c) => c.enabled && c.channel !== 'web' && c.channel !== 'app')

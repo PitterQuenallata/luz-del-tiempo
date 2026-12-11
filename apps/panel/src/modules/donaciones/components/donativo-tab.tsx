@@ -100,7 +100,7 @@ export const DonativoTab: React.FC = () => {
                   {id === 'qr' ? (
                     <div className="grid items-start gap-4 sm:grid-cols-[180px_1fr]">
                       <ImagenCampo
-                        etiqueta="Imagen del QR"
+                        etiqueta="Imagen del QR" carpeta="donativos"
                         valor={f.imageUrl}
                         onChange={(url) => set({ imageUrl: url })}
                         ratio={1}

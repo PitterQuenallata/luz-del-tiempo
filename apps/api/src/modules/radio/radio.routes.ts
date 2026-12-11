@@ -3,9 +3,11 @@ import { Context, Hono } from 'hono';
 import { and, asc, eq, inArray, isNull, ne, sql } from 'drizzle-orm';
 import { estacionSchema, franjaSchema, programaSchema, radioSchema } from '@luz/shared';
 import { loadCurrentUser, requirePermission } from '../../lib/authz.js';
+import { nombreMostrar } from '../../lib/validaciones.js';
 import { registrarAuditoria } from '../../lib/audit.js';
 import { actualizarCuotaArchivo, enAirePorSlugRadio as enAirePorSlug, quitarTransmision, radioApi, radioEncendida, sincronizarTransmision } from './radio-sync.js';
 import { errorValidacion } from '../../lib/validar.js';
+import { borrarImagenes, borrarImagenesReemplazadas } from '../../lib/imagenes.js';
 import { PuertosAgotadosError, crearEstacionConPuertos } from './puertos.js';
 import { db } from '../../db/index.js';
 import { areas, broadcastSessions, programSlots, programs, radios, stationPlaylistLinks, stationPlaylists, stationTracks, stations, users } from '../../db/schema.js';
@@ -169,6 +171,7 @@ radioRoutes.patch('/emisoras/:id', requirePermission(PERMISO), async (c) => {
     .set({ ...d, ownerUserId: d.kind === 'external' ? d.ownerUserId ?? null : null, updatedAt: new Date() })
     .where(eq(radios.id, id))
     .returning();
+  await borrarImagenesReemplazadas([actual.imageUrl], [fila.imageUrl]);
   await registrarAuditoria({ userId: caller?.id ?? null, accion: 'emisora.editar', entidad: 'emisora', entidadId: id, detalle: fila.name });
   // El estado de la emisora decide si sus estaciones suenan: se empuja a la radio
   for (const e of await db.select().from(stations).where(eq(stations.radioId, id))) if (e.mountPoint && e.livePasswordEnc) await sincronizarTransmision(e);
@@ -182,8 +185,10 @@ radioRoutes.delete('/emisoras/:id', requirePermission(PERMISO), async (c) => {
   if (!borrada) return c.json({ error: 'no_encontrado' }, 404);
   if (borrada.isMain) return c.json({ error: 'validacion', message: 'No se puede eliminar la emisora principal.' }, 422);
   // Quita sus estaciones de la radio (los audios quedan en disco) y luego la emisora (las estaciones se borran en cascada)
-  for (const e of await db.select().from(stations).where(eq(stations.radioId, id))) if (e.mountPoint || e.icecastPort) await quitarTransmision(e.slug);
+  const susEstaciones = await db.select().from(stations).where(eq(stations.radioId, id));
+  for (const e of susEstaciones) if (e.mountPoint || e.icecastPort) await quitarTransmision(e.slug);
   await db.delete(radios).where(eq(radios.id, id));
+  await borrarImagenes([borrada.imageUrl, ...susEstaciones.map((e) => e.imageUrl)]);
   // Su archivo interno también sale de la radio (libera su lugar); los audios quedan en disco
   await quitarTransmision(archivoRadio(borrada)).catch(() => undefined);
   await registrarAuditoria({ userId: caller?.id ?? null, accion: 'emisora.eliminar', entidad: 'emisora', entidadId: id, detalle: borrada.name });
@@ -281,7 +286,7 @@ radioRoutes.get('/tablero', requireEstacionesAcceso(), async (c) => {
       suena: aire?.online ? aire.title : null,
       // En vivo: un locutor conectado (emisor, BUTT u OBS) o una sesión del emisor al aire
       enVivo: Boolean(volumen?.locutor) || sesion?.estado === 'al_aire',
-      transmision: sesion ? { programa: sesion.programa, locutor: sesion.locutor, estado: sesion.estado, desde: sesion.desde } : null,
+      transmision: sesion ? { programa: sesion.programa, locutor: nombreMostrar(sesion.locutor), estado: sesion.estado, desde: sesion.desde } : null,
       volumen,
     };
   });
@@ -387,6 +392,7 @@ radioRoutes.patch('/estaciones/:id', requireEstacionesAcceso(), async (c) => {
     .set({ ...permitidos, updatedAt: new Date() })
     .where(eq(stations.id, id))
     .returning();
+  await borrarImagenesReemplazadas([actual.imageUrl], [fila.imageUrl]);
   await registrarAuditoria({ userId: user.id, accion: 'estacion.editar', entidad: 'estacion', entidadId: id, detalle: fila.name });
   if (fila.mountPoint && fila.livePasswordEnc) await sincronizarTransmision(fila);
   return c.json({ estacion: fila });
@@ -398,6 +404,7 @@ radioRoutes.delete('/estaciones/:id', requirePermission(PERMISO), async (c) => {
   const [borrada] = await db.select().from(stations).where(eq(stations.id, id));
   if (!borrada) return c.json({ error: 'no_encontrado' }, 404);
   await db.delete(stations).where(eq(stations.id, id));
+  await borrarImagenes([borrada.imageUrl]);
   // Quita la estación de la radio-api (los audios quedan en disco)
   // Libera también el bloque de puertos reservado al crear la estación (aunque nunca tuviera transmisión)
   if (borrada.mountPoint || borrada.icecastPort) await quitarTransmision(borrada.slug);

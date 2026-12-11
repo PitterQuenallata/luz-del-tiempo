@@ -4,6 +4,7 @@ import { pagoSchema } from '@luz/shared';
 import { loadCurrentUser, requirePermission } from '../../lib/authz.js';
 import { registrarAuditoria } from '../../lib/audit.js';
 import { errorValidacion } from '../../lib/validar.js';
+import { normalizarNombre } from '../../lib/validaciones.js';
 import { db } from '../../db/index.js';
 import { activities, pagos, registrations } from '../../db/schema.js';
 
@@ -40,7 +41,7 @@ pagosRoutes.get('/', requirePermission(PERMISO), async (c) => {
     .leftJoin(registrations, eq(registrations.id, pagos.registrationId))
     .orderBy(desc(pagos.fecha))
     .limit(500);
-  return c.json({ pagos: filas.map((f) => aPublico(f.pago, { actividad: f.actividad, inscrito: f.inscrito })) });
+  return c.json({ pagos: filas.map((f) => aPublico(f.pago, { actividad: f.actividad, inscrito: f.inscrito ? normalizarNombre(f.inscrito) : f.inscrito })) });
 });
 
 // Actividades con costo y sus inscritos (sin canceladas), para elegir en el formulario de pagos.
@@ -63,7 +64,7 @@ pagosRoutes.get('/opciones', requirePermission(PERMISO), async (c) => {
       id: a.id,
       title: a.title,
       priceAmount: a.priceAmount,
-      inscritos: inscritos.filter((i) => i.activityId === a.id).map((i) => ({ id: i.id, fullName: i.fullName })),
+      inscritos: inscritos.filter((i) => i.activityId === a.id).map((i) => ({ id: i.id, fullName: normalizarNombre(i.fullName) })),
     })),
   });
 });
@@ -89,7 +90,7 @@ pagosRoutes.post('/', requirePermission(PERMISO), async (c) => {
   if (d.registrationId) {
     const [ins] = await db.select().from(registrations).where(eq(registrations.id, d.registrationId));
     if (!ins || ins.activityId !== d.activityId) return sinError(c, 'registrationId', 'Ese inscrito no está en la actividad elegida.');
-    inscritoNombre = ins.fullName;
+    inscritoNombre = normalizarNombre(ins.fullName);
   }
 
   const [creado] = await db

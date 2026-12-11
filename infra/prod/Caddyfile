@@ -12,7 +12,10 @@
 }
 
 # API. Sin límite de tamaño de petición: los audios llegan a 300 MB.
+# Registro de peticiones (docker compose logs caddy): ver qué falló en una subida o un login.
+# Solo la API: el HLS pediría un segmento cada pocos segundos por oyente y llenaría el registro.
 {$API_DOMINIO} {
+	log
 	reverse_proxy api:4000
 }
 

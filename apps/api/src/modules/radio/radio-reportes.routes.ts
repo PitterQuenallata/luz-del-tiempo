@@ -1,6 +1,7 @@
 import { Hono } from 'hono';
 import { and, eq, gte, lt, sql } from 'drizzle-orm';
 import { requirePermission } from '../../lib/authz.js';
+import { nombreMostrar } from '../../lib/validaciones.js';
 import { db } from '../../db/index.js';
 import { broadcastSessions, playlistTracks, stationListenerSamples, stationTracks, stations, users } from '../../db/schema.js';
 
@@ -54,7 +55,7 @@ radioReportesRoutes.get('/reportes/transmisiones', requirePermission('estaciones
     .groupBy(broadcastSessions.programa)
     .orderBy(sql`${segundos} desc`);
 
-  return c.json({ mes, general, porEmisora, porLocutor, porPrograma });
+  return c.json({ mes, general, porEmisora, porLocutor: porLocutor.map((l) => ({ ...l, nombre: l.id ? nombreMostrar(l.nombre) ?? l.nombre : l.nombre })), porPrograma });
 });
 
 // Oyentes por emisora y por día (pico y promedio) en los últimos N días. Sale de las muestras de cada 5 min.

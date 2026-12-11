@@ -2,12 +2,13 @@ import { rotarContrasenaLocutor } from '../radio/radio-sync.js';
 import { Hono } from 'hono';
 import { desc, eq, isNotNull, isNull, sql } from 'drizzle-orm';
 import { mkdir, readFile, unlink, writeFile } from 'node:fs/promises';
+import sharp from 'sharp';
 import { join } from 'node:path';
 import { datosPersonalesSchema, usuarioAltaSchema, soloDigitos, PAISES, PAIS_PREDETERMINADO, contrasenaInicial } from '@luz/shared';
 import { auth } from '../../lib/auth.js';
 import { loadCurrentUser, requirePermission } from '../../lib/authz.js';
 import { registrarAuditoria } from '../../lib/audit.js';
-import { separarNombreLegado } from '../../lib/validaciones.js';
+import { normalizarNombre, nombreMostrar, separarNombreLegado } from '../../lib/validaciones.js';
 import { separarTelefonoLegado } from '../../lib/telefono.js';
 import { errorValidacion } from '../../lib/validar.js';
 import { db } from '../../db/index.js';
@@ -18,9 +19,19 @@ import { auditLog, roles, stationBroadcasters, users } from '../../db/schema.js'
 // Eliminación: limpia si la cuenta nunca tuvo actividad; lógica si ya entró o hizo cambios.
 export const usuariosRoutes = new Hono();
 
-const CARPETA_FOTOS = join(process.cwd(), 'uploads', 'avatares');
-const FORMATOS_FOTO: Record<string, string> = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp' };
-const MAX_FOTO_BYTES = 2 * 1024 * 1024;
+// Fotos de perfil: uploads/usuarios/<id>.webp (512x512). Las antiguas están en uploads/avatares/<id>.<ext>.
+const CARPETA_FOTOS = join(process.cwd(), 'uploads', 'usuarios');
+const CARPETA_FOTOS_ANTIGUA = join(process.cwd(), 'uploads', 'avatares');
+const EXT_ANTIGUAS: Record<string, string> = { jpg: 'image/jpeg', png: 'image/png', webp: 'image/webp' };
+// Sin HEIC: el libvips de sharp no lo decodifica; Safari de iOS lo convierte a JPEG solo si el input no acepta heic.
+const FORMATOS_FOTO = ['image/jpeg', 'image/png', 'image/webp'];
+const MAX_FOTO_BYTES = 12 * 1024 * 1024;
+
+// Borra la foto del usuario en la carpeta nueva y en la antigua
+async function borrarFotosDe(id: string) {
+  await unlink(join(CARPETA_FOTOS, `${id}.webp`)).catch(() => undefined);
+  for (const e of Object.keys(EXT_ANTIGUAS)) await unlink(join(CARPETA_FOTOS_ANTIGUA, `${id}.${e}`)).catch(() => undefined);
+}
 
 const nombreCompleto = (nombres: string, apellidos: string) => `${nombres} ${apellidos}`.replace(/\s+/g, ' ').trim();
 
@@ -44,12 +55,18 @@ usuariosRoutes.get('/:id/foto', async (c) => {
   if (!(await puedeVerCuenta(c, id))) return c.json({ error: 'sin_permiso' }, 403);
   const [u] = await db.select({ image: users.image }).from(users).where(eq(users.id, id));
   if (!u?.image) return c.json({ error: 'sin_foto' }, 404);
-  const tipo = Object.entries(FORMATOS_FOTO).find(([, e]) => e === u.image)?.[0] ?? 'application/octet-stream';
+  const cabeceras = (tipo: string) => ({ 'Content-Type': tipo, 'Cache-Control': 'private, max-age=300' });
   try {
-    const bytes = await readFile(join(CARPETA_FOTOS, `${id}.${u.image}`));
-    return new Response(bytes, { headers: { 'Content-Type': tipo, 'Cache-Control': 'private, max-age=300' } });
+    return new Response(await readFile(join(CARPETA_FOTOS, `${id}.webp`)), { headers: cabeceras('image/webp') });
   } catch {
-    return c.json({ error: 'sin_foto' }, 404);
+    // Antigua: uploads/avatares/<id>.<ext>
+    const tipo = EXT_ANTIGUAS[u.image];
+    if (!tipo) return c.json({ error: 'sin_foto' }, 404);
+    try {
+      return new Response(await readFile(join(CARPETA_FOTOS_ANTIGUA, `${id}.${u.image}`)), { headers: cabeceras(tipo) });
+    } catch {
+      return c.json({ error: 'sin_foto' }, 404);
+    }
   }
 });
 
@@ -59,14 +76,25 @@ usuariosRoutes.post('/:id/foto', async (c) => {
   const body = await c.req.parseBody();
   const archivo = body['foto'];
   if (!(archivo instanceof File)) return c.json({ error: 'validacion', campo: 'foto', message: 'Selecciona una imagen.' }, 422);
-  const ext = FORMATOS_FOTO[archivo.type];
-  if (!ext) return c.json({ error: 'validacion', campo: 'foto', message: 'La foto debe ser JPG, PNG o WebP.' }, 422);
-  if (archivo.size > MAX_FOTO_BYTES) return c.json({ error: 'validacion', campo: 'foto', message: 'La foto no puede pesar más de 2 MB.' }, 422);
+  if (!FORMATOS_FOTO.includes(archivo.type)) return c.json({ error: 'validacion', campo: 'foto', message: 'La foto debe ser JPG, PNG o WebP.' }, 422);
+  if (archivo.size > MAX_FOTO_BYTES) return c.json({ error: 'validacion', campo: 'foto', message: 'La foto no puede pesar más de 12 MB.' }, 422);
+
+  // Se endereza (EXIF), se recorta cuadrada a 512x512 y se comprime a WebP
+  let salida: Buffer;
+  try {
+    salida = await sharp(Buffer.from(await archivo.arrayBuffer()))
+      .rotate()
+      .resize(512, 512, { fit: 'cover' })
+      .webp({ quality: 82 })
+      .toBuffer();
+  } catch {
+    return c.json({ error: 'validacion', campo: 'foto', message: 'El archivo no es una imagen válida.' }, 422);
+  }
 
   await mkdir(CARPETA_FOTOS, { recursive: true });
-  for (const e of Object.values(FORMATOS_FOTO)) await unlink(join(CARPETA_FOTOS, `${id}.${e}`)).catch(() => undefined);
-  await writeFile(join(CARPETA_FOTOS, `${id}.${ext}`), Buffer.from(await archivo.arrayBuffer()));
-  await db.update(users).set({ image: ext, updatedAt: new Date() }).where(eq(users.id, id));
+  await borrarFotosDe(id);
+  await writeFile(join(CARPETA_FOTOS, `${id}.webp`), salida);
+  await db.update(users).set({ image: 'webp', updatedAt: new Date() }).where(eq(users.id, id));
   return c.json({ ok: true });
 });
 
@@ -103,7 +131,7 @@ usuariosRoutes.get('/', requirePermission('usuarios:gestionar'), async (c) => {
     usuarios: rows.map((r) => {
       const nombres = separarNombreLegado(r.name, r.firstName, r.lastName);
       const tel = separarTelefonoLegado(r.phone, r.phoneCode);
-      return { ...r, ...nombres, phoneCode: tel.codigo, phone: tel.numero, fotoUrl: fotoUrl(r) };
+      return { ...r, name: nombreMostrar(r.name) ?? r.name, ...nombres, phoneCode: tel.codigo, phone: tel.numero, fotoUrl: fotoUrl(r) };
     }),
   });
 });
@@ -138,10 +166,10 @@ usuariosRoutes.post('/', requirePermission('usuarios:gestionar'), async (c) => {
 
   await registrarAuditoria({
     userId: caller?.id ?? null, accion: 'usuario.crear', entidad: 'usuario', entidadId: created.user.id,
-    detalle: `${nombre} <${email}> (${role.name})`,
+    detalle: `${normalizarNombre(nombre)} <${email}> (${role.name})`,
   });
 
-  return c.json({ usuario: { id: created.user.id, name: nombre, email, roleKey: role.key, roleName: role.name }, contrasenaInicial: password }, 201);
+  return c.json({ usuario: { id: created.user.id, name: normalizarNombre(nombre), email, roleKey: role.key, roleName: role.name }, contrasenaInicial: password }, 201);
 });
 
 usuariosRoutes.patch('/:id', requirePermission('usuarios:gestionar'), async (c) => {
@@ -186,7 +214,7 @@ usuariosRoutes.patch('/:id', requirePermission('usuarios:gestionar'), async (c) 
     patch.phoneCode = numero ? d.phoneCode : null;
     patch.phone = numero;
     if (body.firstName !== undefined || body.lastName !== undefined) {
-      cambios.nombre = { de: target.firstName && target.lastName ? nombreCompleto(target.firstName, target.lastName) : null, a: patch.name };
+      cambios.nombre = { de: target.firstName && target.lastName ? normalizarNombre(nombreCompleto(target.firstName, target.lastName)) : null, a: normalizarNombre(String(patch.name)) };
     }
     if (body.phone !== undefined || body.phoneCode !== undefined) {
       cambios.telefono = { a: numero ? `${d.phoneCode} ${numero}` : null };
@@ -246,17 +274,17 @@ usuariosRoutes.delete('/:id', requirePermission('usuarios:gestionar'), async (c)
     await db.update(users).set({ deletedAt: new Date(), isActive: false, updatedAt: new Date() }).where(eq(users.id, id));
     await registrarAuditoria({
       userId: caller?.id ?? null, accion: 'usuario.eliminar_logico', entidad: 'usuario', entidadId: id,
-      detalle: `${target.name} <${target.email}>`,
+      detalle: `${normalizarNombre(target.name)} <${target.email}>`,
     });
     for (const est of estacionesDeLocutor) await rotarContrasenaLocutor(est);
     return c.json({ ok: true, tipo: 'logica' });
   }
 
   await db.delete(users).where(eq(users.id, id));
-  for (const e of Object.values(FORMATOS_FOTO)) await unlink(join(CARPETA_FOTOS, `${id}.${e}`)).catch(() => undefined);
+  await borrarFotosDe(id);
   await registrarAuditoria({
     userId: caller?.id ?? null, accion: 'usuario.eliminar', entidad: 'usuario', entidadId: id,
-    detalle: `${target.name} <${target.email}> (sin actividad: borrado limpio)`,
+    detalle: `${normalizarNombre(target.name)} <${target.email}> (sin actividad: borrado limpio)`,
   });
   for (const est of estacionesDeLocutor) await rotarContrasenaLocutor(est);
   return c.json({ ok: true, tipo: 'limpia' });

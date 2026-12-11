@@ -56,7 +56,7 @@ export const HeroDialog: React.FC<HeroDialogProps> = ({ slide, siguienteOrden, o
           <form.Field name="imageUrl">
             {(f) => (
               <ImagenCampo
-                etiqueta="Imagen de fondo"
+                etiqueta="Imagen de fondo" carpeta="portada"
                 valor={f.state.value}
                 onChange={(url) => f.handleChange(url)}
                 recomendacion="Horizontal (16:9), al menos 1600 × 900. El texto va a la izquierda, así que el sujeto debe ir a la derecha."

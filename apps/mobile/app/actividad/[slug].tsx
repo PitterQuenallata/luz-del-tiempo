@@ -10,6 +10,7 @@ import { EstadoLista } from '@/components/EstadoLista';
 import { Tarjeta } from '@/components/ui/Tarjeta';
 import { Cuerpo, Etiqueta, Titulo } from '@/components/ui/Tipo';
 import { api } from '@/lib/api';
+import { capitalizarAlEscribir } from '@/lib/nombres';
 import { fuentes, radios, type Paleta } from '@/lib/theme';
 
 const PAISES: [string, string][] = [['+591', 'Bolivia'], ['+51', 'Perú'], ['+54', 'Argentina'], ['+55', 'Brasil'], ['+56', 'Chile'], ['+57', 'Colombia'], ['+1', 'EE. UU.'], ['+34', 'España']];
@@ -201,7 +202,7 @@ function Inscripcion({
   return (
     <Seccion titulo="Inscripción">
       <Cuerpo>{titulo}</Cuerpo>
-      <TextInput style={styles.campo} placeholder="Nombre completo" placeholderTextColor={colores.niebla400} value={datos.fullName} onChangeText={(v) => setDatos({ ...datos, fullName: v })} autoComplete="name" />
+      <TextInput style={styles.campo} placeholder="Nombre completo" placeholderTextColor={colores.niebla400} value={datos.fullName} onChangeText={(v) => setDatos({ ...datos, fullName: capitalizarAlEscribir(v) })} autoComplete="name" />
       <View style={styles.filaCampos}>
         <View style={styles.pais}>
           {PAISES.map(([codigo, nombre]) => (

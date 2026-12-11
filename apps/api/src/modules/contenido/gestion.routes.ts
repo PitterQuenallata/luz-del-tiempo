@@ -12,6 +12,7 @@ import { loadCurrentUser, requirePermission } from '../../lib/authz.js';
 import { avisar, enlaceWeb } from '../notificaciones/avisos.js';
 import { registrarAuditoria } from '../../lib/audit.js';
 import { errorValidacion } from '../../lib/validar.js';
+import { borrarImagenes, borrarImagenesReemplazadas } from '../../lib/imagenes.js';
 import { db } from '../../db/index.js';
 import { areas, liveStatus, liveStreams, people, posts, siteSettings, videoSeries, videos } from '../../db/schema.js';
 
@@ -75,6 +76,7 @@ gestionRoutes.patch('/noticias/:id', requirePermission(PERMISO), async (c) => {
     .set({ ...d, publishedAt: aFecha(d.publishedAt), updatedAt: new Date() })
     .where(eq(posts.id, id))
     .returning();
+  await borrarImagenesReemplazadas([actual.coverUrl], [fila.coverUrl]);
   // Solo cuando pasa a publicada (no cada vez que se edita una noticia ya publicada)
   if (fila.status === 'published' && actual.status !== 'published') await avisar('noticia', fila.title, fila.excerpt ?? '', enlaceWeb(`/noticias/${fila.slug}`));
   await registrarAuditoria({ userId: caller?.id ?? null, accion: 'noticia.editar', entidad: 'noticia', entidadId: id, detalle: fila.title });
@@ -86,6 +88,7 @@ gestionRoutes.delete('/noticias/:id', requirePermission(PERMISO), async (c) => {
   const id = c.req.param('id') as string;
   const [borrada] = await db.delete(posts).where(eq(posts.id, id)).returning();
   if (!borrada) return c.json({ error: 'no_encontrado' }, 404);
+  await borrarImagenes([borrada.coverUrl]);
   await registrarAuditoria({ userId: caller?.id ?? null, accion: 'noticia.eliminar', entidad: 'noticia', entidadId: id, detalle: borrada.title });
   return c.json({ ok: true });
 });

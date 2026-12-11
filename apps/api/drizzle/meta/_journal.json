@@ -316,6 +316,13 @@
       "when": 1797000006000,
       "tag": "0044_titulo_provisional",
       "breakpoints": true
+    },
+    {
+      "idx": 45,
+      "version": "7",
+      "when": 1797000007000,
+      "tag": "0045_nombres_minusculas",
+      "breakpoints": true
     }
   ]
 }

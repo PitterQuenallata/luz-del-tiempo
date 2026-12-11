@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { Plus, Trash2, Printer, Download } from 'lucide-react';
-import { actividadSchema, AGENDA_CANAL_ETIQUETA, AGENDA_ESTADOS, AGENDA_ROL_ETIQUETA, AGENDA_ROLES, AGENDA_TIPO_ETIQUETA, AGENDA_TIPOS, INSCRIPCION_ESTADOS, PAISES, PAIS_PREDETERMINADO } from '@luz/shared';
+import { actividadSchema, AGENDA_CANAL_ETIQUETA, AGENDA_ESTADOS, AGENDA_ROL_ETIQUETA, AGENDA_ROLES, AGENDA_TIPO_ETIQUETA, AGENDA_TIPOS, INSCRIPCION_ESTADOS, PAISES, PAIS_PREDETERMINADO, capitalizarAlEscribir, normalizarNombre } from '@luz/shared';
 import type { ActividadInput, AgendaCanal } from '@luz/shared';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../../../shared/components/ui/card';
 import { Button } from '../../../shared/components/ui/button';
@@ -186,7 +186,7 @@ export const ActividadEditorPage: React.FC<{ id: string | null; onClose: () => v
       {/* 1. Datos */}
       <Seccion titulo="Datos" descripcion="Qué es y de qué trata.">
         <div className="grid items-start gap-4 sm:grid-cols-[220px_1fr]">
-        <ImagenCampo etiqueta="Imagen (afiche)" valor={b.coverUrl} onChange={(url) => set('coverUrl', url)} ratio={3 / 4} etiquetaRatio="3:4" maxAncho={1200} recomendacion="Vertical (3:4). Se recorta sola para que se vea igual en la agenda." />
+        <ImagenCampo etiqueta="Imagen (afiche)" carpeta="actividades" valor={b.coverUrl} onChange={(url) => set('coverUrl', url)} ratio={3 / 4} etiquetaRatio="3:4" maxAncho={1200} recomendacion="Vertical (3:4). Se recorta sola para que se vea igual en la agenda." />
         <div className="space-y-4">
         <Campo id="act-titulo" etiqueta="Nombre">
           <Input id="act-titulo" value={b.title} onChange={(e) => {
@@ -379,7 +379,7 @@ export const ActividadEditorPage: React.FC<{ id: string | null; onClose: () => v
             )}
             <p className="text-[11px] text-muted-foreground">Lleva a la inscripción de la ficha en la web y en la app.</p>
           </div>
-          <ImagenCampo etiqueta="QR de pago (opcional)" valor={b.qrUrl} onChange={(url) => set("qrUrl", url)} ratio={1} etiquetaRatio="1:1" maxAncho={800} recomendacion="Sube el QR del banco o de la billetera. Aparece junto al QR de inscripción." />
+          <ImagenCampo etiqueta="QR de pago (opcional)" carpeta="pagos" valor={b.qrUrl} onChange={(url) => set("qrUrl", url)} ratio={1} etiquetaRatio="1:1" maxAncho={800} recomendacion="Sube el QR del banco o de la billetera. Aparece junto al QR de inscripción." />
         </div>
       </Seccion>
 
@@ -391,7 +391,7 @@ export const ActividadEditorPage: React.FC<{ id: string | null; onClose: () => v
         </div>
         {b.galeria.map((f) => (
           <div key={f.key} className="grid gap-3 sm:grid-cols-[220px_1fr_auto] items-start">
-            <ImagenCampo etiqueta="Foto" valor={f.imageUrl || null} onChange={(url) => actualizar((x) => ({ ...x, galeria: x.galeria.map((y) => (y.key === f.key ? { ...y, imageUrl: url ?? '' } : y)) }))} ratio={4 / 3} etiquetaRatio="4:3" maxAncho={1400} />
+            <ImagenCampo etiqueta="Foto" carpeta="actividades" valor={f.imageUrl || null} onChange={(url) => actualizar((x) => ({ ...x, galeria: x.galeria.map((y) => (y.key === f.key ? { ...y, imageUrl: url ?? '' } : y)) }))} ratio={4 / 3} etiquetaRatio="4:3" maxAncho={1400} />
             <Input aria-label="Pie de foto" placeholder="Pie de foto (opcional)" value={f.caption} onChange={(e) => actualizar((x) => ({ ...x, galeria: x.galeria.map((y) => (y.key === f.key ? { ...y, caption: e.target.value } : y)) }))} className="text-xs" />
             <Button type="button" variant="ghost" size="sm" aria-label="Quitar foto" onClick={() => actualizar((x) => ({ ...x, galeria: x.galeria.filter((y) => y.key !== f.key) }))}>
               <Trash2 className="h-3.5 w-3.5 text-red-400" />
@@ -566,7 +566,7 @@ const Inscritos: React.FC<{ actividadId: string; capacidad: number | null; titul
       <div className="rounded-xl bg-secondary/30 border border-border p-3 space-y-3">
         <p className="font-medium">Anotar a mano</p>
         <div className="grid gap-2 sm:grid-cols-[1fr_1fr_110px_1fr_auto] items-end">
-          <Input aria-label="Nombre completo" placeholder="Nombre completo" value={nuevo.fullName} onChange={(e) => setNuevo({ ...nuevo, fullName: e.target.value })} className="text-xs" />
+          <Input aria-label="Nombre completo" placeholder="Nombre completo" value={nuevo.fullName} onChange={(e) => setNuevo({ ...nuevo, fullName: capitalizarAlEscribir(e.target.value) })} onBlur={() => setNuevo((n) => ({ ...n, fullName: normalizarNombre(n.fullName) }))} className="text-xs" />
           <div className="flex gap-2">
             <SelectField aria-label="Código de país" value={nuevo.phoneCode} onChange={(e) => setNuevo({ ...nuevo, phoneCode: e.target.value })} className="text-xs w-24">
               {PAISES.map((p) => <option key={p.codigo} value={p.codigo}>{p.codigo} {p.iso}</option>)}

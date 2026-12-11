@@ -4,6 +4,7 @@ import { getConnInfo } from '@hono/node-server/conninfo';
 import { and, asc, eq, isNotNull, isNull } from 'drizzle-orm';
 import { loadCurrentUser, tienePermiso, type CurrentUser } from '../../lib/authz.js';
 import { registrarAuditoria } from '../../lib/audit.js';
+import { nombreMostrar } from '../../lib/validaciones.js';
 import { descifrar } from '../../lib/cifrado.js';
 import { db } from '../../db/index.js';
 import { broadcastSessions, programSlots, programs, stationBroadcasters, stations, users } from '../../db/schema.js';
@@ -88,7 +89,7 @@ async function puedeTransmitirEn(usuario: CurrentUser, stationId: string) {
 emisorRoutes.get('/yo', async (c) => {
   const usuario = c.get('usuario');
   const [u] = await db.select({ nombre: users.name, email: users.email }).from(users).where(eq(users.id, usuario.id));
-  return c.json({ id: usuario.id, nombre: u?.nombre ?? '', email: u?.email ?? '' });
+  return c.json({ id: usuario.id, nombre: nombreMostrar(u?.nombre) ?? '', email: u?.email ?? '' });
 });
 
 // Emisoras con todo lo necesario para conectarse. La contraseña del locutor viaja solo aquí,
@@ -193,7 +194,7 @@ async function avisarSalidaAlAire(t: { id: string; stationId: string; userId: st
   const [u] = t.userId ? await db.select({ name: users.name }).from(users).where(eq(users.id, t.userId)) : [];
   const programa = t.programa ?? (await programaActual(t.stationId))?.nombre ?? null;
   const titulo = programa ? `En vivo: ${programa}` : `${e.name} está en vivo`;
-  const quien = programa && u?.name ? `${u.name} transmite ahora en ${e.name}.` : `Transmisión en vivo en ${e.name}.`;
+  const quien = programa && u?.name ? `${nombreMostrar(u.name)} transmite ahora en ${e.name}.` : `Transmisión en vivo en ${e.name}.`;
   await avisar('radio', titulo, `${quien} Toca para escuchar.`, enlaceWeb(`/emisora/${e.slug}`));
 }
 

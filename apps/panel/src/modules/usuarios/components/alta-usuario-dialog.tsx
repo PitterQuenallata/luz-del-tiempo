@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { X, Copy, Check } from 'lucide-react';
 import { useForm } from '@tanstack/react-form';
 import { useQuery } from '@tanstack/react-query';
-import { usuarioAltaSchema, contrasenaInicial, normalizarNombre } from '@luz/shared';
+import { usuarioAltaSchema, contrasenaInicial, normalizarNombre, capitalizarAlEscribir } from '@luz/shared';
 import { Button } from '../../../shared/components/ui/button';
 import { Input } from '../../../shared/components/ui/input';
 import { luzApi } from '../../../shared/api/luz-api';
@@ -105,7 +105,7 @@ export const AltaUsuarioDialog: React.FC<AltaUsuarioDialogProps> = ({ onClose })
               {(f) => (
                 <div className="space-y-1.5">
                   <label htmlFor="alta-nombres" className="font-medium block">Nombres *</label>
-                  <Input id="alta-nombres" value={f.state.value} onChange={(e) => f.handleChange(e.target.value)} onBlur={() => { f.handleChange(normalizarNombre(f.state.value)); f.handleBlur(); }} className="text-xs" />
+                  <Input id="alta-nombres" value={f.state.value} onChange={(e) => f.handleChange(capitalizarAlEscribir(e.target.value))} onBlur={() => { f.handleChange(normalizarNombre(f.state.value)); f.handleBlur(); }} className="text-xs" />
                   {f.state.meta.isTouched && <Error_ texto={mensajeCampo(f.state.meta.errors)} />}
                 </div>
               )}
@@ -114,7 +114,7 @@ export const AltaUsuarioDialog: React.FC<AltaUsuarioDialogProps> = ({ onClose })
               {(f) => (
                 <div className="space-y-1.5">
                   <label htmlFor="alta-apellidos" className="font-medium block">Apellidos *</label>
-                  <Input id="alta-apellidos" value={f.state.value} onChange={(e) => f.handleChange(e.target.value)} onBlur={() => { f.handleChange(normalizarNombre(f.state.value)); f.handleBlur(); }} className="text-xs" />
+                  <Input id="alta-apellidos" value={f.state.value} onChange={(e) => f.handleChange(capitalizarAlEscribir(e.target.value))} onBlur={() => { f.handleChange(normalizarNombre(f.state.value)); f.handleBlur(); }} className="text-xs" />
                   {f.state.meta.isTouched && <Error_ texto={mensajeCampo(f.state.meta.errors)} />}
                 </div>
               )}

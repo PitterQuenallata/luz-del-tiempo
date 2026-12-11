@@ -1,4 +1,5 @@
 import { urlEscucha } from '../../lib/escucha.js';
+import { normalizarNombre } from '../../lib/validaciones.js';
 import { Hono } from 'hono';
 import { and, asc, desc, eq, isNotNull, lte } from 'drizzle-orm';
 import { db } from '../../db/index.js';
@@ -98,7 +99,7 @@ publicRoutes.get('/people', async (c) => {
     .from(people)
     .where(eq(people.isPublished, true))
     .orderBy(asc(people.sortOrder), asc(people.name));
-  return c.json(rows.map((p) => ({ name: p.name, role: p.roleTitle, photoUrl: p.photoUrl, bio: p.bio ?? '' })));
+  return c.json(rows.map((p) => ({ name: normalizarNombre(p.name), role: p.roleTitle, photoUrl: p.photoUrl, bio: p.bio ?? '' })));
 });
 
 // ---------- Noticias ----------

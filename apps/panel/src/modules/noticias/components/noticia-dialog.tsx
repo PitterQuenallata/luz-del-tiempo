@@ -89,7 +89,7 @@ export const NoticiaDialog: React.FC<NoticiaDialogProps> = ({ noticia, onClose }
         imagen={
           <form.Field name="coverUrl">
             {(f) => (
-              <ImagenCampo etiqueta="Imagen de portada" valor={f.state.value} onChange={(url) => f.handleChange(url)} ratio={16 / 10} etiquetaRatio="16:10" recomendacion="Se recorta sola a 16:10." />
+              <ImagenCampo etiqueta="Imagen de portada" carpeta="noticias" valor={f.state.value} onChange={(url) => f.handleChange(url)} ratio={16 / 10} etiquetaRatio="16:10" recomendacion="Se recorta sola a 16:10." />
             )}
           </form.Field>
         }

@@ -5,6 +5,8 @@ import { actividadSchema, inscripcionManualSchema, type ActividadInput } from '@
 import { loadCurrentUser, requirePermission } from '../../lib/authz.js';
 import { registrarAuditoria } from '../../lib/audit.js';
 import { errorValidacion } from '../../lib/validar.js';
+import { normalizarNombre } from '../../lib/validaciones.js';
+import { borrarImagenes, borrarImagenesReemplazadas } from '../../lib/imagenes.js';
 import { db } from '../../db/index.js';
 import {
   activities,
@@ -105,8 +107,14 @@ async function detalleGestion(id: string) {
 // Guarda la actividad completa en una sola transacción (encabezado, sesiones, programa, personas, canales, galería)
 async function guardarActividad(id: string | null, d: ActividadInput) {
   // Estado anterior: el aviso sale solo cuando la actividad pasa a publicada
-  const [previa] = id ? await db.select({ status: activities.status }).from(activities).where(eq(activities.id, id)) : [undefined];
+  const [previa] = id ? await db.select({ status: activities.status, coverUrl: activities.coverUrl, qrUrl: activities.qrUrl }).from(activities).where(eq(activities.id, id)) : [undefined];
+  const fotosPrevias = id ? await db.select({ imageUrl: activityGallery.imageUrl }).from(activityGallery).where(eq(activityGallery.activityId, id)) : [];
   const resultado = await guardarActividadEnTransaccion(id, d);
+  // Imágenes que ya no se usan (portada, QR de pago y fotos reemplazadas o quitadas)
+  await borrarImagenesReemplazadas(
+    [previa?.coverUrl, previa?.qrUrl, ...fotosPrevias.map((f) => f.imageUrl)],
+    [d.coverUrl || null, d.qrUrl || null, ...d.galeria.map((g) => g.imageUrl)],
+  );
   if (d.status === 'publicada' && previa?.status !== 'publicada') {
     await avisar('agenda', d.title, d.summary ?? '', enlaceWeb(`/agenda/${d.slug}`));
   }
@@ -297,8 +305,10 @@ agendaGestionRoutes.patch('/actividades/:id', requirePermission(PERMISO), async 
 agendaGestionRoutes.delete('/actividades/:id', requirePermission(PERMISO), async (c) => {
   const caller = await loadCurrentUser(c.req.raw.headers);
   const id = c.req.param('id') as string;
+  const fotos = await db.select({ imageUrl: activityGallery.imageUrl }).from(activityGallery).where(eq(activityGallery.activityId, id));
   const [borrada] = await db.delete(activities).where(eq(activities.id, id)).returning();
   if (!borrada) return c.json({ error: 'no_encontrado' }, 404);
+  await borrarImagenes([borrada.coverUrl, borrada.qrUrl, ...fotos.map((f) => f.imageUrl)]);
   await registrarAuditoria({ userId: caller?.id ?? null, accion: 'actividad.eliminar', entidad: 'actividad', entidadId: id, detalle: borrada.title });
   return c.json({ ok: true });
 });
@@ -355,7 +365,7 @@ agendaGestionRoutes.get('/actividades/:id/inscritos', requirePermission(PERMISO)
     .from(registrations)
     .where(eq(registrations.activityId, id))
     .orderBy(asc(registrations.fullName));
-  return c.json({ inscritos: rows });
+  return c.json({ inscritos: rows.map((r) => ({ ...r, fullName: normalizarNombre(r.fullName) })) });
 });
 
 // Alta manual: alguien que llegó en persona o se inscribió por teléfono
@@ -380,8 +390,8 @@ agendaGestionRoutes.post('/actividades/:id/inscritos', requirePermission(PERMISO
       notes: d.notes || null,
     })
     .returning();
-  await registrarAuditoria({ userId: caller?.id ?? null, accion: 'inscripcion.crear', entidad: 'inscripcion', entidadId: fila.id, detalle: `${d.fullName} · ${actividad.title}` });
-  return c.json({ inscrito: fila }, 201);
+  await registrarAuditoria({ userId: caller?.id ?? null, accion: 'inscripcion.crear', entidad: 'inscripcion', entidadId: fila.id, detalle: `${normalizarNombre(d.fullName)} · ${actividad.title}` });
+  return c.json({ inscrito: { ...fila, fullName: normalizarNombre(fila.fullName) } }, 201);
 });
 
 agendaGestionRoutes.patch('/inscritos/:id', requirePermission(PERMISO), async (c) => {
@@ -396,8 +406,8 @@ agendaGestionRoutes.patch('/inscritos/:id', requirePermission(PERMISO), async (c
     .where(eq(registrations.id, id))
     .returning();
   if (!fila) return c.json({ error: 'no_encontrado' }, 404);
-  await registrarAuditoria({ userId: caller?.id ?? null, accion: 'inscripcion.editar', entidad: 'inscripcion', entidadId: id, detalle: `${fila.fullName}: ${fila.status}` });
-  return c.json({ inscrito: fila });
+  await registrarAuditoria({ userId: caller?.id ?? null, accion: 'inscripcion.editar', entidad: 'inscripcion', entidadId: id, detalle: `${normalizarNombre(fila.fullName)}: ${fila.status}` });
+  return c.json({ inscrito: { ...fila, fullName: normalizarNombre(fila.fullName) } });
 });
 
 agendaGestionRoutes.delete('/inscritos/:id', requirePermission(PERMISO), async (c) => {
@@ -405,6 +415,6 @@ agendaGestionRoutes.delete('/inscritos/:id', requirePermission(PERMISO), async (
   const id = c.req.param('id') as string;
   const [borrado] = await db.delete(registrations).where(eq(registrations.id, id)).returning();
   if (!borrado) return c.json({ error: 'no_encontrado' }, 404);
-  await registrarAuditoria({ userId: caller?.id ?? null, accion: 'inscripcion.eliminar', entidad: 'inscripcion', entidadId: id, detalle: borrado.fullName });
+  await registrarAuditoria({ userId: caller?.id ?? null, accion: 'inscripcion.eliminar', entidad: 'inscripcion', entidadId: id, detalle: normalizarNombre(borrado.fullName) });
   return c.json({ ok: true });
 });

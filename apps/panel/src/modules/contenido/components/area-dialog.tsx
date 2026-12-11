@@ -98,7 +98,7 @@ export const AreaDialog: React.FC<AreaDialogProps> = ({ area, siguienteOrden, on
           <form.Field name="coverUrl">
             {(f) => (
               <ImagenCampo
-                etiqueta="Imagen principal"
+                etiqueta="Imagen principal" carpeta="areas"
                 valor={f.state.value}
                 onChange={(url) => f.handleChange(url)}
                 recomendacion="Horizontal (16:9), al menos 1600 × 900."
@@ -257,7 +257,7 @@ export const AreaDialog: React.FC<AreaDialogProps> = ({ area, siguienteOrden, on
             ))}
           </div>
           <ImagenCampo
-            etiqueta="Agregar foto"
+            etiqueta="Agregar foto" carpeta="galeria"
             valor={null}
             ratio={4 / 3}
             etiquetaRatio="4:3"

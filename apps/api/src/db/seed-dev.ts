@@ -2,6 +2,7 @@
 // Uso: pnpm db:seed (desde apps/api, con .env cargado). Es idempotente.
 // Solo para entorno local: NO ejecutar contra producción.
 
+import { nombreParaGuardar } from '@luz/shared';
 import { eq } from 'drizzle-orm';
 import { auth } from '../lib/auth.js';
 import { PERMISOS } from '../lib/permisos.js';
@@ -68,7 +69,7 @@ async function seedAccounts(roleIds: Map<string, string>) {
     const existing = await db.select().from(users).where(eq(users.email, account.email));
     if (existing.length === 0) {
       await auth.api.signUpEmail({
-        body: { email: account.email, password: account.password, name: account.name },
+        body: { email: account.email, password: account.password, name: nombreParaGuardar(account.name) },
       });
       console.log(`+ cuenta creada: ${account.email}`);
     } else {

@@ -2,7 +2,7 @@ import React, { useEffect } from 'react';
 import { Migajas } from '../../../shared/components/layout/migajas';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useForm } from '@tanstack/react-form';
-import { datosPersonalesSchema, cambioContrasenaSchema, normalizarNombre } from '@luz/shared';
+import { datosPersonalesSchema, cambioContrasenaSchema, normalizarNombre, capitalizarAlEscribir } from '@luz/shared';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '../../../shared/components/ui/card';
 import { Button } from '../../../shared/components/ui/button';
 import { Input } from '../../../shared/components/ui/input';
@@ -95,7 +95,7 @@ export const PerfilPage: React.FC = () => {
                 {(f) => (
                   <div className="space-y-1.5">
                     <label htmlFor="perfil-nombres" className="font-medium block">Nombres *</label>
-                    <Input id="perfil-nombres" value={f.state.value} onChange={(e) => f.handleChange(e.target.value)} onBlur={() => { f.handleChange(normalizarNombre(f.state.value)); f.handleBlur(); }} className="text-xs" />
+                    <Input id="perfil-nombres" value={f.state.value} onChange={(e) => f.handleChange(capitalizarAlEscribir(e.target.value))} onBlur={() => { f.handleChange(normalizarNombre(f.state.value)); f.handleBlur(); }} className="text-xs" />
                     {f.state.meta.isTouched && <p className="text-[11px] text-red-400">{mensajeCampo(f.state.meta.errors)}</p>}
                   </div>
                 )}
@@ -104,7 +104,7 @@ export const PerfilPage: React.FC = () => {
                 {(f) => (
                   <div className="space-y-1.5">
                     <label htmlFor="perfil-apellidos" className="font-medium block">Apellidos *</label>
-                    <Input id="perfil-apellidos" value={f.state.value} onChange={(e) => f.handleChange(e.target.value)} onBlur={() => { f.handleChange(normalizarNombre(f.state.value)); f.handleBlur(); }} className="text-xs" />
+                    <Input id="perfil-apellidos" value={f.state.value} onChange={(e) => f.handleChange(capitalizarAlEscribir(e.target.value))} onBlur={() => { f.handleChange(normalizarNombre(f.state.value)); f.handleBlur(); }} className="text-xs" />
                     {f.state.meta.isTouched && <p className="text-[11px] text-red-400">{mensajeCampo(f.state.meta.errors)}</p>}
                   </div>
                 )}

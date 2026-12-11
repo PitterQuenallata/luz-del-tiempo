@@ -4,6 +4,7 @@ import { listaMetodosDonacionSchema, listaNecesidadesSchema } from '@luz/shared'
 import { loadCurrentUser, requirePermission } from '../../lib/authz.js';
 import { registrarAuditoria } from '../../lib/audit.js';
 import { errorValidacion } from '../../lib/validar.js';
+import { borrarImagenesReemplazadas } from '../../lib/imagenes.js';
 import { db } from '../../db/index.js';
 import { siteSettings } from '../../db/schema.js';
 
@@ -38,7 +39,9 @@ donacionesRoutes.put('/metodos', requirePermission(PERMISO), async (c) => {
   if (!parsed.success) return errorValidacion(c, parsed.error);
   const ids = parsed.data.map((m: { id: string }) => m.id);
   if (new Set(ids).size !== ids.length) return c.json({ error: 'validacion', campo: 'id', message: 'Cada forma de donar aparece una sola vez.' }, 422);
+  const anteriores = await leerAjuste<{ imageUrl?: string | null }[]>(CLAVE_METODOS, []);
   await guardarAjuste(CLAVE_METODOS, parsed.data);
+  await borrarImagenesReemplazadas(anteriores.map((m) => m.imageUrl), parsed.data.map((m: { imageUrl?: string | null }) => m.imageUrl));
   await registrarAuditoria({ userId: caller?.id ?? null, accion: 'donacion.metodos', entidad: 'donaciones', detalle: `${parsed.data.length} formas de donar` });
   return c.json({ metodos: parsed.data });
 });

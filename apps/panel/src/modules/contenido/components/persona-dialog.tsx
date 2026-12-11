@@ -1,6 +1,6 @@
 import React from 'react';
 import { useForm } from '@tanstack/react-form';
-import { personaSchema } from '@luz/shared';
+import { personaSchema, capitalizarAlEscribir, normalizarNombre } from '@luz/shared';
 import { Input } from '../../../shared/components/ui/input';
 import { Switch } from '../../../shared/components/ui/switch';
 import { mensajeCampo } from '../../../shared/lib/form';
@@ -53,7 +53,7 @@ export const PersonaDialog: React.FC<PersonaDialogProps> = ({ persona, siguiente
           <form.Field name="photoUrl">
             {(f) => (
               <ImagenCampo
-                etiqueta="Foto"
+                etiqueta="Foto" carpeta="personas"
                 valor={f.state.value}
                 onChange={(url) => f.handleChange(url)}
                 ratio={4 / 5}
@@ -69,7 +69,7 @@ export const PersonaDialog: React.FC<PersonaDialogProps> = ({ persona, siguiente
         {(f) => (
           <div>
             <EtiquetaCampo htmlFor="persona-nombre">Nombre</EtiquetaCampo>
-            <Input id="persona-nombre" value={f.state.value} onChange={(e) => f.handleChange(e.target.value)} onBlur={f.handleBlur} placeholder="ej. Pr. Daniel Mamani" className="text-xs" />
+            <Input id="persona-nombre" value={f.state.value} onChange={(e) => f.handleChange(capitalizarAlEscribir(e.target.value))} onBlur={() => { f.handleChange(normalizarNombre(f.state.value)); f.handleBlur(); }} placeholder="ej. Pr. Daniel Mamani" className="text-xs" />
             <ErrorCampo texto={mensajeCampo(f.state.meta.errors)} />
           </div>
         )}

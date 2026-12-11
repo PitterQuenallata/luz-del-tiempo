@@ -103,6 +103,25 @@ export class ApiRequestError extends Error {
   }
 }
 
+// Subida de archivos con tiempo límite de 60 s: si la conexión se cuelga, avisa en vez de quedarse esperando.
+async function subirConTiempo<T = unknown>(url: string, cuerpo: FormData): Promise<T> {
+  const control = new AbortController();
+  const temporizador = setTimeout(() => control.abort(), 60_000);
+  try {
+    const res = await fetch(url, { method: 'POST', body: cuerpo, credentials: 'include', signal: control.signal });
+    const data = await res.json().catch(() => null);
+    if (!res.ok) throw new ApiRequestError(data?.message ?? `Error ${res.status}`, res.status);
+    return data as T;
+  } catch (err) {
+    if (err instanceof DOMException && err.name === 'AbortError') {
+      throw new Error('La subida tardó demasiado. Revisa tu conexión e inténtalo de nuevo.');
+    }
+    throw err;
+  } finally {
+    clearTimeout(temporizador);
+  }
+}
+
 async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
   let res: Response;
   try {
@@ -461,10 +480,7 @@ export const luzApi = {
   async subirFoto(id: string, archivo: File) {
     const cuerpo = new FormData();
     cuerpo.append('foto', archivo);
-    const res = await fetch(`${API_URL}/api/v1/usuarios/${id}/foto`, { method: 'POST', body: cuerpo, credentials: 'include' });
-    const data = await res.json().catch(() => null);
-    if (!res.ok) throw new ApiRequestError(data?.message ?? `Error ${res.status}`, res.status);
-    return data;
+    return subirConTiempo(`${API_URL}/api/v1/usuarios/${id}/foto`, cuerpo);
   },
 
   updateMe(patch: { firstName?: string; lastName?: string; phoneCode?: string; phone?: string | null }) {
@@ -568,15 +584,13 @@ export const luzApi = {
 
   // Sube una imagen y devuelve su URL pública (la guarda la API en uploads/contenido)
   // El servidor recorta a la proporción pedida, reduce y comprime (ver contenido.routes.ts)
-  async subirImagen(archivo: File, opciones: { ratio: number; maxAncho: number }): Promise<string> {
+  async subirImagen(archivo: File, opciones: { ratio: number; maxAncho: number; carpeta: string }): Promise<string> {
     const cuerpo = new FormData();
     cuerpo.append('imagen', archivo);
     cuerpo.append('ratio', String(opciones.ratio));
     cuerpo.append('maxAncho', String(opciones.maxAncho));
-    const res = await fetch(`${API_URL}/api/v1/contenido/imagenes`, { method: 'POST', body: cuerpo, credentials: 'include' });
-    const data = await res.json().catch(() => null);
-    if (!res.ok) throw new ApiRequestError(data?.message ?? `Error ${res.status}`, res.status);
-    return (data as { url: string }).url;
+    cuerpo.append('carpeta', opciones.carpeta);
+    return (await subirConTiempo<{ url: string }>(`${API_URL}/api/v1/contenido/imagenes`, cuerpo)).url;
   },
   // Gestión de contenido
   async listNoticias(): Promise<ApiNoticia[]> { return (await request<{ noticias: ApiNoticia[] }>('/api/v1/contenido/noticias')).noticias; },

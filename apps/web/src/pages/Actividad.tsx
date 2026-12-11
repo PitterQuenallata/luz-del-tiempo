@@ -12,7 +12,7 @@ import { Reveal, RowHeading } from "../components/ui/Reveal";
 import { SmartImage } from "../components/ui/SmartImage";
 import { LoadError, Sk, SkeletonRegion } from "../components/ui/Skeleton";
 import { descargarCalendario, eventJsonLd } from "../lib/eventos";
-import { longDate, whatsappLink } from "../lib/format";
+import { capitalizarAlEscribir, longDate, whatsappLink } from "../lib/format";
 import ComingSoon from "./ComingSoon";
 
 // Códigos de país para el teléfono de la inscripción (Bolivia primero).
@@ -271,7 +271,7 @@ function Inscripcion({ a }: { a: ActivityDetail }) {
         >
           <label className="flex flex-col gap-1.5 text-sm sm:col-span-2">
             Nombre completo
-            <input required value={datos.fullName} onChange={(e) => setDatos({ ...datos, fullName: e.target.value })} autoComplete="name" className={campo} />
+            <input required value={datos.fullName} onChange={(e) => setDatos({ ...datos, fullName: capitalizarAlEscribir(e.target.value) })} autoComplete="name" className={campo} />
           </label>
           <label className="flex flex-col gap-1.5 text-sm">
             Teléfono (WhatsApp)

@@ -3,6 +3,7 @@
 //   ADMIN_EMAIL=... ADMIN_NAME=... ADMIN_PASSWORD=... node_modules/.bin/tsx src/db/seed-prod.ts
 // Si la cuenta ya existe, no cambia su contraseña: solo le asegura el rol superadmin.
 
+import { nombreParaGuardar } from '@luz/shared';
 import { eq } from 'drizzle-orm';
 import { auth } from '../lib/auth.js';
 import { PERMISOS } from '../lib/permisos.js';
@@ -52,7 +53,7 @@ async function main() {
 
   const [existente] = await db.select({ id: users.id }).from(users).where(eq(users.email, email));
   if (!existente) {
-    await auth.api.signUpEmail({ body: { email, password, name } });
+    await auth.api.signUpEmail({ body: { email, password, name: nombreParaGuardar(name) } });
     console.log(`+ superadmin creado: ${email}`);
   } else {
     console.log(`= la cuenta ya existía: ${email} (contraseña sin cambios)`);

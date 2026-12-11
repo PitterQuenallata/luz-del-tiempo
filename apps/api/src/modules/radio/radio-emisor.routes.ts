@@ -2,6 +2,7 @@ import { rotarContrasenaLocutor } from './radio-sync.js';
 import { Hono } from 'hono';
 import { and, asc, desc, eq, gt, inArray, isNotNull, isNull, lte, or } from 'drizzle-orm';
 import { loadCurrentUser, requirePermission } from '../../lib/authz.js';
+import { nombreMostrar } from '../../lib/validaciones.js';
 import { registrarAuditoria } from '../../lib/audit.js';
 import { db } from '../../db/index.js';
 import { broadcastSessions, stationBroadcasters, stations, users } from '../../db/schema.js';
@@ -33,7 +34,10 @@ radioEmisorRoutes.get('/estaciones/:id/locutores', requirePermission(PERMISO), a
     .from(users)
     .where(and(isNotNull(users.roleId), eq(users.isActive, true), isNull(users.deletedAt)))
     .orderBy(asc(users.name));
-  return c.json({ asignados, candidatos });
+  return c.json({
+    asignados: asignados.map((u) => ({ ...u, nombre: nombreMostrar(u.nombre) ?? '' })),
+    candidatos: candidatos.map((u) => ({ ...u, nombre: nombreMostrar(u.nombre) ?? '' })),
+  });
 });
 
 radioEmisorRoutes.put('/estaciones/:id/locutores', requirePermission(PERMISO), async (c) => {
@@ -104,9 +108,10 @@ radioEmisorRoutes.get('/en-vivo', requirePermission(PERMISO), async (c) => {
     .where(or(isNotNull(broadcastSessions.endedAt), lte(broadcastSessions.lastSeenAt, limite)))
     .orderBy(desc(broadcastSessions.startedAt))
     .limit(15);
+  const conNombre = <T extends { usuario: string | null }>(r: T) => ({ ...r, usuario: nombreMostrar(r.usuario) });
   return c.json({
-    ahora,
+    ahora: ahora.map(conNombre),
     // Las que dejaron de avisar sin cerrar se muestran como terminadas en su último aviso
-    recientes: recientes.map((r) => (r.fin ? r : { ...r, fin: r.ultimoAviso, motivoFin: 'Dejó de responder (sin cierre)' })),
+    recientes: recientes.map((r) => conNombre(r.fin ? r : { ...r, fin: r.ultimoAviso, motivoFin: 'Dejó de responder (sin cierre)' })),
   });
 });

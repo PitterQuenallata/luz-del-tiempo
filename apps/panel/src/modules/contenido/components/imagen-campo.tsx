@@ -1,5 +1,5 @@
 import React, { useRef, useState } from 'react';
-import { ImagePlus, Pencil, X } from 'lucide-react';
+import { ImagePlus, Loader2, Pencil, X } from 'lucide-react';
 import { Button } from '../../../shared/components/ui/button';
 import { luzApi } from '../../../shared/api/luz-api';
 import { pillToast } from '../../../shared/components/ui/pill-toast';
@@ -8,6 +8,8 @@ import { urlMedia } from '../../../shared/api/luz-api';
 
 interface ImagenCampoProps {
   etiqueta: string;
+  /** Carpeta de uploads/contenido donde se guarda (según la sección que la usa). */
+  carpeta: 'portada' | 'areas' | 'galeria' | 'personas' | 'noticias' | 'actividades' | 'pagos' | 'emisoras' | 'estaciones' | 'donativos';
   valor: string | null;
   onChange: (url: string | null) => void;
   recomendacion?: string;
@@ -21,7 +23,7 @@ interface ImagenCampoProps {
 // Imagen con proporción fija: al subirla se recorta al centro en esa proporción y se reduce.
 // El botón "Editar" abre el editor (recorte bloqueado a la misma proporción).
 export const ImagenCampo: React.FC<ImagenCampoProps> = ({
-  etiqueta, valor, onChange, recomendacion, ratio = 16 / 9, maxAncho = 1600, etiquetaRatio = '16:9', editarAlSubir = false,
+  etiqueta, carpeta, valor, onChange, recomendacion, ratio = 16 / 9, maxAncho = 1600, etiquetaRatio = '16:9', editarAlSubir = false,
 }) => {
   const input = useRef<HTMLInputElement>(null);
   const [subiendo, setSubiendo] = useState(false);
@@ -30,9 +32,17 @@ export const ImagenCampo: React.FC<ImagenCampoProps> = ({
   const [pendiente, setPendiente] = useState<string | null>(null);
 
   const subirArchivo = async (archivo: File) => {
+    if (!['image/jpeg', 'image/png', 'image/webp'].includes(archivo.type)) {
+      pillToast.error('Imagen no válida', 'La imagen debe ser JPG, PNG o WebP.');
+      return;
+    }
+    if (archivo.size > 12 * 1024 * 1024) {
+      pillToast.error('Imagen no válida', 'La imagen no puede pesar más de 12 MB.');
+      return;
+    }
     setSubiendo(true);
     try {
-      onChange(await luzApi.subirImagen(archivo, { ratio, maxAncho }));
+      onChange(await luzApi.subirImagen(archivo, { ratio, maxAncho, carpeta }));
     } catch (err) {
       pillToast.error('No se pudo subir la imagen', err instanceof Error ? err.message : 'Inténtalo de nuevo.');
     } finally {
@@ -52,10 +62,16 @@ export const ImagenCampo: React.FC<ImagenCampoProps> = ({
         ) : (
           <span className="text-[11px] text-muted-foreground">Sin imagen</span>
         )}
+        {subiendo && (
+          <div className="absolute inset-0 bg-background/70 flex items-center justify-center gap-2 text-xs text-muted-foreground" role="status">
+            <Loader2 className="h-5 w-5 animate-spin text-primary" />
+            Subiendo…
+          </div>
+        )}
       </div>
       <div className="flex flex-wrap items-center gap-2">
         <Button type="button" variant="outline" size="sm" className="text-xs" disabled={subiendo} onClick={() => input.current?.click()}>
-          <ImagePlus className="h-3.5 w-3.5 mr-1.5" />
+          {subiendo ? <Loader2 className="h-3.5 w-3.5 mr-1.5 animate-spin" /> : <ImagePlus className="h-3.5 w-3.5 mr-1.5" />}
           {subiendo ? 'Subiendo…' : valor ? 'Cambiar' : 'Subir imagen'}
         </Button>
         {valor && (

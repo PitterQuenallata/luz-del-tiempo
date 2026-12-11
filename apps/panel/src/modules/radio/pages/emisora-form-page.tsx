@@ -123,7 +123,7 @@ export const EmisoraFormPage: React.FC<{ emisora: ApiRadio | null }> = ({ emisor
           <div className="sm:col-span-2">
             <form.Field name="imageUrl">
               {(f) => (
-                <ImagenCampo etiqueta="Foto" valor={f.state.value} onChange={(url) => f.handleChange(url)} ratio={16 / 9} etiquetaRatio="16:9" editarAlSubir recomendacion="Horizontal (16:9). Se muestra en la página de radio." />
+                <ImagenCampo etiqueta="Foto" carpeta="emisoras" valor={f.state.value} onChange={(url) => f.handleChange(url)} ratio={16 / 9} etiquetaRatio="16:9" editarAlSubir recomendacion="Horizontal (16:9). Se muestra en la página de radio." />
               )}
             </form.Field>
           </div>

@@ -73,7 +73,7 @@ export const EstacionDialog: React.FC<EstacionDialogProps> = ({ estacion, emisor
       <div className="grid gap-6 sm:grid-cols-2 sm:items-start">
         <div className="space-y-2">
           <ImagenCampo
-                    etiqueta="Foto de la estación"
+                    etiqueta="Foto de la estación" carpeta="estaciones"
                     valor={imagen}
                     onChange={(url) => setImagen(url)}
                     ratio={16 / 9}

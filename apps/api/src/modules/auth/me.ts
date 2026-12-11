@@ -4,7 +4,7 @@ import { cambioContrasenaSchema, datosPersonalesSchema, soloDigitos, PAIS_PREDET
 import { auth } from '../../lib/auth.js';
 import { loadCurrentUser, permisosDe } from '../../lib/authz.js';
 import { registrarAuditoria } from '../../lib/audit.js';
-import { separarNombreLegado } from '../../lib/validaciones.js';
+import { nombreMostrar, separarNombreLegado } from '../../lib/validaciones.js';
 import { separarTelefonoLegado } from '../../lib/telefono.js';
 import { errorValidacion } from '../../lib/validar.js';
 import { db } from '../../db/index.js';
@@ -48,7 +48,7 @@ meRoutes.get('/', async (c) => {
   const tel = separarTelefonoLegado(row.phone, row.phoneCode);
   const yoCompleto = await loadCurrentUser(c.req.raw.headers);
   const permisos = yoCompleto ? await permisosDe(yoCompleto) : [];
-  return c.json({ user: { ...row, ...nombres, phoneCode: tel.codigo, phone: tel.numero, fotoUrl: fotoUrl(row), permisos } });
+  return c.json({ user: { ...row, name: nombreMostrar(row.name) ?? row.name, ...nombres, phoneCode: tel.codigo, phone: tel.numero, fotoUrl: fotoUrl(row), permisos } });
 });
 
 // Editar mi perfil: nombres, apellidos y teléfono (no el rol ni el estado).

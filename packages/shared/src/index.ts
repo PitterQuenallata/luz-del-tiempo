@@ -46,6 +46,19 @@ export function normalizarNombre(texto: string): string {
     .replace(/(^|[\s'-])(\p{L})/gu, (_m, sep: string, ch: string) => sep + ch.toLocaleUpperCase('es'));
 }
 
+// Para guardar en la base: espacios limpios y todo en minúsculas ("  Mamani   CHOQUE " -> "mamani choque")
+export function nombreParaGuardar(texto: string): string {
+  return texto.normalize('NFC').trim().replace(/\s+/g, ' ').toLocaleLowerCase('es');
+}
+
+// Mientras se escribe: inicial mayúscula en cada palabra y el resto en minúscula. No recorta ni junta espacios
+// (así se puede escribir un espacio al final o editar a mitad del texto) y conserva el largo del texto.
+export function capitalizarAlEscribir(texto: string): string {
+  return texto
+    .toLocaleLowerCase('es')
+    .replace(/(^|[\s'-])(\p{L})/gu, (_m, sep: string, ch: string) => sep + ch.toLocaleUpperCase('es'));
+}
+
 // Contraseña inicial: primer apellido con inicial mayúscula + "*." Ej.: "QUISPE mamani" -> "Quispe*."
 export function contrasenaInicial(apellidos: string): string {
   const primero = normalizarNombre(apellidos).split(' ')[0] ?? '';
@@ -54,7 +67,9 @@ export function contrasenaInicial(apellidos: string): string {
 
 const NOMBRE_RE = /^\p{L}[\p{L}' .-]*\p{L}$/u;
 
-export const nombreSchema = (campo: string) =>
+// Nombres de personas: se validan y salen en minúsculas (así se guardan). Con `guardarMinusculas = false`
+// (p. ej. el nombre de un rol) la salida queda con inicial mayúscula.
+export const nombreSchema = (campo: string, guardarMinusculas = true) =>
   z
     .string({ required_error: `${campo} es obligatorio.` })
     .transform((v) => normalizarNombre(v))
@@ -65,7 +80,8 @@ export const nombreSchema = (campo: string) =>
         .min(2, `${campo} debe tener al menos 2 letras.`)
         .max(60, `${campo} no puede pasar de 60 caracteres.`)
         .regex(NOMBRE_RE, `${campo} solo puede tener letras, espacios, guion y apóstrofe.`)
-    );
+    )
+    .transform((v) => (guardarMinusculas ? nombreParaGuardar(v) : v));
 
 // ---------- Correo ----------
 export const emailSchema = z
@@ -147,7 +163,7 @@ export const rolSchema = z.object({
   key: z
     .string()
     .regex(/^[a-z][a-z0-9_]{1,40}$/, 'Usa letras minúsculas, números o guion bajo, y empieza con letra.'),
-  name: nombreSchema('El nombre'),
+  name: nombreSchema('El nombre', false),
   description: z.string().max(200, 'La descripción no puede pasar de 200 caracteres.').optional(),
 });
 
@@ -379,7 +395,7 @@ export const actividadSchema = z
 
 // Inscripción pública (desde la web o la app)
 export const inscripcionPublicaSchema = z.object({
-  fullName: z.string().trim().min(3, 'Escribe tu nombre completo.').max(120, 'Máximo 120 caracteres.'),
+  fullName: z.string().trim().min(3, 'Escribe tu nombre completo.').max(120, 'Máximo 120 caracteres.').transform((v) => nombreParaGuardar(v)),
   phoneCode: z.string().trim().max(6).optional().default('+591'),
   phone: z.string().trim().max(20).optional().default(''),
   email: z.string().trim().max(160).optional().default(''),
