@@ -201,7 +201,7 @@ Para pasar a un dominio real:
 - Swap de 2 GB para los picos. Hoy se esperan 6 emisoras o menos al aire a la vez.
 
 ## 9. Copias de seguridad
-- Automática: la API hace una copia diaria a las 03:00 (hora de La Paz) y guarda 14 días en el volumen `api_respaldos`. Incluye la base y la configuración de la radio, sin audios.
+- Automática: la API hace una copia diaria a las 03:00 (hora de La Paz) y guarda 14 días en el volumen `api_respaldos`. Incluye la base, la configuración de la radio y las fotos (`uploads/`), sin audios ni instaladores del emisor.
 - Descarga: Panel → Sistema → Descargar. Guárdala en tu PC.
 - Audios: no están en la copia. Hay que copiar `/opt/luz-radio/data/music` aparte, por ejemplo: `rsync -av debian@77.216.195.175:/opt/luz-radio/data/music/ ./respaldo-music/`.
 - Copia fuera del servidor: pendiente, ver `docs/PENDIENTES-PRODUCCION.md`.

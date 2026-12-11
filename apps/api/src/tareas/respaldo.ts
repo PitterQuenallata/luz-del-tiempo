@@ -1,6 +1,6 @@
-// Copias de seguridad (como AzuraCast): un archivo .tar.gz con la base de datos y la configuración de la radio.
+// Copias de seguridad (como AzuraCast): un archivo .tar.gz con la base de datos, la configuración de la radio y las fotos.
 // Se guardan en RESPALDOS_DIR. Se descargan desde el panel (superadmin), así llegan al PC.
-// La base se exporta con pg_dump (PG_DUMP_BIN si no está en el PATH). Los audios NO van: son muy grandes.
+// La base se exporta con pg_dump (PG_DUMP_BIN si no está en el PATH). Los audios y los instaladores del emisor NO van: son muy grandes.
 import { spawn } from 'node:child_process';
 import { chmod, cp, mkdir, readdir, rm, stat, writeFile } from 'node:fs/promises';
 import { eq } from 'drizzle-orm';
@@ -10,6 +10,7 @@ import path from 'node:path';
 
 export const CARPETA_RESPALDOS = process.env.RESPALDOS_DIR ?? path.resolve(process.cwd(), 'respaldos');
 const CONFIG_RADIO = process.env.RADIO_CONFIG_DIR ?? path.resolve(process.cwd(), '../../infra/radio/data/config');
+const CARPETA_UPLOADS = path.join(process.cwd(), 'uploads');
 const PATRON = /^respaldo-[0-9T-]+\.tar\.gz$/;
 
 function ejecutar(comando: string, args: string[], opciones: { env?: NodeJS.ProcessEnv; salida?: string } = {}): Promise<void> {
@@ -36,9 +37,14 @@ export async function crearRespaldo(): Promise<string> {
     await ejecutar(pgDump, ['--no-owner', '--no-privileges', '-f', path.join(tmp, 'base-de-datos.sql'), process.env.DATABASE_URL ?? '']);
     // 2. Configuración de la radio (emisoras, listas, horarios, estado); sin audios
     await cp(CONFIG_RADIO, path.join(tmp, 'radio-config'), { recursive: true, filter: (origen) => !origen.includes(`${path.sep}ahora`) });
-    // 3. Índice con lo que contiene
-    await writeFile(path.join(tmp, 'LEEME.txt'), `Copia de La Luz del Tiempo\nFecha: ${new Date().toISOString()}\nContenido: base de datos (SQL) y configuración de la radio. Sin audios.\n`);
-    // 4. Comprimir
+    // 3. Fotos (uploads/usuarios, contenido…); sin uploads/emisor: los instaladores pesan mucho y se pueden volver a subir
+    const carpetaEmisor = path.join(CARPETA_UPLOADS, 'emisor');
+    await cp(CARPETA_UPLOADS, path.join(tmp, 'uploads'), { recursive: true, filter: (origen) => origen !== carpetaEmisor && !origen.startsWith(carpetaEmisor + path.sep) }).catch((err) => {
+      if ((err as NodeJS.ErrnoException).code !== 'ENOENT') throw err; // aún no hay fotos subidas
+    });
+    // 4. Índice con lo que contiene
+    await writeFile(path.join(tmp, 'LEEME.txt'), `Copia de La Luz del Tiempo\nFecha: ${new Date().toISOString()}\nContenido: base de datos (SQL), configuración de la radio (radio-config) y fotos (uploads). Sin audios ni instaladores.\n`);
+    // 5. Comprimir
     await ejecutar('tar', ['-czf', path.join(CARPETA_RESPALDOS, nombre), '-C', tmp, '.']);
     // Solo el dueño la lee: la copia lleva las contraseñas de los locutores
     await chmod(path.join(CARPETA_RESPALDOS, nombre), 0o600);

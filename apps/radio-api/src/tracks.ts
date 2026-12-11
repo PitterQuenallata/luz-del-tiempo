@@ -1,6 +1,10 @@
 import { execFile } from 'node:child_process';
-import { mkdir, readdir, rename, stat, unlink, writeFile } from 'node:fs/promises';
+import { randomBytes } from 'node:crypto';
+import { createWriteStream } from 'node:fs';
+import { mkdir, readdir, rename, stat, unlink } from 'node:fs/promises';
 import path from 'node:path';
+import { Readable, Transform } from 'node:stream';
+import { pipeline } from 'node:stream/promises';
 import { promisify } from 'node:util';
 import { config } from './config.js';
 
@@ -44,18 +48,42 @@ export async function espacioUsado(slug: string) {
   return (await listarAudios(slug)).reduce((total, a) => total + a.sizeBytes, 0);
 }
 
-/** Guarda con un temporal oculto y renombra, para que el AutoDJ no tome un archivo a medias. */
-export async function guardarAudio(slug: string, nombre: string, datos: ArrayBuffer) {
-  await mkdir(carpeta(slug), { recursive: true });
-  let final = nombre;
-  const ext = path.extname(nombre);
-  for (let n = 2; await existe(path.join(carpeta(slug), final)); n++) {
-    final = `${path.basename(nombre, ext)} (${n})${ext}`;
+/** Error de subida (límite superado o cuerpo distinto al Content-Length). */
+export class SubidaError extends Error {
+  constructor(public codigo: 'archivo_muy_grande' | 'cuerpo_incompleto') {
+    super(codigo);
   }
-  const tmp = path.join(carpeta(slug), `.subiendo-${Date.now()}`);
-  await writeFile(tmp, Buffer.from(datos));
-  await rename(tmp, path.join(carpeta(slug), final));
-  return final;
+}
+
+/**
+ * Guarda el audio recibido como flujo, sin cargarlo en memoria: escribe un temporal oculto y lo renombra,
+ * para que el AutoDJ no tome un archivo a medias. Cuenta los bytes: si pasan de `esperado` (el Content-Length)
+ * o del máximo, o el flujo falla, borra el temporal. Devuelve el nombre final y el tamaño real.
+ */
+export async function guardarAudio(slug: string, nombre: string, flujo: ReadableStream<Uint8Array>, esperado: number, maximo: number) {
+  await mkdir(carpeta(slug), { recursive: true });
+  const tmp = path.join(carpeta(slug), `.subiendo-${Date.now()}-${randomBytes(4).toString('hex')}`);
+  let bytes = 0;
+  const contador = new Transform({
+    transform(trozo: Buffer, _enc, cb) {
+      bytes += trozo.length;
+      cb(bytes > esperado || bytes > maximo ? new SubidaError('archivo_muy_grande') : null, trozo);
+    },
+  });
+  try {
+    await pipeline(Readable.fromWeb(flujo as import('node:stream/web').ReadableStream<Uint8Array>), contador, createWriteStream(tmp));
+    if (bytes !== esperado) throw new SubidaError('cuerpo_incompleto');
+    let final = nombre;
+    const ext = path.extname(nombre);
+    for (let n = 2; await existe(path.join(carpeta(slug), final)); n++) {
+      final = `${path.basename(nombre, ext)} (${n})${ext}`;
+    }
+    await rename(tmp, path.join(carpeta(slug), final));
+    return { file: final, sizeBytes: bytes };
+  } catch (err) {
+    await unlink(tmp).catch(() => undefined);
+    throw err;
+  }
 }
 
 /** Ruta de un audio ya guardado (solo nombres sin carpetas y con extensión de audio). */

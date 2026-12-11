@@ -157,7 +157,7 @@ export const SistemaPage: React.FC = () => {
         <CardHeader className="flex-row flex-wrap items-center justify-between gap-3 space-y-0">
           <div>
             <CardTitle className="text-sm font-semibold flex items-center gap-2"><DatabaseBackup className="h-4 w-4" /> Copias de seguridad</CardTitle>
-            <CardDescription className="text-xs">Base de datos y configuración de la radio (sin audios). Se guardan 14 días. Descárgalas para tenerlas en tu PC.</CardDescription>
+            <CardDescription className="text-xs">Base de datos, configuración de la radio y fotos (sin audios ni instaladores). Se guardan 14 días. Descárgalas para tenerlas en tu PC.</CardDescription>
           </div>
           <Button size="sm" className="text-xs" onClick={() => crearRespaldo.mutate()} disabled={crearRespaldo.isPending}>
             {crearRespaldo.isPending ? 'Creando…' : 'Crear copia ahora'}

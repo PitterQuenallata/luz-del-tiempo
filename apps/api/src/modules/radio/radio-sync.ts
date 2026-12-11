@@ -33,16 +33,16 @@ function base() {
   return (process.env.RADIO_API_URL ?? 'http://localhost:4100').replace(/\/$/, '');
 }
 
-export async function radioApi<T = unknown>(ruta: string, init: { method?: string; body?: BodyInit | null; json?: unknown; timeoutMs?: number } = {}): Promise<T> {
+export async function radioApi<T = unknown>(ruta: string, init: { method?: string; body?: BodyInit | null; json?: unknown; timeoutMs?: number; headers?: Record<string, string>; duplex?: 'half' } = {}): Promise<T> {
   const token = process.env.RADIO_API_TOKEN;
   if (!token) throw new RadioApiError(503, { error: 'radio_api_sin_token' });
-  const headers: Record<string, string> = { Authorization: `Bearer ${token}` };
+  const headers: Record<string, string> = { Authorization: `Bearer ${token}`, ...init.headers };
   let body: BodyInit | null | undefined = init.body;
   if (init.json !== undefined) {
     headers['Content-Type'] = 'application/json';
     body = JSON.stringify(init.json);
   }
-  const res = await fetch(`${base()}${ruta}`, { method: init.method ?? 'GET', headers, body, signal: AbortSignal.timeout(init.timeoutMs ?? 15_000) });
+  const res = await fetch(`${base()}${ruta}`, { method: init.method ?? 'GET', headers, body, signal: AbortSignal.timeout(init.timeoutMs ?? 15_000), ...(init.duplex ? { duplex: init.duplex } : {}) } as RequestInit);
   const texto = await res.text();
   const datos = texto ? safeJson(texto) : null;
   if (!res.ok) throw new RadioApiError(res.status, datos);
@@ -308,9 +308,14 @@ export async function quitarTransmision(slug: string) {
 
 /** Sube un audio a la carpeta indicada (la de la estación o la del archivo de la emisora). */
 export async function subirAudio(slug: string, archivo: File) {
-  const form = new FormData();
-  form.append('file', archivo, archivo.name);
-  return radioApi<{ file: string; sizeBytes: number }>(`/v1/stations/${slug}/tracks`, { method: 'POST', body: form });
+  // En flujo (cuerpo crudo + nombre en un encabezado): ni la API ni la radio cargan el audio entero en memoria
+  return radioApi<{ file: string; sizeBytes: number }>(`/v1/stations/${slug}/tracks`, {
+    method: 'POST',
+    body: archivo.stream() as unknown as BodyInit,
+    duplex: 'half',
+    headers: { 'Content-Type': 'application/octet-stream', 'Content-Length': String(archivo.size), 'X-Nombre-Archivo': encodeURIComponent(archivo.name) },
+    timeoutMs: 10 * 60_000,
+  });
 }
 
 /** Convierte un WAV/FLAC de la radio a MP3 (la radio borra el original). Puede tardar con audios largos. */

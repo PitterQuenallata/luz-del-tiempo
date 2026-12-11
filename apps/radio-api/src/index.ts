@@ -17,7 +17,7 @@ import {
   slugSchema,
 } from './stations.js';
 import { programas, reiniciarPrograma } from './supervisor.js';
-import { borrarAudio, CALIDADES_MP3, convertirAMp3, espacioUsado, EXTENSIONES, guardarAudio, listarAudios, nombreSeguro, rutaAudio } from './tracks.js';
+import { borrarAudio, CALIDADES_MP3, convertirAMp3, espacioUsado, EXTENSIONES, guardarAudio, listarAudios, nombreSeguro, rutaAudio, SubidaError } from './tracks.js';
 import { mkdir, readFile, statfs, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { ControlError, comandoEmisora } from './control.js';
@@ -142,28 +142,39 @@ app.get('/v1/stations/:slug/tracks', async (c) => {
   });
 });
 
-app.post(
-  '/v1/stations/:slug/tracks',
-  bodyLimit({ maxSize: config.maxUploadBytes, onError: (c) => c.json({ error: 'archivo_muy_grande' }, 413) }),
-  async (c) => {
-    const slug = c.req.param('slug');
-    const e = (await leerEstaciones()).find((s) => s.slug === slug);
-    if (!e) return c.json({ error: 'no_existe' }, 404);
+// Subida en flujo: el cuerpo es el audio crudo (application/octet-stream) y el nombre va en X-Nombre-Archivo
+// (codificado con encodeURIComponent). Nunca se carga el archivo entero en memoria (el contenedor tiene poca).
+// El límite y la cuota se validan con Content-Length antes de leer el cuerpo; por eso no se usa bodyLimit (que bufferiza).
+app.post('/v1/stations/:slug/tracks', async (c) => {
+  const slug = c.req.param('slug');
+  const e = (await leerEstaciones()).find((s) => s.slug === slug);
+  if (!e) return c.json({ error: 'no_existe' }, 404);
 
-    const cuerpo = await c.req.parseBody();
-    const archivo = cuerpo.file;
-    if (!(archivo instanceof File)) return c.json({ error: 'falta_archivo', message: 'Envía el audio en el campo "file"' }, 400);
+  let original = '';
+  try {
+    original = decodeURIComponent(c.req.header('X-Nombre-Archivo') ?? '');
+  } catch { /* nombre mal codificado: queda vacío */ }
+  if (!original) return c.json({ error: 'falta_nombre', message: 'Envía el nombre en el encabezado X-Nombre-Archivo' }, 400);
+  const nombre = nombreSeguro(original);
+  if (!nombre) return c.json({ error: 'formato_no_permitido', permitidos: EXTENSIONES }, 400);
 
-    const nombre = nombreSeguro(archivo.name);
-    if (!nombre) return c.json({ error: 'formato_no_permitido', permitidos: EXTENSIONES }, 400);
+  const largo = c.req.header('Content-Length');
+  if (!largo || !/^\d+$/.test(largo)) return c.json({ error: 'falta_content_length' }, 411);
+  const tamano = Number(largo);
+  if (tamano > config.maxUploadBytes) return c.json({ error: 'archivo_muy_grande' }, 413);
+  if (!c.req.raw.body || tamano === 0) return c.json({ error: 'falta_archivo' }, 400);
 
-    const cuota = e.storage_quota_mb * 1024 * 1024;
-    if ((await espacioUsado(slug)) + archivo.size > cuota) return c.json({ error: 'cuota_excedida' }, 409);
+  const cuota = e.storage_quota_mb * 1024 * 1024;
+  if ((await espacioUsado(slug)) + tamano > cuota) return c.json({ error: 'cuota_excedida' }, 409);
 
-    const guardado = await guardarAudio(slug, nombre, await archivo.arrayBuffer());
-    return c.json({ file: guardado, sizeBytes: archivo.size }, 201);
-  },
-);
+  try {
+    return c.json(await guardarAudio(slug, nombre, c.req.raw.body, tamano, config.maxUploadBytes), 201);
+  } catch (err) {
+    if (err instanceof SubidaError) return c.json({ error: err.codigo }, err.codigo === 'archivo_muy_grande' ? 413 : 400);
+    console.error('[radio-api] subida fallida:', (err as Error).message);
+    return c.json({ error: 'subida_fallida' }, 500);
+  }
+});
 
 // Lee un audio guardado: la API 1 usa esto para leer sus etiquetas (título, artista, álbum…)
 // Siguiente lista de la rotación: Liquidsoap pone cada lista completa en su turno, de arriba abajo.
