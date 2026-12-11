@@ -115,7 +115,7 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({ currentPath, onSearchClick
             <Logo className="h-8 w-8" />
             <div className="flex flex-col">
               <span className="font-semibold text-sm tracking-tight flex items-center gap-1.5 leading-none">
-                La Luz del Tiempo
+                Luz del Tiempo
               </span>
               <span className="text-[10px] text-muted-foreground uppercase tracking-widest font-mono mt-0.5">
                 Panel de administración
