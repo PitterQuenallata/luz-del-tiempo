@@ -4,6 +4,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { fuentes, type Paleta } from '@/lib/theme';
+import { useRadio } from '@/lib/radio';
 import { MiniReproductor } from './MiniReproductor';
 
 type Icono = React.ComponentProps<typeof Ionicons>['name'];
@@ -95,8 +96,16 @@ export function BarraNavegacion({ state, emitter, navigateToTab }: BottomTabBarP
   );
 }
 
-/** Espacio que deben dejar libre las pantallas para que la barra no tape el contenido. */
-export const alturaBarra = 104;
+/**
+ * Espacio que deben dejar libre las pantallas para que la barra no tape el contenido:
+ * margen del teléfono + barra + mini reproductor (si suena la radio fuera de su pestaña) + aire.
+ */
+export function useAlturaBarra({ conMini = true }: { conMini?: boolean } = {}) {
+  const insets = useSafeAreaInsets();
+  const radio = useRadio();
+  const mini = conMini && !!radio.emisora && (radio.sonando || radio.cargando);
+  return Math.max(insets.bottom, 12) + 4 + 74 + (mini ? 72 : 0) + 16;
+}
 
 const hacerStyles = (colores: Paleta) =>
   StyleSheet.create({

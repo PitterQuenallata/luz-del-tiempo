@@ -6,9 +6,10 @@ import { EstadoLista } from '@/components/EstadoLista';
 import { Tarjeta } from '@/components/ui/Tarjeta';
 import { Cuerpo, Etiqueta, Titulo } from '@/components/ui/Tipo';
 import { api } from '@/lib/api';
-import { alturaBarra } from '@/components/BarraNavegacion';
+import { useAlturaBarra } from '@/components/BarraNavegacion';
 
 export default function NoticiasScreen() {
+  const alturaBarra = useAlturaBarra();
   const consulta = useQuery({ queryKey: ['posts'], queryFn: api.posts });
   const datos = consulta.data ?? [];
 
@@ -16,7 +17,7 @@ export default function NoticiasScreen() {
     <FlatList
       data={datos}
       keyExtractor={(item) => item.slug}
-      contentContainerStyle={styles.lista}
+      contentContainerStyle={[styles.lista, { paddingBottom: alturaBarra }]}
       refreshing={consulta.isRefetching}
       onRefresh={() => consulta.refetch()}
       ListEmptyComponent={
@@ -43,7 +44,7 @@ export default function NoticiasScreen() {
 }
 
 const styles = StyleSheet.create({
-  lista: { padding: 16, gap: 16, flexGrow: 1, paddingBottom: alturaBarra },
+  lista: { padding: 16, gap: 16, flexGrow: 1 },
   portada: { width: '100%', height: 180 },
   cuerpo: { padding: 16, gap: 6 },
   titulo: { fontSize: 19, lineHeight: 24 },

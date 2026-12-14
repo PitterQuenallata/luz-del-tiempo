@@ -53,7 +53,7 @@ export const AltaUsuarioDialog: React.FC<AltaUsuarioDialogProps> = ({ onClose })
 
   if (creado) {
     return (
-      <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" onClick={onClose}>
+      <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
         <div role="dialog" aria-modal="true" onClick={(e) => e.stopPropagation()} className="w-full max-w-md rounded-2xl border border-border bg-card text-card-foreground shadow-xl">
           <div className="p-5 border-b border-border/60">
             <h3 className="text-sm font-semibold">Usuario creado</h3>
@@ -79,7 +79,7 @@ export const AltaUsuarioDialog: React.FC<AltaUsuarioDialogProps> = ({ onClose })
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" onClick={onClose}>
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
       <form
         role="dialog"
         aria-modal="true"

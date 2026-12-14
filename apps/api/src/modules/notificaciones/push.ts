@@ -49,7 +49,8 @@ export async function enviarPush(aviso: { tipo: string; titulo: string; texto: s
       tokens: lote,
       notification: { title: aviso.titulo, body: aviso.texto || 'Abre la app para ver más.' },
       data: { tipo: aviso.tipo, enlace: aviso.enlace },
-      android: { priority: 'high' },
+      // Canal «avisos» que crea la app (importancia alta): se ve y suena con la app en segundo plano o cerrada
+      android: { priority: 'high', notification: { channelId: 'avisos', sound: 'default' } },
     });
     const muertos = lote.filter((_, j) => {
       const e = res.responses[j]?.error;

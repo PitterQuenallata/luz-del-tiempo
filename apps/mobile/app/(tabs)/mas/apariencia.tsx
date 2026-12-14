@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
-import { alturaBarra } from '@/components/BarraNavegacion';
+import { useAlturaBarra } from '@/components/BarraNavegacion';
 import { Cuerpo } from '@/components/ui/Tipo';
 import { useColores, useEstilos, useTema, type Preferencia } from '@/lib/tema';
 import { claro, fuentes, oscuro, radios, type Paleta } from '@/lib/theme';
@@ -32,12 +32,13 @@ function Muestra({ paletas }: { paletas: Paleta[] }) {
 
 /** Apariencia: tema claro, oscuro o el del teléfono. Se aplica al momento y queda guardado. */
 export default function AparienciaScreen() {
+  const alturaBarra = useAlturaBarra();
   const { preferencia, elegir } = useTema();
   const colores = useColores();
   const styles = useEstilos(hacerStyles);
 
   return (
-    <ScrollView contentContainerStyle={styles.contenido}>
+    <ScrollView contentContainerStyle={[styles.contenido, { paddingBottom: alturaBarra }]}>
       <Cuerpo>Elige cómo se ve la app. El cambio es inmediato.</Cuerpo>
       <View style={styles.lista} accessibilityRole="radiogroup">
         {OPCIONES.map((o) => {
@@ -69,7 +70,7 @@ export default function AparienciaScreen() {
 
 const hacerStyles = (colores: Paleta) =>
   StyleSheet.create({
-    contenido: { padding: 16, gap: 16, paddingBottom: alturaBarra },
+    contenido: { padding: 16, gap: 16 },
     lista: { gap: 12 },
     opcion: {
       flexDirection: 'row',

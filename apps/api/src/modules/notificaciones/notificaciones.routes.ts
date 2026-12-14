@@ -29,6 +29,15 @@ async function asegurarDispositivo(id: string) {
     .onConflictDoNothing();
 }
 
+/**
+ * Desde cuándo ve avisos un dispositivo: lo más reciente entre su registro y su último vaciado.
+ * Así quien instala la app no recibe en la campana los avisos que se mandaron antes.
+ */
+function inicioVisible(dispo: { creadoAt: Date; vaciadaHasta: Date | null } | undefined): Date | null {
+  if (!dispo) return null;
+  return dispo.vaciadaHasta && dispo.vaciadaHasta > dispo.creadoAt ? dispo.vaciadaHasta : dispo.creadoAt;
+}
+
 export const notificacionesPublicasRoutes = new Hono();
 
 // Qué tipos quiere recibir este dispositivo (preferencias de la app)
@@ -56,7 +65,7 @@ notificacionesPublicasRoutes.put('/notificaciones/dispositivos/:id/push', async 
   return c.json({ ok: true });
 });
 
-// Lista de avisos para este dispositivo (solo sus tipos, desde el último vaciado, últimos 60 días)
+// Lista de avisos para este dispositivo (solo sus tipos, desde su registro o el último vaciado, últimos 60 días)
 notificacionesPublicasRoutes.get('/notificaciones', async (c) => {
   const id = c.req.query('dispositivo') ?? '';
   if (!ID_DISPOSITIVO.test(id)) return c.json({ error: 'dispositivo_invalido' }, 400);
@@ -66,7 +75,8 @@ notificacionesPublicasRoutes.get('/notificaciones', async (c) => {
 
   const desde = new Date(Date.now() - DIAS_VISIBLES * 86_400_000);
   const condiciones = [inArray(notificaciones.tipo, tipos), gt(notificaciones.creadaAt, desde)];
-  if (dispo?.vaciadaHasta) condiciones.push(gt(notificaciones.creadaAt, dispo.vaciadaHasta));
+  const inicio = inicioVisible(dispo);
+  if (inicio) condiciones.push(gt(notificaciones.creadaAt, inicio));
   const filas = await db
     .select({
       id: notificaciones.id,
@@ -96,7 +106,8 @@ notificacionesPublicasRoutes.post('/notificaciones/leer', async (c) => {
   const [dispo] = await db.select().from(dispositivosNotificaciones).where(eq(dispositivosNotificaciones.id, id));
   const tipos = (dispo?.tipos ?? []).filter(esTipo);
   const condiciones = [inArray(notificaciones.tipo, tipos.length ? tipos : ['general'])];
-  if (dispo?.vaciadaHasta) condiciones.push(gt(notificaciones.creadaAt, dispo.vaciadaHasta));
+  const inicio = inicioVisible(dispo);
+  if (inicio) condiciones.push(gt(notificaciones.creadaAt, inicio));
   if (Array.isArray(cuerpo.ids)) {
     const ids = cuerpo.ids.filter((x): x is string => typeof x === 'string').slice(0, 200);
     if (!ids.length) return c.json({ ok: true, marcadas: 0 });

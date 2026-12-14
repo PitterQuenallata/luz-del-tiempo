@@ -2,7 +2,7 @@ import { useEstilos } from '@/lib/tema';
 import { useQuery } from '@tanstack/react-query';
 import { Image, ScrollView, StyleSheet, Text, View } from 'react-native';
 
-import { alturaBarra } from '@/components/BarraNavegacion';
+import { useAlturaBarra } from '@/components/BarraNavegacion';
 import { EstadoLista } from '@/components/EstadoLista';
 import { Tarjeta } from '@/components/ui/Tarjeta';
 import { Cuerpo, Etiqueta } from '@/components/ui/Tipo';
@@ -10,6 +10,7 @@ import { api } from '@/lib/api';
 import { fuentes, type Paleta } from '@/lib/theme';
 
 export default function QuienesSomosScreen() {
+  const alturaBarra = useAlturaBarra();
   const styles = useEstilos(hacerStyles);
   const personas = useQuery({ queryKey: ['people'], queryFn: api.people });
 
@@ -18,7 +19,7 @@ export default function QuienesSomosScreen() {
   }
 
   return (
-    <ScrollView contentContainerStyle={styles.contenido}>
+    <ScrollView contentContainerStyle={[styles.contenido, { paddingBottom: alturaBarra }]}>
       {personas.data.map((p) => (
         <Tarjeta key={p.name}>
           <View style={styles.persona}>
@@ -37,7 +38,7 @@ export default function QuienesSomosScreen() {
 
 const hacerStyles = (colores: Paleta) =>
   StyleSheet.create({
-  contenido: { padding: 16, gap: 14, paddingBottom: alturaBarra },
+  contenido: { padding: 16, gap: 14 },
   persona: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   foto: { width: 56, height: 56, borderRadius: 28, backgroundColor: colores.noche700 },
   texto: { flex: 1, gap: 2 },

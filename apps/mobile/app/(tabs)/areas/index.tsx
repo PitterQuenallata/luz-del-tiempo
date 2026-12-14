@@ -4,7 +4,7 @@ import { router } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { Image, ScrollView, StyleSheet, Text, View } from 'react-native';
 
-import { alturaBarra } from '@/components/BarraNavegacion';
+import { useAlturaBarra } from '@/components/BarraNavegacion';
 import { EstadoLista } from '@/components/EstadoLista';
 import { Tarjeta } from '@/components/ui/Tarjeta';
 import { Cuerpo, Titulo } from '@/components/ui/Tipo';
@@ -13,6 +13,7 @@ import { fuentes, type Paleta } from '@/lib/theme';
 
 /** Áreas del ministerio. Cada una tiene su página con videos, actividades, noticias y contacto. */
 export default function AreasScreen() {
+  const alturaBarra = useAlturaBarra();
   const colores = useColores();
   const styles = useEstilos(hacerStyles);
   const areas = useQuery({ queryKey: ['areas'], queryFn: api.areas });
@@ -22,7 +23,7 @@ export default function AreasScreen() {
   }
 
   return (
-    <ScrollView contentContainerStyle={styles.contenido}>
+    <ScrollView contentContainerStyle={[styles.contenido, { paddingBottom: alturaBarra }]}>
       {areas.data.map((a) => (
         <Tarjeta
           key={a.slug}
@@ -47,7 +48,7 @@ export default function AreasScreen() {
 
 const hacerStyles = (colores: Paleta) =>
   StyleSheet.create({
-  contenido: { padding: 16, gap: 16, paddingBottom: alturaBarra },
+  contenido: { padding: 16, gap: 16 },
   portada: { width: '100%', height: 150 },
   cuerpo: { padding: 16, gap: 6 },
   punto: { width: 10, height: 10, borderRadius: 5 },

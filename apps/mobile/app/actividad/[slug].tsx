@@ -4,7 +4,7 @@ import { Stack, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Image, Linking, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
-import { alturaBarra } from '@/components/BarraNavegacion';
+import { useAlturaBarra } from '@/components/BarraNavegacion';
 import { BotonCompartir } from '@/components/Compartir';
 import { EstadoLista } from '@/components/EstadoLista';
 import { Tarjeta } from '@/components/ui/Tarjeta';
@@ -20,6 +20,7 @@ const fecha = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString('e
 
 /** Ficha de una actividad: fechas y programa, personas, precio, inscripción y contacto. */
 export default function ActividadScreen() {
+  const alturaBarra = useAlturaBarra();
   const styles = useEstilos(hacerStyles);
   const { slug = '' } = useLocalSearchParams<{ slug: string }>();
   const consulta = useQuery({ queryKey: ['activity', slug], queryFn: () => api.activity(slug) });
@@ -27,7 +28,7 @@ export default function ActividadScreen() {
 
   if (consulta.isLoading || consulta.isError || !a) {
     return (
-      <ScrollView contentContainerStyle={styles.pantalla}>
+      <ScrollView contentContainerStyle={[styles.pantalla, { paddingBottom: alturaBarra }]}>
         <Stack.Screen options={{ title: 'Actividad' }} />
         <EstadoLista
           cargando={consulta.isLoading}
@@ -45,7 +46,7 @@ export default function ActividadScreen() {
   const precio = a.isFree ? 'Gratis' : `Bs ${a.priceAmount ?? ''}${a.priceNote ? ` · ${a.priceNote}` : ''}`;
 
   return (
-    <ScrollView contentContainerStyle={styles.pantalla}>
+    <ScrollView contentContainerStyle={[styles.pantalla, { paddingBottom: alturaBarra }]}>
       <Stack.Screen
         options={{
           title: 'Agenda',
@@ -225,7 +226,7 @@ function Inscripcion({
 
 const hacerStyles = (colores: Paleta) =>
   StyleSheet.create({
-  pantalla: { padding: 16, gap: 14, paddingBottom: alturaBarra + 16 },
+  pantalla: { padding: 16, gap: 14 },
   portada: { width: '100%', height: 200, borderRadius: radios.tarjeta },
   titulo: { fontSize: 26 },
   parrafo: { marginTop: 4 },

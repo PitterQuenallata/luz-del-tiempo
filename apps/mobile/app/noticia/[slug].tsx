@@ -3,7 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Stack, useLocalSearchParams } from 'expo-router';
 import { Image, ScrollView, StyleSheet, Text, View } from 'react-native';
 
-import { alturaBarra } from '@/components/BarraNavegacion';
+import { useAlturaBarra } from '@/components/BarraNavegacion';
 import { BotonCompartir } from '@/components/Compartir';
 import { EstadoLista } from '@/components/EstadoLista';
 import { Cuerpo, Etiqueta, Titulo } from '@/components/ui/Tipo';
@@ -14,6 +14,7 @@ const minutosLectura = (parrafos: string[]) => Math.max(1, Math.round(parrafos.j
 
 /** Una noticia completa (igual que /noticias/:slug en la web), con botón para compartir. */
 export default function NoticiaScreen() {
+  const alturaBarra = useAlturaBarra();
   const styles = useEstilos(hacerStyles);
   const { slug = '' } = useLocalSearchParams<{ slug: string }>();
   const consulta = useQuery({ queryKey: ['post', slug], queryFn: () => api.post(slug) });
@@ -21,7 +22,7 @@ export default function NoticiaScreen() {
 
   if (consulta.isLoading || consulta.isError || !n) {
     return (
-      <ScrollView contentContainerStyle={styles.pantalla}>
+      <ScrollView contentContainerStyle={[styles.pantalla, { paddingBottom: alturaBarra }]}>
         <Stack.Screen options={{ title: 'Noticia' }} />
         <EstadoLista
           cargando={consulta.isLoading}
@@ -35,7 +36,7 @@ export default function NoticiaScreen() {
   }
 
   return (
-    <ScrollView contentContainerStyle={styles.pantalla}>
+    <ScrollView contentContainerStyle={[styles.pantalla, { paddingBottom: alturaBarra }]}>
       <Stack.Screen
         options={{
           title: 'Noticias',
@@ -61,7 +62,7 @@ export default function NoticiaScreen() {
 
 const hacerStyles = (colores: Paleta) =>
   StyleSheet.create({
-  pantalla: { padding: 16, gap: 12, paddingBottom: alturaBarra + 16 },
+  pantalla: { padding: 16, gap: 12 },
   portada: { width: '100%', height: 210, borderRadius: radios.tarjeta },
   titulo: { fontSize: 26, lineHeight: 31 },
   resumen: { color: colores.niebla100, fontFamily: fuentes.cuerpoMedio, fontSize: 17, lineHeight: 25 },

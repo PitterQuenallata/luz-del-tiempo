@@ -3,7 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useMemo, useState } from 'react';
 import { Image, Linking, SectionList, StyleSheet, Text, View } from 'react-native';
 
-import { alturaBarra } from '@/components/BarraNavegacion';
+import { useAlturaBarra } from '@/components/BarraNavegacion';
 import { EstadoLista } from '@/components/EstadoLista';
 import { Chips } from '@/components/ui/Chips';
 import { Tarjeta } from '@/components/ui/Tarjeta';
@@ -16,6 +16,7 @@ const TODAS = 'todas';
 
 /** Videos: filtro por área (como en la web) y agrupados por serie. */
 export default function VideosScreen() {
+  const alturaBarra = useAlturaBarra();
   const styles = useEstilos(hacerStyles);
   const videos = useQuery({ queryKey: ['videos'], queryFn: api.videos });
   const areas = useQuery({ queryKey: ['areas'], queryFn: api.areas });
@@ -43,7 +44,7 @@ export default function VideosScreen() {
       sections={secciones}
       keyExtractor={(item) => item.youtubeId}
       stickySectionHeadersEnabled={false}
-      contentContainerStyle={styles.lista}
+      contentContainerStyle={[styles.lista, { paddingBottom: alturaBarra }]}
       refreshing={videos.isRefetching}
       onRefresh={() => videos.refetch()}
       ListHeaderComponent={
@@ -79,7 +80,7 @@ export default function VideosScreen() {
 
 const hacerStyles = (colores: Paleta) =>
   StyleSheet.create({
-  lista: { padding: 16, gap: 14, paddingBottom: alturaBarra },
+  lista: { padding: 16, gap: 14 },
   filtros: { marginBottom: 10 },
   serie: { fontSize: 18, marginTop: 10, marginBottom: 4 },
   miniatura: { width: '100%', aspectRatio: 16 / 9 },

@@ -11,10 +11,11 @@ import { Cuerpo, Etiqueta, Titulo } from '@/components/ui/Tipo';
 import { api } from '@/lib/api';
 import { useRadio } from '@/lib/radio';
 import { fuentes, radios, type Paleta } from '@/lib/theme';
-import { alturaBarra } from '@/components/BarraNavegacion';
+import { useAlturaBarra } from '@/components/BarraNavegacion';
 
 /** Radio: la emisora que suena, las emisoras y la programación de hoy. */
 export default function RadioScreen() {
+  const alturaBarra = useAlturaBarra({ conMini: false });
   const colores = useColores();
   const styles = useEstilos(hacerStyles);
   const radio = useRadio();
@@ -54,7 +55,7 @@ export default function RadioScreen() {
   }
 
   return (
-    <ScrollView ref={desplazar} contentContainerStyle={styles.contenido}>
+    <ScrollView ref={desplazar} contentContainerStyle={[styles.contenido, { paddingBottom: alturaBarra }]}>
       <Reproductor emisora={emisora} programaActual={programaActual} enVivo={!!envivo.data?.isLive} escucharAlAbrir={escuchar === '1' && emisora.slug === emisoraParam} />
 
       {lista.length > 1 ? (
@@ -135,7 +136,7 @@ export default function RadioScreen() {
 
 const hacerStyles = (colores: Paleta) =>
   StyleSheet.create({
-  contenido: { padding: 16, gap: 28, paddingBottom: alturaBarra },
+  contenido: { padding: 16, gap: 28 },
   bloque: { gap: 12 },
   cabecera: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: 12 },
   verSemana: { color: colores.oro400, fontFamily: fuentes.cuerpoMedio, fontSize: 14 },

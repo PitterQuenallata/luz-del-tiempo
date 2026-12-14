@@ -9,12 +9,13 @@ import { Cuerpo, Etiqueta, Titulo } from '@/components/ui/Tipo';
 import { Tarjeta } from '@/components/ui/Tarjeta';
 import { api } from '@/lib/api';
 import { fuentes, radios, type Paleta } from '@/lib/theme';
-import { alturaBarra } from '@/components/BarraNavegacion';
+import { useAlturaBarra } from '@/components/BarraNavegacion';
 
 type Estado = 'proximas' | 'pasadas';
 
 /** Agenda: campañas, escuelas, talleres, cursos y eventos. Filtros arriba; toca una actividad para verla e inscribirte. */
 export default function AgendaScreen() {
+  const alturaBarra = useAlturaBarra();
   const styles = useEstilos(hacerStyles);
   const [estado, setEstado] = useState<Estado>('proximas');
   const [tipo, setTipo] = useState<string>('todas');
@@ -30,7 +31,7 @@ export default function AgendaScreen() {
     <FlatList
       data={datos}
       keyExtractor={(item) => item.slug}
-      contentContainerStyle={styles.lista}
+      contentContainerStyle={[styles.lista, { paddingBottom: alturaBarra }]}
       refreshing={consulta.isRefetching}
       onRefresh={() => consulta.refetch()}
       ListHeaderComponent={
@@ -119,7 +120,7 @@ function Pastilla({ activo, onPress, children }: { activo: boolean; onPress: () 
 
 const hacerStyles = (colores: Paleta) =>
   StyleSheet.create({
-  lista: { padding: 16, gap: 16, flexGrow: 1, paddingBottom: alturaBarra },
+  lista: { padding: 16, gap: 16, flexGrow: 1 },
   filtros: { gap: 10, marginBottom: 6 },
   fila: { flexDirection: 'row', gap: 8, flexWrap: 'wrap' },
   pastilla: { paddingHorizontal: 14, paddingVertical: 8, borderRadius: radios.boton, borderWidth: 1, borderColor: colores.bordeSuave },

@@ -4,7 +4,7 @@ import { Stack, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
 
-import { alturaBarra } from '@/components/BarraNavegacion';
+import { useAlturaBarra } from '@/components/BarraNavegacion';
 import { Chips } from '@/components/ui/Chips';
 import { Cuerpo, Etiqueta } from '@/components/ui/Tipo';
 import { api } from '@/lib/api';
@@ -14,6 +14,7 @@ const DIAS = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', '
 
 /** Programación de la semana (igual que /programacion en la web): un día a la vez, hoy primero. */
 export default function ProgramacionScreen() {
+  const alturaBarra = useAlturaBarra();
   const colores = useColores();
   const styles = useEstilos(hacerStyles);
   const { dia: diaParam } = useLocalSearchParams<{ dia?: string }>();
@@ -29,7 +30,7 @@ export default function ProgramacionScreen() {
   const orden = Array.from({ length: 7 }, (_, i) => (hoy + i) % 7);
 
   return (
-    <ScrollView contentContainerStyle={styles.pantalla}>
+    <ScrollView contentContainerStyle={[styles.pantalla, { paddingBottom: alturaBarra }]}>
       <Stack.Screen options={{ title: 'Programación' }} />
       <Chips
         etiqueta="Día de la semana"
@@ -63,7 +64,7 @@ export default function ProgramacionScreen() {
 
 const hacerStyles = (colores: Paleta) =>
   StyleSheet.create({
-  pantalla: { padding: 16, gap: 12, paddingBottom: alturaBarra + 16 },
+  pantalla: { padding: 16, gap: 12 },
   dia: { color: colores.niebla100, fontFamily: fuentes.tituloFuerte, fontSize: 22, marginTop: 4 },
   programa: {
     flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: colores.noche800,

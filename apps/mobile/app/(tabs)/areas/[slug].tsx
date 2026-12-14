@@ -4,7 +4,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Stack, router, useLocalSearchParams } from 'expo-router';
 import { Image, Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
-import { alturaBarra } from '@/components/BarraNavegacion';
+import { useAlturaBarra } from '@/components/BarraNavegacion';
 import { EstadoLista } from '@/components/EstadoLista';
 import { Tarjeta } from '@/components/ui/Tarjeta';
 import { Cuerpo, Etiqueta, Titulo } from '@/components/ui/Tipo';
@@ -13,6 +13,7 @@ import { fuentes, radios, type Paleta } from '@/lib/theme';
 
 /** Página de un área: su resumen, contacto, emisora, videos, actividades y noticias. */
 export default function AreaScreen() {
+  const alturaBarra = useAlturaBarra();
   const colores = useColores();
   const styles = useEstilos(hacerStyles);
   const { slug } = useLocalSearchParams<{ slug: string }>();
@@ -42,7 +43,7 @@ export default function AreaScreen() {
   const noticiasArea = (noticias.data ?? []).filter((p) => p.areaSlug === area.slug);
 
   return (
-    <ScrollView contentContainerStyle={styles.contenido}>
+    <ScrollView contentContainerStyle={[styles.contenido, { paddingBottom: alturaBarra }]}>
       <Stack.Screen options={{ title: area.name }} />
 
       {area.coverUrl ? <Image source={{ uri: area.coverUrl }} style={styles.portada} /> : null}
@@ -115,7 +116,7 @@ export default function AreaScreen() {
 
 const hacerStyles = (colores: Paleta) =>
   StyleSheet.create({
-  contenido: { padding: 16, gap: 18, paddingBottom: alturaBarra },
+  contenido: { padding: 16, gap: 18 },
   portada: { width: '100%', height: 180, borderRadius: radios.tarjeta },
   nombre: { fontSize: 28 },
   subtitulo: { fontSize: 20 },

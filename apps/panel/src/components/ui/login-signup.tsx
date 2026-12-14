@@ -38,22 +38,6 @@ export interface LoginCardSectionProps {
   fullscreen?: boolean;
 }
 
-// Brand SVG Icons
-const GoogleIcon = ({ className = 'h-4 w-4' }: { className?: string }) => (
-  <svg className={className} viewBox="0 0 24 24" fill="currentColor">
-    <path d="M12.479,14.265v-3.279h11.049c0.108,0.571,0.164,1.247,0.164,1.979c0,2.46-0.672,5.502-2.84,7.669 C18.744,22.829,16.051,24,12.483,24C5.869,24,0.308,18.613,0.308,12S5.869,0,12.483,0c3.659,0,6.265,1.436,8.223,3.307L18.392,5.62 c-1.404-1.317-3.307-2.341-5.913-2.341C7.65,3.279,3.873,7.171,3.873,12s3.777,8.721,8.606,8.721c3.132,0,4.916-1.258,6.059-2.401 c0.927-0.927,1.537-2.251,1.777-4.059L12.479,14.265z" />
-  </svg>
-);
-
-const GithubIcon = ({ className = 'h-4 w-4' }: { className?: string }) => (
-  <svg className={className} viewBox="0 0 24 24" fill="currentColor">
-    <path
-      fillRule="evenodd"
-      clipRule="evenodd"
-      d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.53 1.032 1.53 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0112 6.844c.85.004 1.705.115 2.504.337 1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.019 10.019 0 0022 12.017C22 6.484 17.522 2 12 2z"
-    />
-  </svg>
-);
 
 const AppleIcon = ({ className = 'h-4 w-4' }: { className?: string }) => (
   <svg className={className} viewBox="0 0 24 24" fill="currentColor">
@@ -145,11 +129,6 @@ export function LoginCardSection({
         onSuccess?.('two-factor', { otp: otp.join('') });
       }
     }, 900);
-  };
-
-  const handleSocialLogin = (provider: 'Google' | 'GitHub' | 'Apple') => {
-    play('click');
-    pillToast.info(`Conectando con ${provider}`, 'Iniciando autenticación federada segura...');
   };
 
   return (
@@ -266,34 +245,6 @@ export function LoginCardSection({
                 </Button>
               </form>
 
-              {/* Social Login Options */}
-              <div className="relative my-4">
-                <div className="absolute inset-0 flex items-center">
-                  <div className="w-full border-t border-[#0b1324]/10" />
-                </div>
-                <div className="relative flex justify-center text-[10px] uppercase font-mono tracking-wider">
-                  <span className="bg-white px-2 text-[#5b6478]">O</span>
-                </div>
-              </div>
-
-              <div className="grid grid-cols-2 gap-2.5">
-                <button
-                  type="button"
-                  onClick={() => handleSocialLogin('GitHub')}
-                  className="h-10 rounded-xl bg-[#0b1324]/5 hover:bg-[#0b1324]/10 border border-[#0b1324]/10 text-xs font-medium text-[#3f4a63] hover:text-[#0b1324] flex items-center justify-center gap-2 transition-all cursor-pointer active:scale-98"
-                >
-                  <GithubIcon className="h-4 w-4" />
-                  <span>GitHub</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => handleSocialLogin('Google')}
-                  className="h-10 rounded-xl bg-[#0b1324]/5 hover:bg-[#0b1324]/10 border border-[#0b1324]/10 text-xs font-medium text-[#3f4a63] hover:text-[#0b1324] flex items-center justify-center gap-2 transition-all cursor-pointer active:scale-98"
-                >
-                  <GoogleIcon className="h-4 w-4" />
-                  <span>Google</span>
-                </button>
-              </div>
             </div>
           )}
 

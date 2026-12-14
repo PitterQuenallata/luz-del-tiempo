@@ -5,7 +5,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { ActivityIndicator, Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
-import { alturaBarra } from '@/components/BarraNavegacion';
+import { useAlturaBarra } from '@/components/BarraNavegacion';
 import { EstadoLista } from '@/components/EstadoLista';
 import { Tarjeta } from '@/components/ui/Tarjeta';
 import { Cuerpo, Etiqueta, Titulo } from '@/components/ui/Tipo';
@@ -15,13 +15,14 @@ import type { DonationMethod } from '@/lib/types';
 
 /** Donar: formas de donación y en qué se usa. Todo viene de la API. */
 export default function DonarScreen() {
+  const alturaBarra = useAlturaBarra();
   const colores = useColores();
   const styles = useEstilos(hacerStyles);
   const metodos = useQuery({ queryKey: ['donation-methods'], queryFn: api.donationMethods });
   const necesidades = useQuery({ queryKey: ['donation-needs'], queryFn: api.needs });
 
   return (
-    <ScrollView contentContainerStyle={styles.contenido}>
+    <ScrollView contentContainerStyle={[styles.contenido, { paddingBottom: alturaBarra }]}>
       <View style={styles.bloque}>
         <Titulo>Tu ofrenda mantiene la radio al aire</Titulo>
         <Cuerpo>Elige la forma que te sea más cómoda. Cada aporte se usa en la radio, las escuelas y las campañas.</Cuerpo>
@@ -149,7 +150,7 @@ function DialogoQr({ visible, onCerrar }: { visible: boolean; onCerrar: () => vo
 
 const hacerStyles = (colores: Paleta) =>
   StyleSheet.create({
-  contenido: { padding: 16, gap: 16, paddingBottom: alturaBarra },
+  contenido: { padding: 16, gap: 16 },
   bloque: { gap: 10 },
   tituloNecesidad: { fontSize: 17 },
   linea: { color: colores.niebla100, fontFamily: fuentes.cuerpoMedio, fontSize: 15 },

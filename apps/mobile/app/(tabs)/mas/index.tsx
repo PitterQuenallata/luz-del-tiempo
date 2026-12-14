@@ -2,16 +2,17 @@ import { Linking, ScrollView, StyleSheet } from 'react-native';
 import { router } from 'expo-router';
 
 import { FilaMenu } from '@/components/ui/FilaMenu';
-import { alturaBarra } from '@/components/BarraNavegacion';
+import { useAlturaBarra } from '@/components/BarraNavegacion';
 import { useTema } from '@/lib/tema';
 import { WEB } from '@/lib/compartir';
 
 /** Página de Más: cada fila lleva a su propia página. */
 export default function MasScreen() {
+  const alturaBarra = useAlturaBarra();
   const { preferencia } = useTema();
   const apariencia = preferencia === 'claro' ? 'Claro' : preferencia === 'oscuro' ? 'Oscuro' : 'Igual que el teléfono';
   return (
-    <ScrollView contentContainerStyle={styles.contenido}>
+    <ScrollView contentContainerStyle={[styles.contenido, { paddingBottom: alturaBarra }]}>
       <FilaMenu icono="play-circle-outline" titulo="Videos" descripcion="Prédicas, estudios y mensajes del ministerio" onPress={() => router.push('/videos')} />
       <FilaMenu icono="people-outline" titulo="Quiénes somos" descripcion="Nuestro equipo y nuestra historia" onPress={() => router.push('/mas/quienes-somos')} />
       <FilaMenu icono="chatbubbles-outline" titulo="Contacto" descripcion="WhatsApp, correo y redes" onPress={() => router.push('/mas/contacto')} />
@@ -25,5 +26,5 @@ export default function MasScreen() {
 }
 
 const styles = StyleSheet.create({
-  contenido: { padding: 16, gap: 12, paddingBottom: alturaBarra },
+  contenido: { padding: 16, gap: 12 },
 });
